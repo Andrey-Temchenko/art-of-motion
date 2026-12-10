@@ -4,7 +4,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: '14.5';
+    PostgrestVersion: '14.18';
   };
   public: {
     Tables: {
@@ -16,6 +16,7 @@ export type Database = {
           slot_id: string;
           status: Database['public']['Enums']['booking_status'];
         };
+        ComputedFields: never;
         Insert: {
           client_id: string;
           created_at?: string;
@@ -58,6 +59,7 @@ export type Database = {
           role: Database['public']['Enums']['user_role'];
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           avatar_url?: string | null;
           created_at?: string;
@@ -96,6 +98,7 @@ export type Database = {
           start_time_local: string;
           workout_type_id: string;
         };
+        ComputedFields: never;
         Insert: {
           cancellation_deadline_hours?: number;
           created_at?: string;
@@ -150,6 +153,7 @@ export type Database = {
           status: Database['public']['Enums']['slot_status'];
           workout_type_id: string;
         };
+        ComputedFields: never;
         Insert: {
           cancellation_deadline_hours?: number;
           created_at?: string;
@@ -203,6 +207,7 @@ export type Database = {
           image_url: string | null;
           title: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           default_price?: number;
@@ -236,7 +241,7 @@ export type Database = {
         }[];
       };
       admin_client_overview: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           cancelled_bookings: number;
           client_id: string;
@@ -250,7 +255,7 @@ export type Database = {
         }[];
       };
       admin_dashboard_kpis: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           active_bookings: number;
           revenue_estimate: number;
@@ -267,7 +272,7 @@ export type Database = {
           workout_type_id: string;
         }[];
       };
-      is_admin: {Args: never; Returns: boolean};
+      is_admin: {Args: Record<PropertyKey, never>; Returns: boolean};
     };
     Enums: {
       booking_status: 'confirmed' | 'cancelled';
