@@ -44,28 +44,24 @@ export async function insertBooking(slot_id: string, client_id: string): Promise
   return data;
 }
 
+/**
+ * Returns the updated booking, or `null` when no row was updated: RLS hides rows the
+ * caller may not change (e.g. past the cancellation deadline) without raising an error.
+ */
 export async function updateBookingStatus(
   bookingId: string,
   userId: string,
   status: BookingStatusType
-): Promise<RawBookingNotificationData> {
+): Promise<RawBookingNotificationData | null> {
   const supabase = await createClient();
-
-  const {error: updateError} = await supabase
-    .from('bookings')
-    .update({status})
-    .eq('id', bookingId)
-    .eq('client_id', userId);
-
-  if (updateError) {
-    throw updateError;
-  }
 
   const {data, error} = await supabase
     .from('bookings')
-    .select('id, profiles(full_name, phone), slots(start_time, location, workout_type:workout_types(title))')
+    .update({status})
     .eq('id', bookingId)
-    .single();
+    .eq('client_id', userId)
+    .select('id, profiles(full_name, phone), slots(start_time, location, workout_type:workout_types(title))')
+    .maybeSingle();
 
   if (error) {
     throw error;

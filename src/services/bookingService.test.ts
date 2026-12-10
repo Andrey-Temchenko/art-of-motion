@@ -4,8 +4,12 @@ import {BOOKING_STATUS} from '@/constants/bookingStatus';
 import {CLUB_LOCATION} from '@/constants/locations';
 import {SLOT_STATUS} from '@/constants/slotStatus';
 
+import {notifyAdmin} from '@/lib/telegram/notifyAdmin';
+
 import {bookSlot, getScheduleSlots, cancelBooking, getClientBookings} from './bookingService';
 import {DomainError} from './types';
+
+vi.mock('@/lib/telegram/notifyAdmin', () => ({notifyAdmin: vi.fn()}));
 
 // Mock the date utility to return a stable date for schedule grouping
 vi.mock('@/lib/utils/date', () => ({
@@ -20,6 +24,7 @@ describe('bookingService', () => {
   let mockRepos: any;
 
   beforeEach(() => {
+    vi.mocked(notifyAdmin).mockClear();
     mockRepos = {
       booking: {
         insertBooking: vi.fn(),
@@ -162,11 +167,26 @@ describe('bookingService', () => {
   });
 
   describe('cancelBooking', () => {
-    it('should successfully cancel a booking', async () => {
-      mockRepos.booking.updateBookingStatus.mockResolvedValue();
+    it('should successfully cancel a booking and notify the admin', async () => {
+      mockRepos.booking.updateBookingStatus.mockResolvedValue({
+        id: 'b-1',
+        profiles: {full_name: 'Jane Client', phone: null},
+        slots: {start_time: '2026-07-27T10:00:00Z', location: CLUB_LOCATION.ALPHA, workout_type: {title: 'Yoga'}}
+      });
       const result = await cancelBooking('b-1', 'u-1', mockRepos);
       expect(result).toEqual({success: true});
       expect(mockRepos.booking.updateBookingStatus).toHaveBeenCalledWith('b-1', 'u-1', BOOKING_STATUS.CANCELLED);
+      expect(notifyAdmin).toHaveBeenCalledTimes(1);
+      expect(notifyAdmin).toHaveBeenCalledWith(expect.stringContaining('Jane Client'));
+    });
+
+    it('should return CANCELLATION_NOT_ALLOWED and notify nobody when no booking was changed', async () => {
+      mockRepos.booking.updateBookingStatus.mockResolvedValue(null);
+
+      const result = await cancelBooking('b-1', 'u-1', mockRepos);
+
+      expect(result).toEqual({success: false, code: 'CANCELLATION_NOT_ALLOWED'});
+      expect(notifyAdmin).not.toHaveBeenCalled();
     });
 
     it('should return CANCELLATION_NOT_ALLOWED for P0002 code', async () => {
@@ -241,6 +261,28 @@ describe('bookingService', () => {
 
       // Check extracted fields for B
       expect(result[1].slot.workout_title_key).toBe('TRX');
+    });
+
+    it('keeps a cancellation deadline of 0 hours instead of replacing it with the default', async () => {
+      mockRepos.booking.getClientBookingsList.mockResolvedValue([
+        {
+          id: 'booking-D',
+          status: BOOKING_STATUS.CONFIRMED,
+          slots: {
+            id: 'slot-4',
+            start_time: '2026-07-28T10:00:00Z',
+            end_time: '2026-07-28T11:00:00Z',
+            location: CLUB_LOCATION.ALPHA,
+            price: 100,
+            cancellation_deadline_hours: 0,
+            workout_types: {title: 'Yoga'}
+          }
+        }
+      ]);
+
+      const result = await getClientBookings('user-1', mockRepos);
+
+      expect(result[0].slot.cancellation_deadline_hours).toBe(0);
     });
 
     it('should handle missing slots gracefully', async () => {

@@ -102,7 +102,12 @@ export async function cancelBooking(
     return {success: false, code: 'UNKNOWN'};
   }
 
-  if (bookingData?.profiles && bookingData?.slots) {
+  // Nothing changed: RLS only lets a client cancel their own confirmed booking before the deadline.
+  if (!bookingData) {
+    return {success: false, code: 'CANCELLATION_NOT_ALLOWED'};
+  }
+
+  if (bookingData.profiles && bookingData.slots) {
     const wt = Array.isArray(bookingData.slots.workout_type)
       ? bookingData.slots.workout_type[0]
       : bookingData.slots.workout_type;
@@ -138,7 +143,7 @@ export async function getClientBookings(userId: string, repos = getRepositories(
           end_time: slot?.end_time || '',
           location: (slot?.location || '') as ProcessedClientBooking['slot']['location'],
           price: slot?.price || 0,
-          cancellation_deadline_hours: slot?.cancellation_deadline_hours || 24,
+          cancellation_deadline_hours: slot?.cancellation_deadline_hours ?? 24,
           workout_title_key: workoutTitle || ''
         }
       };

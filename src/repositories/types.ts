@@ -87,7 +87,7 @@ export interface IBookingRepository {
     bookingId: string,
     userId: string,
     status: BookingStatusType
-  ): Promise<RawBookingNotificationData>;
+  ): Promise<RawBookingNotificationData | null>;
   getClientBookingsList(userId: string): Promise<RawBookingData[]>;
   cancelBookingAsAdmin(bookingId: string): Promise<void>;
 }
