@@ -10,6 +10,7 @@ import type {Database} from '@/types/database.types';
 // Seeded fixtures (supabase/seed.sql).
 const SEED_WORKOUT_TYPE_ID = '2335f652-e898-40d7-9486-a6a20f05b91a';
 const SLOT_NOT_BOOKABLE = 'P0005';
+const SLOT_FULL = 'P0001';
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
@@ -24,7 +25,7 @@ const client = createClient<Database>(supabaseUrl, process.env.NEXT_PUBLIC_SUPAB
 let clientId: string;
 const createdSlotIds: string[] = [];
 
-async function createSlot(startsInDays: number, status: SlotStatusType): Promise<string> {
+async function createSlot(startsInDays: number, status: SlotStatusType, maxCapacity = 10): Promise<string> {
   const start = new Date(Date.now() + startsInDays * DAY_MS);
   const end = new Date(start.getTime() + 60 * 60 * 1000);
   const {data, error} = await admin
@@ -35,7 +36,7 @@ async function createSlot(startsInDays: number, status: SlotStatusType): Promise
       end_time: end.toISOString(),
       location: CLUB_LOCATION.ALPHA,
       price: 0,
-      max_capacity: 10,
+      max_capacity: maxCapacity,
       cancellation_deadline_hours: 24,
       status
     })
@@ -91,5 +92,22 @@ describe('booking a slot directly through the database', () => {
 
     expect(data).toBeNull();
     expect(error?.code).toBe(SLOT_NOT_BOOKABLE);
+  });
+
+  it('rejects a booking when other people have taken every place', async () => {
+    const slotId = await createSlot(62, SLOT_STATUS.SCHEDULED, 1);
+    const {data: otherPerson, error: profileError} = await admin
+      .from('profiles')
+      .select('id')
+      .eq('email', process.env.TEST_ADMIN_EMAIL ?? 'admin@test.com')
+      .single();
+    if (profileError) throw profileError;
+    const {error: takenError} = await admin.from('bookings').insert({slot_id: slotId, client_id: otherPerson.id});
+    if (takenError) throw takenError;
+
+    const {data, error} = await bookDirectly(slotId);
+
+    expect(data).toBeNull();
+    expect(error?.code).toBe(SLOT_FULL);
   });
 });
