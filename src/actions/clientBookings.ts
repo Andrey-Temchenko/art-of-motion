@@ -11,6 +11,7 @@ import type {Locale} from '@/lib/i18n/config';
 import {defaultLocale, locales} from '@/lib/i18n/config';
 import {getDictionary} from '@/lib/i18n/getDictionary';
 import {requireUser} from '@/lib/supabase/session';
+import {uuidSchema} from '@/lib/validators/common';
 
 import {bookSlot, cancelBooking as cancelBookingService} from '@/services/bookingService';
 import type {CancelBookingResult} from '@/services/types';
@@ -34,9 +35,9 @@ export async function bookSlotAction(prevState: ActionState, formData: FormData)
     };
   }
 
-  const slot_id = formData.get('slot_id');
+  const slotIdResult = uuidSchema.safeParse(formData.get('slot_id'));
 
-  if (!slot_id || typeof slot_id !== 'string') {
+  if (!slotIdResult.success) {
     return {
       success: false,
       message: dict.dashboardArea.booking.errorInvalidSlot
@@ -45,9 +46,11 @@ export async function bookSlotAction(prevState: ActionState, formData: FormData)
 
   // Attempt to create the booking via service layer
   try {
-    await bookSlot(slot_id, user.id);
+    await bookSlot(slotIdResult.data, user.id);
   } catch (error) {
     if (error instanceof DomainError) {
+      if (error.code === 'SLOT_NOT_BOOKABLE')
+        return {success: false, message: dict.dashboardArea.booking.errorSlotNotBookable};
       if (error.code === 'SLOT_FULL') return {success: false, message: dict.dashboardArea.booking.errorSlotFull};
       if (error.code === 'ALREADY_BOOKED')
         return {success: false, message: dict.dashboardArea.booking.errorAlreadyBooked};

@@ -17,6 +17,9 @@ export async function bookSlot(slot_id: string, client_id: string, repos = getRe
     bookingData = await repos.booking.insertBooking(slot_id, client_id);
   } catch (error: unknown) {
     const err = error as {code?: string; message?: string};
+    if (err.code === 'P0005') {
+      throw new DomainError('SLOT_NOT_BOOKABLE', 'errorSlotNotBookable');
+    }
     if (err.message?.includes('SLOT_FULL') || err.code === 'P0001') {
       throw new DomainError('SLOT_FULL', 'errorSlotFull');
     }
