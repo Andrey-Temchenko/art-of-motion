@@ -24,7 +24,8 @@ describe('bookingRepository', () => {
       update: vi.fn(() => mockSupabase),
       eq: vi.fn(() => mockSupabase),
       select: vi.fn(() => mockSupabase),
-      single: vi.fn(() => mockSupabase)
+      single: vi.fn(() => mockSupabase),
+      maybeSingle: vi.fn(() => mockSupabase)
     };
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (createClient as any).mockResolvedValue(mockSupabase);
@@ -60,7 +61,7 @@ describe('bookingRepository', () => {
   describe('updateBookingStatus', () => {
     it('should update booking status successfully', async () => {
       const mockData = {id: 'b-1'};
-      mockSupabase.single.mockResolvedValue({data: mockData, error: null});
+      mockSupabase.maybeSingle.mockResolvedValue({data: mockData, error: null});
 
       const result = await updateBookingStatus('b-1', 'u-1', BOOKING_STATUS.CANCELLED);
       expect(result).toEqual(mockData);
@@ -72,9 +73,15 @@ describe('bookingRepository', () => {
       expect(mockSupabase.eq).toHaveBeenCalledWith('client_id', 'u-1');
     });
 
+    it('should return null when no row was updated', async () => {
+      mockSupabase.maybeSingle.mockResolvedValue({data: null, error: null});
+
+      await expect(updateBookingStatus('b-1', 'u-1', BOOKING_STATUS.CANCELLED)).resolves.toBeNull();
+    });
+
     it('should throw raw error if update fails', async () => {
       const dbError = new Error('Update Error');
-      mockSupabase.single.mockResolvedValue({error: dbError});
+      mockSupabase.maybeSingle.mockResolvedValue({error: dbError});
 
       await expect(updateBookingStatus('b-1', 'u-1', BOOKING_STATUS.CANCELLED)).rejects.toThrow('Update Error');
     });
