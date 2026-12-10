@@ -90,8 +90,9 @@ const eslintConfig = defineConfig([
     'playwright-report/**',
     'test-results/**',
     'playwright/.auth/**',
-    // Supabase generated files
-    'supabase/**',
+    // Supabase generated files (database tests are ours and stay linted)
+    'supabase/*',
+    '!supabase/tests/',
     // Generated database types
     'src/types/database.types.ts'
   ])

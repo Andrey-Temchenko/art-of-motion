@@ -1744,6 +1744,11 @@
         "ru": "Извините, эта тренировка только что заполнилась!",
         "en": "Sorry, this slot just filled up!"
       },
+      "errorSlotNotBookable": {
+        "uk": "Це тренування вже недоступне для бронювання",
+        "ru": "Эта тренировка уже недоступна для бронирования",
+        "en": "This slot is no longer available for booking"
+      },
       "errorAlreadyBooked": {
         "uk": "Ви вже забронювали це тренування",
         "ru": "Вы уже забронировали эту тренировку",

@@ -63,6 +63,13 @@ describe('bookingService', () => {
       await expect(bookSlot('slot-1', 'client-1', mockRepos)).rejects.toMatchObject({code: 'ALREADY_BOOKED'});
     });
 
+    it('should throw DomainError(SLOT_NOT_BOOKABLE) when the slot is cancelled or already started', async () => {
+      const dbError = Object.assign(new Error('SLOT_NOT_BOOKABLE'), {code: 'P0005'});
+      mockRepos.booking.insertBooking.mockRejectedValue(dbError);
+
+      await expect(bookSlot('slot-1', 'client-1', mockRepos)).rejects.toMatchObject({code: 'SLOT_NOT_BOOKABLE'});
+    });
+
     it('should throw DomainError(DB_ERROR) for any other database error', async () => {
       const dbError = new Error('Some random db failure');
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
