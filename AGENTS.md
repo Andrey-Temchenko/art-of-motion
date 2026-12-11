@@ -93,7 +93,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - **Commits**: We strictly use **Conventional Commits** (`feat:`, `fix:`, `chore:`, etc.). `commitlint` and `husky` are active and will reject badly formatted commit messages.
 - **Validation**: AI Agents MUST run `npm run verify` (TypeScript, ESLint and unit tests, runs once and exits) after performing any coding tasks. All TypeScript errors, ESLint warnings and failing tests MUST be completely fixed before presenting the result to the user. A clean terminal is mandatory. Never run `npm run test:watch` (it waits for file changes and never exits).
 - **Lint rules**: `eslint.config.mjs` enforces the mechanical project rules (React imports, date formatting, `process.env` in `src/`, em-dashes). `eslint-disable` comments are ignored and `@ts-*` comments are lint errors: fix the code the error points to.
-- **Runtime checks**: with `npm run dev` running, the `next-devtools` MCP server (`.mcp.json`) gives routes, current errors and compilation issues from the dev server. To confirm a UI change works at runtime, use the `next-dev-loop` skill (`.claude/skills/`, restore with `npx skills install`); its browser half needs the global `agent-browser` CLI, so ask before installing it.
+- **Runtime checks**: with `npm run dev` running, the `next-devtools` MCP server (`.mcp.json`) gives routes, current errors and compilation issues from the dev server. To confirm a UI change works at runtime, use the `next-dev-loop` skill (committed in `.claude/skills/`, reinstall command in `docs/development.md`); its browser half needs the global `agent-browser` CLI, so ask before installing it.
 
 ## 5. Localization (i18n)
 
