@@ -71,4 +71,4 @@ npm run test:e2e:ui    # Run with UI
 - `npm run types:check`: Fails when the types file does not match the local database. The pre-commit hook runs it for commits that stage a migration or the types file.
 - `npm run format`: Formats code via Prettier.
 - `npx supabase stop`: Stops the local Supabase services to free up resources.
-- `npx skills install`: Restores the vendored agent skills in `.claude/skills/` from `skills-lock.json`.
+- `npx skills add vercel/next.js --skill next-dev-loop -a claude-code --copy -y`: Reinstalls or updates the committed `next-dev-loop` agent skill in `.claude/skills/`; `skills-lock.json` records the source commit.
