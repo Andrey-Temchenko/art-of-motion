@@ -1,3 +1,5 @@
+import {DATE_FORMATS} from '@/constants/dateFormats';
+
 import {getLocationDictKey} from '@/lib/utils/locations';
 import {formatKyivTime} from '@/lib/utils/timezone';
 
@@ -32,7 +34,7 @@ export function formatBookingCreatedMessage(params: {
   club: string;
   startTime: string; // ISO string from DB
 }): string {
-  const dateStr = formatKyivTime(params.startTime, 'dd.MM.yyyy HH:mm');
+  const dateStr = formatKyivTime(params.startTime, DATE_FORMATS.DATETIME_SHORT);
   const workoutTitle = getWorkoutTitleRu(params.workoutTitle);
   const clubName = getClubNameRu(params.club);
 
@@ -54,7 +56,7 @@ export function formatBookingCancelledMessage(params: {
   club: string;
   startTime: string; // ISO string from DB
 }): string {
-  const dateStr = formatKyivTime(params.startTime, 'dd.MM.yyyy HH:mm');
+  const dateStr = formatKyivTime(params.startTime, DATE_FORMATS.DATETIME_SHORT);
   const workoutTitle = getWorkoutTitleRu(params.workoutTitle);
   const clubName = getClubNameRu(params.club);
 

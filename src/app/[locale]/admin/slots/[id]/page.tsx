@@ -2,6 +2,7 @@ import {notFound} from 'next/navigation';
 import React from 'react';
 
 import {BOOKING_STATUS} from '@/constants/bookingStatus';
+import {DATE_FORMATS} from '@/constants/dateFormats';
 import {CLUB_LOCATION_VALUES} from '@/constants/locations';
 import {SLOT_STATUS} from '@/constants/slotStatus';
 
@@ -52,7 +53,9 @@ export default async function SlotDetailsPage({params}: SlotDetailsPageProps) {
   }));
 
   const dateLocale = getDateFnsLocale(locale);
-  const formattedDate = formatKyivTime(new Date(slotDetails.start_time), 'dd MMM yyyy, HH:mm', {locale: dateLocale});
+  const formattedDate = formatKyivTime(new Date(slotDetails.start_time), DATE_FORMATS.DATETIME_MEDIUM, {
+    locale: dateLocale
+  });
 
   const workoutName = slotDetails.workout_title_key
     ? tWorkouts[slotDetails.workout_title_key] || slotDetails.workout_title_key

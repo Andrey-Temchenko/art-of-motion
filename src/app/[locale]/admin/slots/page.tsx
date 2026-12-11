@@ -2,6 +2,7 @@ import Link from 'next/link';
 
 import {ROUTES, buildRoute} from '@/config/navigation';
 
+import {DATE_FORMATS} from '@/constants/dateFormats';
 import {CLUB_LOCATION_VALUES} from '@/constants/locations';
 import {USER_ROLE} from '@/constants/roles';
 import {SLOT_STATUS_VALUES} from '@/constants/slotStatus';
@@ -89,8 +90,8 @@ export default async function AdminSlotsPage(props: {params: Promise<{locale: Lo
                         <Link
                           href={buildRoute(locale, `${ROUTES.ADMIN.SLOTS}/${slot.id}`)}
                           className="text-blue-600 hover:underline">
-                          {formatKyivTime(startDateObj, 'dd MMM yyyy, HH:mm', {locale: dateFnsLocale})} -{' '}
-                          {formatKyivTime(endDateObj, 'HH:mm', {locale: dateFnsLocale})}
+                          {formatKyivTime(startDateObj, DATE_FORMATS.DATETIME_MEDIUM, {locale: dateFnsLocale})} -{' '}
+                          {formatKyivTime(endDateObj, DATE_FORMATS.TIME_ONLY, {locale: dateFnsLocale})}
                         </Link>
                       </td>
                       <td className="px-4 py-3">{localizedWtTitle}</td>

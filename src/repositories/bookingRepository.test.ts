@@ -1,4 +1,5 @@
 import {describe, it, expect, vi, beforeEach} from 'vitest';
+import type {Mock} from 'vitest';
 
 import {BOOKING_STATUS} from '@/constants/bookingStatus';
 
@@ -12,8 +13,7 @@ vi.mock('@/lib/supabase/server', () => ({
 import {createClient} from '@/lib/supabase/server';
 
 describe('bookingRepository', () => {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let mockSupabase: any;
+  let mockSupabase: Record<string, Mock>;
 
   beforeEach(() => {
     // Setup chainable mock methods
@@ -27,8 +27,7 @@ describe('bookingRepository', () => {
       single: vi.fn(() => mockSupabase),
       maybeSingle: vi.fn(() => mockSupabase)
     };
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (createClient as any).mockResolvedValue(mockSupabase);
+    vi.mocked(createClient, {partial: true}).mockResolvedValue(mockSupabase);
   });
 
   describe('insertBooking', () => {

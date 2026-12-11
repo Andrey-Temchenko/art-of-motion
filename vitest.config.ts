@@ -12,6 +12,6 @@ export default defineConfig({
     alias: {
       '@': path.resolve(__dirname, './src')
     },
-    include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.ts']
+    include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.ts', 'eslint.config.test.ts']
   }
 });

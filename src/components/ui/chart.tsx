@@ -1,6 +1,6 @@
 'use client';
 
-import * as React from 'react';
+import React, {useContext, useId, useMemo} from 'react';
 
 import type {TooltipValueType} from 'recharts';
 import * as RechartsPrimitive from 'recharts';
@@ -28,7 +28,7 @@ type ChartContextProps = {
 const ChartContext = React.createContext<ChartContextProps | null>(null);
 
 function useChart() {
-  const context = React.useContext(ChartContext);
+  const context = useContext(ChartContext);
 
   if (!context) {
     throw new Error('useChart must be used within a <ChartContainer />');
@@ -52,7 +52,7 @@ function ChartContainer({
     height: number;
   };
 }) {
-  const uniqueId = React.useId();
+  const uniqueId = useId();
   const chartId = `chart-${id ?? uniqueId.replace(/:/g, '')}`;
 
   return (
@@ -129,7 +129,7 @@ function ChartTooltipContent({
   } & Omit<RechartsPrimitive.DefaultTooltipContentProps<TooltipValueType, TooltipNameType>, 'accessibilityLayer'>) {
   const {config} = useChart();
 
-  const tooltipLabel = React.useMemo(() => {
+  const tooltipLabel = useMemo(() => {
     if (hideLabel || !payload?.length) {
       return null;
     }

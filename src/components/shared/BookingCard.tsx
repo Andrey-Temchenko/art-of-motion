@@ -1,6 +1,8 @@
 import type {JSX} from 'react';
 import React from 'react';
 
+import {DATE_FORMATS} from '@/constants/dateFormats';
+
 import {formatKyivTime} from '@/lib/utils/timezone';
 
 export interface BookingCardProps {
@@ -36,7 +38,7 @@ export function BookingCard({
           <div className="flex items-center gap-2">
             {dateLabel && <span className="text-muted-foreground text-sm font-medium">{dateLabel}</span>}
             <span className="bg-primary/10 text-primary rounded px-2 py-1 text-sm font-semibold">
-              {formatKyivTime(startTime, 'HH:mm')}
+              {formatKyivTime(startTime, DATE_FORMATS.TIME_ONLY)}
             </span>
           </div>
         </div>

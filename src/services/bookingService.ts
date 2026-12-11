@@ -1,5 +1,6 @@
 import type {BookingStatusType} from '@/constants/bookingStatus';
 import {BOOKING_STATUS} from '@/constants/bookingStatus';
+import {DATE_FORMATS} from '@/constants/dateFormats';
 
 import {formatBookingCreatedMessage, formatBookingCancelledMessage} from '@/lib/telegram/messages';
 import {notifyAdmin} from '@/lib/telegram/notifyAdmin';
@@ -76,7 +77,7 @@ export async function getScheduleSlots(userId: string, repos = getRepositories()
       is_booked_by_user
     };
 
-    const dateKey = formatKyivTime(slot.start_time, 'yyyy-MM-dd');
+    const dateKey = formatKyivTime(slot.start_time, DATE_FORMATS.ISO_DATE);
     if (!groupedSlots[dateKey]) {
       groupedSlots[dateKey] = [];
     }

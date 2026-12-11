@@ -1,9 +1,11 @@
 import {describe, it, expect, vi, beforeEach} from 'vitest';
+import type {Mock} from 'vitest';
 
 import {CLUB_LOCATION} from '@/constants/locations';
 import {SLOT_STATUS} from '@/constants/slotStatus';
 
 import {findOverlappingSlots, insertSlot, getAdminSlotsList, getScheduleSlotsList} from './slotRepository';
+import type {CreateSlotData} from './types';
 
 // Mock Supabase clients
 vi.mock('@/lib/supabase/server', () => ({
@@ -17,10 +19,8 @@ import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
 
 describe('slotRepository', () => {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let mockSupabase: any;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let mockAdminSupabase: any;
+  let mockSupabase: Record<string, Mock>;
+  let mockAdminSupabase: Record<string, Mock>;
 
   beforeEach(() => {
     // Mock chainable methods
@@ -43,10 +43,8 @@ describe('slotRepository', () => {
       order: vi.fn(() => mockAdminSupabase)
     };
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (createClient as any).mockResolvedValue(mockSupabase);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (createAdminClient as any).mockReturnValue(mockAdminSupabase);
+    vi.mocked(createClient, {partial: true}).mockResolvedValue(mockSupabase);
+    vi.mocked(createAdminClient, {partial: true}).mockReturnValue(mockAdminSupabase);
   });
 
   describe('findOverlappingSlots', () => {
@@ -79,20 +77,28 @@ describe('slotRepository', () => {
   });
 
   describe('insertSlot', () => {
+    const slotData: CreateSlotData = {
+      workout_type_id: 'wt-1',
+      location: CLUB_LOCATION.ALPHA,
+      start_time: '2026-07-27T10:00:00Z',
+      end_time: '2026-07-27T11:00:00Z',
+      max_capacity: 10,
+      price: 500,
+      status: SLOT_STATUS.SCHEDULED
+    };
+
     it('should insert slot successfully', async () => {
       mockSupabase.insert.mockResolvedValue({error: null});
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      await expect(insertSlot({location: CLUB_LOCATION.ALPHA} as any)).resolves.toBeUndefined();
+      await expect(insertSlot(slotData)).resolves.toBeUndefined();
 
       expect(mockSupabase.from).toHaveBeenCalledWith('slots');
-      expect(mockSupabase.insert).toHaveBeenCalledWith({location: CLUB_LOCATION.ALPHA});
+      expect(mockSupabase.insert).toHaveBeenCalledWith(slotData);
     });
 
     it('should throw raw error if insert fails', async () => {
       const dbError = new Error('Insert Error');
       mockSupabase.insert.mockResolvedValue({error: dbError});
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      await expect(insertSlot({location: CLUB_LOCATION.ALPHA} as any)).rejects.toThrow('Insert Error');
+      await expect(insertSlot(slotData)).rejects.toThrow('Insert Error');
     });
   });
 

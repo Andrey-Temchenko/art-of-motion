@@ -1,6 +1,6 @@
 'use client';
 
-import * as React from 'react';
+import React, {useEffect, useRef} from 'react';
 
 import {ChevronLeftIcon, ChevronRightIcon, ChevronDownIcon} from 'lucide-react';
 import {DayPicker, getDefaultClassNames, type DayButton, type Locale} from 'react-day-picker';
@@ -144,8 +144,8 @@ function CalendarDayButton({
 }: React.ComponentProps<typeof DayButton> & {locale?: Partial<Locale>}) {
   const defaultClassNames = getDefaultClassNames();
 
-  const ref = React.useRef<HTMLButtonElement>(null);
-  React.useEffect(() => {
+  const ref = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
     if (modifiers.focused) ref.current?.focus();
   }, [modifiers.focused]);
 

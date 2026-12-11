@@ -1,10 +1,11 @@
+import {DATE_FORMATS} from '@/constants/dateFormats';
 import {SLOT_STATUS} from '@/constants/slotStatus';
 
 import type {Locale} from '@/lib/i18n/config';
 import {getDictionary} from '@/lib/i18n/getDictionary';
 import {requireUser} from '@/lib/supabase/session';
 import {getDateFnsLocale} from '@/lib/utils/date';
-import {getLocationDictKey} from '@/lib/utils/locations';
+import {getLocationLabel} from '@/lib/utils/locations';
 import {formatKyivTime} from '@/lib/utils/timezone';
 
 import {getScheduleSlots} from '@/services/bookingService';
@@ -43,7 +44,9 @@ export default async function SchedulePage(props: {params: Promise<{locale: Loca
           {sortedDates.map(dateKey => (
             <div key={dateKey} className="space-y-4">
               <h2 className="border-border/40 text-muted-foreground/80 border-b pb-2 text-xl font-semibold">
-                {formatKyivTime(new Date(dateKey).toISOString(), 'EEEE, d MMMM', {locale: dateFnsLocale})}
+                {formatKyivTime(new Date(dateKey).toISOString(), DATE_FORMATS.WEEKDAY_DAY_MONTH, {
+                  locale: dateFnsLocale
+                })}
               </h2>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {groupedSlots[dateKey].map(slot => {
@@ -51,9 +54,7 @@ export default async function SchedulePage(props: {params: Promise<{locale: Loca
                   const localizedTitle =
                     (dict.workouts as Record<string, string>)[slot.workout_title_key] || slot.workout_title_key;
 
-                  const dictKey = getLocationDictKey(slot.location);
-                  // @ts-expect-error - indexing dynamic dictionary structure
-                  const locationLabel = dict.contact?.clubs?.[dictKey]?.name || slot.location;
+                  const locationLabel = getLocationLabel(dict, slot.location);
 
                   const statsRight = (
                     <span className={slot.is_full ? 'text-destructive font-medium' : 'text-muted-foreground'}>

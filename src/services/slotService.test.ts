@@ -4,6 +4,9 @@ import {BOOKING_STATUS} from '@/constants/bookingStatus';
 import {CLUB_LOCATION} from '@/constants/locations';
 import {SLOT_STATUS} from '@/constants/slotStatus';
 
+import {createMockRepositories} from '@/repositories/mockRepositories';
+import type {MockRepositoryRegistry} from '@/repositories/mockRepositories';
+
 import {createSlot, getAdminSlots} from './slotService';
 import {DomainError} from './types';
 
@@ -13,17 +16,10 @@ vi.mock('@/lib/utils/timezone', () => ({
 }));
 
 describe('slotService', () => {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let mockRepos: any;
+  let mockRepos: MockRepositoryRegistry;
 
   beforeEach(() => {
-    mockRepos = {
-      slot: {
-        findOverlappingSlots: vi.fn(),
-        insertSlot: vi.fn(),
-        getAdminSlotsList: vi.fn()
-      }
-    };
+    mockRepos = createMockRepositories();
   });
 
   describe('createSlot', () => {

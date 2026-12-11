@@ -1,13 +1,22 @@
+import json from '@eslint/json';
 import nextVitals from 'eslint-config-next/core-web-vitals';
 import nextTs from 'eslint-config-next/typescript';
 import prettier from 'eslint-config-prettier/flat';
 import perfectionist from 'eslint-plugin-perfectionist';
 import {defineConfig, globalIgnores} from 'eslint/config';
 
+import local from './eslintRules/index.mjs';
+
+const SCRIPT_FILES = ['**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}'];
+
+const DATE_FORMAT_MESSAGE =
+  "Format dates through the wrappers in '@/lib/utils/date' or '@/lib/utils/timezone', not date-fns directly.";
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   {
+    files: SCRIPT_FILES,
     plugins: {
       perfectionist
     },
@@ -76,6 +85,83 @@ const eslintConfig = defineConfig([
           ]
         }
       ]
+    }
+  },
+  // Project rules from AGENTS.md, enforced instead of described.
+  {
+    files: SCRIPT_FILES,
+    // Inline `eslint-disable` comments have no effect and are reported.
+    linterOptions: {noInlineConfig: true},
+    plugins: {local},
+    rules: {
+      'local/no-em-dash': 'error',
+      '@typescript-eslint/ban-ts-comment': [
+        'error',
+        {'ts-expect-error': true, 'ts-ignore': true, 'ts-nocheck': true, 'ts-check': false}
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "ImportDeclaration[source.value='react'] > ImportNamespaceSpecifier",
+          message: "Import React as `import React, {useState} from 'react'`, not as a namespace."
+        },
+        {
+          selector: "MemberExpression[object.name='React'][property.name=/^use[A-Z]/]",
+          message: "Import hooks by name (`import {useState} from 'react'`) instead of calling `React.useX`."
+        }
+      ]
+    }
+  },
+  {
+    files: ['src/**'],
+    // global-error.tsx is the last-resort error page: it must not depend on env validation, which can be what failed.
+    ignores: ['src/env.ts', 'src/app/global-error.tsx'],
+    rules: {
+      'no-restricted-properties': [
+        'error',
+        {
+          object: 'process',
+          property: 'env',
+          message: "Read environment variables from the validated `env` object in '@/env'."
+        }
+      ]
+    }
+  },
+  {
+    files: ['src/**'],
+    ignores: ['src/lib/utils/date.ts', 'src/lib/utils/timezone.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {name: 'date-fns', importNames: ['format', 'formatDate', 'lightFormat'], message: DATE_FORMAT_MESSAGE},
+            {name: 'date-fns-tz', importNames: ['format', 'formatInTimeZone'], message: DATE_FORMAT_MESSAGE}
+          ],
+          patterns: [
+            {
+              group: ['date-fns/format', 'date-fns/formatDate', 'date-fns/lightFormat', 'date-fns-tz/format*'],
+              message: DATE_FORMAT_MESSAGE
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    files: ['src/**'],
+    // Tests may pass explicit format strings to check the formatters themselves.
+    ignores: ['src/constants/dateFormats.ts', 'src/**/*.test.{ts,tsx}'],
+    rules: {
+      'local/no-date-format-literal': 'error'
+    }
+  },
+  {
+    files: ['locales/dictionary.json'],
+    language: 'json/json',
+    plugins: {json, local},
+    rules: {
+      'local/no-em-dash': 'error'
     }
   },
   prettier,

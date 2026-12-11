@@ -1,4 +1,5 @@
 import {describe, it, expect, vi, beforeEach} from 'vitest';
+import type {Mock} from 'vitest';
 
 import {DAY_OF_WEEK} from '@/constants/dayOfWeek';
 import {CLUB_LOCATION} from '@/constants/locations';
@@ -11,6 +12,7 @@ import {
   deleteSlotTemplate,
   getMaterializedDatesForTemplates
 } from './slotTemplateRepository';
+import type {CreateSlotTemplateData, UpdateSlotTemplateData} from './types';
 
 vi.mock('@/lib/supabase/server', () => ({
   createClient: vi.fn()
@@ -19,8 +21,7 @@ vi.mock('@/lib/supabase/server', () => ({
 import {createClient} from '@/lib/supabase/server';
 
 describe('slotTemplateRepository', () => {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let mockSupabase: any;
+  let mockSupabase: Record<string, Mock>;
 
   beforeEach(() => {
     mockSupabase = {
@@ -34,8 +35,7 @@ describe('slotTemplateRepository', () => {
       single: vi.fn(() => mockSupabase),
       order: vi.fn(() => mockSupabase)
     };
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (createClient as any).mockReturnValue(mockSupabase);
+    vi.mocked(createClient, {partial: true}).mockResolvedValue(mockSupabase);
   });
 
   describe('getAllSlotTemplates', () => {
@@ -67,10 +67,22 @@ describe('slotTemplateRepository', () => {
   });
 
   describe('insertSlotTemplate', () => {
+    const templateData: CreateSlotTemplateData = {
+      workout_type_id: 'wt-1',
+      location: CLUB_LOCATION.ALPHA,
+      day_of_week: DAY_OF_WEEK.MONDAY,
+      start_time_local: '10:00',
+      duration_minutes: 60,
+      max_capacity: 10,
+      price: 500,
+      cancellation_deadline_hours: 12,
+      is_active: true,
+      recurrence_start_date: '2026-07-27',
+      recurrence_end_date: null
+    };
+
     it('should insert template successfully', async () => {
       mockSupabase.insert.mockResolvedValue({error: null});
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const templateData: any = {location: CLUB_LOCATION.ALPHA};
 
       await expect(insertSlotTemplate(templateData)).resolves.toBeUndefined();
 
@@ -81,9 +93,6 @@ describe('slotTemplateRepository', () => {
     it('should throw raw error if insert fails', async () => {
       const dbError = new Error('Insert Error');
       mockSupabase.insert.mockResolvedValue({error: dbError});
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const templateData: any = {location: CLUB_LOCATION.ALPHA};
-
       await expect(insertSlotTemplate(templateData)).rejects.toThrow('Insert Error');
     });
   });
@@ -91,8 +100,7 @@ describe('slotTemplateRepository', () => {
   describe('updateSlotTemplate', () => {
     it('should update template successfully', async () => {
       mockSupabase.eq.mockResolvedValue({error: null});
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const templateData: any = {location: CLUB_LOCATION.ALPHA};
+      const templateData: UpdateSlotTemplateData = {location: CLUB_LOCATION.ALPHA};
 
       await expect(updateSlotTemplate('id-1', templateData)).resolves.toBeUndefined();
 
@@ -105,8 +113,7 @@ describe('slotTemplateRepository', () => {
       const dbError = new Error('Update Error');
       mockSupabase.eq.mockResolvedValue({error: dbError});
 
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      await expect(updateSlotTemplate('id-1', {} as any)).rejects.toThrow('Update Error');
+      await expect(updateSlotTemplate('id-1', {})).rejects.toThrow('Update Error');
     });
   });
 

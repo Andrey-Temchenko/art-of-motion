@@ -1,0 +1,58 @@
+import {vi} from 'vitest';
+import type {Mocked} from 'vitest';
+
+import type {
+  IAdminRepository,
+  IBookingRepository,
+  IProfileRepository,
+  ISlotRepository,
+  ISlotTemplateRepository,
+  IWorkoutTypeRepository
+} from './types';
+
+import type {RepositoryRegistry} from './index';
+
+export type MockRepositoryRegistry = {[Name in keyof RepositoryRegistry]: Mocked<RepositoryRegistry[Name]>};
+
+/**
+ * Test double for the repository registry that services accept as their last argument.
+ * Every method is a typed `vi.fn()` with no behaviour: each test sets the results it needs.
+ */
+export function createMockRepositories(): MockRepositoryRegistry {
+  return {
+    admin: {
+      getAdminDashboardStats: vi.fn<IAdminRepository['getAdminDashboardStats']>(),
+      getAdminClientsList: vi.fn<IAdminRepository['getAdminClientsList']>()
+    },
+    booking: {
+      insertBooking: vi.fn<IBookingRepository['insertBooking']>(),
+      updateBookingStatus: vi.fn<IBookingRepository['updateBookingStatus']>(),
+      getClientBookingsList: vi.fn<IBookingRepository['getClientBookingsList']>(),
+      cancelBookingAsAdmin: vi.fn<IBookingRepository['cancelBookingAsAdmin']>()
+    },
+    profile: {
+      getProfileById: vi.fn<IProfileRepository['getProfileById']>(),
+      getProfileRoleById: vi.fn<IProfileRepository['getProfileRoleById']>()
+    },
+    slot: {
+      findOverlappingSlots: vi.fn<ISlotRepository['findOverlappingSlots']>(),
+      insertSlot: vi.fn<ISlotRepository['insertSlot']>(),
+      updateSlotStatus: vi.fn<ISlotRepository['updateSlotStatus']>(),
+      updateSlot: vi.fn<ISlotRepository['updateSlot']>(),
+      getAdminSlotsList: vi.fn<ISlotRepository['getAdminSlotsList']>(),
+      getScheduleSlotsList: vi.fn<ISlotRepository['getScheduleSlotsList']>(),
+      getAdminSlotDetails: vi.fn<ISlotRepository['getAdminSlotDetails']>()
+    },
+    slotTemplate: {
+      getAllSlotTemplates: vi.fn<ISlotTemplateRepository['getAllSlotTemplates']>(),
+      insertSlotTemplate: vi.fn<ISlotTemplateRepository['insertSlotTemplate']>(),
+      updateSlotTemplate: vi.fn<ISlotTemplateRepository['updateSlotTemplate']>(),
+      toggleSlotTemplateActive: vi.fn<ISlotTemplateRepository['toggleSlotTemplateActive']>(),
+      deleteSlotTemplate: vi.fn<ISlotTemplateRepository['deleteSlotTemplate']>(),
+      getMaterializedDatesForTemplates: vi.fn<ISlotTemplateRepository['getMaterializedDatesForTemplates']>()
+    },
+    workoutType: {
+      getAllWorkoutTypes: vi.fn<IWorkoutTypeRepository['getAllWorkoutTypes']>()
+    }
+  };
+}
