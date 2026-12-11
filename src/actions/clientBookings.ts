@@ -5,7 +5,7 @@ import {isRedirectError} from 'next/dist/client/components/redirect-error';
 
 import {ROUTES, buildRevalidatePath} from '@/config/navigation';
 
-import type {BookSlotOutcomeType} from '@/constants/bookingOutcome';
+import type {BookSlotOutcomeType, CancelBookingOutcomeType} from '@/constants/bookingOutcome';
 import {BOOKING_OUTCOME} from '@/constants/bookingOutcome';
 
 import type {Locale} from '@/lib/i18n/config';
@@ -14,15 +14,16 @@ import {getDictionary} from '@/lib/i18n/getDictionary';
 import {requireUser} from '@/lib/supabase/session';
 import {uuidSchema} from '@/lib/validators/common';
 
-import {bookSlot, cancelBooking as cancelBookingService} from '@/services/bookingService';
-import type {CancelBookingResult} from '@/services/types';
+import {bookSlot, cancelBooking} from '@/services/bookingService';
 
 import type {ActionState} from './types';
 
+function toLocale(value: unknown): Locale {
+  return locales.includes(value as Locale) ? (value as Locale) : defaultLocale;
+}
+
 export async function bookSlotAction(prevState: ActionState, formData: FormData): Promise<ActionState> {
-  const localeForm = formData.get('locale') as string;
-  const locale = locales.includes(localeForm as Locale) ? (localeForm as Locale) : defaultLocale;
-  const dict = await getDictionary(locale);
+  const dict = await getDictionary(toLocale(formData.get('locale')));
 
   try {
     await requireUser();
@@ -66,21 +67,44 @@ export async function bookSlotAction(prevState: ActionState, formData: FormData)
   return {success: booked, message: messages[outcome]};
 }
 
-export async function cancelBookingAction(bookingId: string): Promise<CancelBookingResult> {
-  let user;
+/**
+ * Cancels the signed-in client's booking. An already cancelled booking counts as done, so a
+ * double click or a second tab ends in the same state without an error.
+ */
+export async function cancelBookingAction(bookingId: string, locale: string): Promise<ActionState> {
+  const dict = await getDictionary(toLocale(locale));
+
   try {
-    user = await requireUser();
+    await requireUser();
   } catch (error) {
     if (isRedirectError(error)) throw error;
-    return {success: false, code: 'UNAUTHORIZED'};
+    return {success: false, message: dict.dashboardArea.booking.errorUnauthorized};
   }
 
-  const result = await cancelBookingService(bookingId, user.id);
-
-  if (result.success) {
-    revalidatePath(buildRevalidatePath(ROUTES.DASHBOARD.MY_BOOKINGS), 'page');
-    revalidatePath(buildRevalidatePath(ROUTES.DASHBOARD.SCHEDULE), 'page');
+  // A malformed id cannot name any booking.
+  const bookingIdResult = uuidSchema.safeParse(bookingId);
+  if (!bookingIdResult.success) {
+    return {success: false, message: dict.dashboardArea.booking.errorBookingNotFound};
   }
 
-  return result;
+  let outcome: CancelBookingOutcomeType;
+  try {
+    outcome = await cancelBooking(bookingIdResult.data);
+  } catch (error) {
+    console.error('Cancelling a booking failed:', error);
+    return {success: false, message: dict.dashboardArea.booking.errorCancelFailed};
+  }
+
+  // Every outcome is the database's current answer, so a refusal also means the page is stale.
+  revalidatePath(buildRevalidatePath(ROUTES.DASHBOARD.MY_BOOKINGS), 'page');
+  revalidatePath(buildRevalidatePath(ROUTES.DASHBOARD.SCHEDULE), 'page');
+
+  const results: Record<CancelBookingOutcomeType, ActionState> = {
+    [BOOKING_OUTCOME.CANCELLED]: {success: true, message: dict.dashboardArea.booking.successCancelled},
+    [BOOKING_OUTCOME.ALREADY_CANCELLED]: {success: true, message: dict.dashboardArea.booking.successCancelled},
+    [BOOKING_OUTCOME.PAST_DEADLINE]: {success: false, message: dict.dashboardArea.booking.errorCancelPastDeadline},
+    [BOOKING_OUTCOME.NOT_FOUND]: {success: false, message: dict.dashboardArea.booking.errorBookingNotFound}
+  };
+
+  return results[outcome];
 }

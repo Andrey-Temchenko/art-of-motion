@@ -1,6 +1,5 @@
 import type {SupabaseClient} from '@supabase/supabase-js';
 
-import type {BookingStatusType} from '@/constants/bookingStatus';
 import {BOOKING_STATUS} from '@/constants/bookingStatus';
 
 import type {Database} from '@/types/database.types';
@@ -8,7 +7,7 @@ import type {Database} from '@/types/database.types';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
 
-import type {RawBookingData, RawBookingNotificationData, RawBookingResult} from './types';
+import type {RawBookingData, RawBookingResult} from './types';
 
 /** Books the slot for the signed-in user; book_slot decides the outcome. */
 export async function bookSlot(slotId: string): Promise<RawBookingResult> {
@@ -23,24 +22,11 @@ export async function bookSlot(slotId: string): Promise<RawBookingResult> {
   return data;
 }
 
-/**
- * Returns the updated booking, or `null` when no row was updated: RLS hides rows the
- * caller may not change (e.g. past the cancellation deadline) without raising an error.
- */
-export async function updateBookingStatus(
-  bookingId: string,
-  userId: string,
-  status: BookingStatusType
-): Promise<RawBookingNotificationData | null> {
+/** Cancels the booking for the signed-in user; cancel_booking decides the outcome. */
+export async function cancelBooking(bookingId: string): Promise<RawBookingResult> {
   const supabase = await createClient();
 
-  const {data, error} = await supabase
-    .from('bookings')
-    .update({status})
-    .eq('id', bookingId)
-    .eq('client_id', userId)
-    .select('id, profiles(full_name, phone), slots(start_time, location, workout_type:workout_types(title))')
-    .maybeSingle();
+  const {data, error} = await supabase.rpc('cancel_booking', {booking_id: bookingId});
 
   if (error) {
     throw error;

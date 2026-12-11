@@ -26,7 +26,7 @@ export function createMockRepositories(): MockRepositoryRegistry {
     },
     booking: {
       bookSlot: vi.fn<IBookingRepository['bookSlot']>(),
-      updateBookingStatus: vi.fn<IBookingRepository['updateBookingStatus']>(),
+      cancelBooking: vi.fn<IBookingRepository['cancelBooking']>(),
       getClientBookingsList: vi.fn<IBookingRepository['getClientBookingsList']>(),
       cancelBookingAsAdmin: vi.fn<IBookingRepository['cancelBookingAsAdmin']>()
     },

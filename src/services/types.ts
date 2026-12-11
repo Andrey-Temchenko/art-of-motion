@@ -95,9 +95,6 @@ export type UpdateSlotInput = {
   price?: number;
 };
 
-export type CancelBookingResult =
-  {success: true} | {success: false; code: 'UNAUTHORIZED' | 'CANCELLATION_NOT_ALLOWED' | 'UNKNOWN'};
-
 // Base domain error
 export class DomainError extends Error {
   constructor(

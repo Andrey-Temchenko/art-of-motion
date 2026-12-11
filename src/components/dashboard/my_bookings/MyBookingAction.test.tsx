@@ -5,13 +5,12 @@ import {describe, it, expect, vi} from 'vitest';
 
 import {BOOKING_STATUS} from '@/constants/bookingStatus';
 
-import type {Dictionary} from '@/lib/i18n/types';
-
-import {DictionaryProvider} from '@/providers/dictionaryProvider';
+import ru from '@/locales/generated/ru.json';
 
 import {MyBookingAction} from './MyBookingAction';
 
-// Mock dependencies
+// The component reads the locale from the route, as on /ru/dashboard/my_bookings.
+vi.mock('next/navigation', () => ({useParams: () => ({locale: 'ru'})}));
 vi.mock('@/actions/clientBookings', () => ({
   cancelBookingAction: vi.fn().mockResolvedValue({success: true})
 }));
@@ -22,69 +21,42 @@ vi.mock('sonner', () => ({
   }
 }));
 
-const mockDict = {
-  dashboardArea: {
-    myBookingsPage: {
-      cancelButton: 'Отменить бронь',
-      badges: {
-        completed: 'Завершено',
-        cancelled: 'Отменено'
-      },
-      cancelDialog: {
-        title: 'Отменить бронь?',
-        description: 'Вы уверены?',
-        back: 'Назад',
-        confirm: 'Отменить'
-      },
-      toast: {
-        cancelSuccess: 'Бронь отменена',
-        cancelError: 'Ошибка',
-        cancelNotAllowed: 'Нельзя отменить'
-      }
-    }
-  }
-} as unknown as Dictionary;
+const texts = ru.dashboardArea.myBookingsPage;
 
 describe('MyBookingAction', () => {
   it('renders cancelled badge if status is cancelled', () => {
     render(
-      <DictionaryProvider dict={mockDict}>
-        <MyBookingAction
-          bookingId="1"
-          status={BOOKING_STATUS.CANCELLED}
-          cancellationDeadlineHours={24}
-          startTime={new Date(Date.now() + 86400000).toISOString()} // Future
-        />
-      </DictionaryProvider>
+      <MyBookingAction
+        bookingId="1"
+        status={BOOKING_STATUS.CANCELLED}
+        cancellationDeadlineHours={24}
+        startTime={new Date(Date.now() + 86400000).toISOString()} // Future
+      />
     );
-    expect(screen.getByText('Отменено')).toBeInTheDocument();
+    expect(screen.getByText(texts.badges.cancelled)).toBeInTheDocument();
   });
 
-  it('renders completed badge if start time is in the past', () => {
+  it('renders the started badge if the slot has already started', () => {
     render(
-      <DictionaryProvider dict={mockDict}>
-        <MyBookingAction
-          bookingId="1"
-          status={BOOKING_STATUS.CONFIRMED}
-          cancellationDeadlineHours={24}
-          startTime={new Date(Date.now() - 3600000).toISOString()} // Past
-        />
-      </DictionaryProvider>
+      <MyBookingAction
+        bookingId="1"
+        status={BOOKING_STATUS.CONFIRMED}
+        cancellationDeadlineHours={24}
+        startTime={new Date(Date.now() - 3600000).toISOString()} // Past
+      />
     );
-    expect(screen.getByText('Завершено')).toBeInTheDocument();
+    expect(screen.getByText(texts.badges.completed)).toBeInTheDocument();
   });
 
   it('renders cancel button if booking is upcoming', () => {
     render(
-      <DictionaryProvider dict={mockDict}>
-        <MyBookingAction
-          bookingId="1"
-          status={BOOKING_STATUS.CONFIRMED}
-          cancellationDeadlineHours={24}
-          startTime={new Date(Date.now() + 86400000 * 2).toISOString()} // Future (48h)
-        />
-      </DictionaryProvider>
+      <MyBookingAction
+        bookingId="1"
+        status={BOOKING_STATUS.CONFIRMED}
+        cancellationDeadlineHours={24}
+        startTime={new Date(Date.now() + 86400000 * 2).toISOString()} // Future (48h)
+      />
     );
-    expect(screen.getByText('Отменить бронь')).toBeInTheDocument();
+    expect(screen.getByText(texts.cancelButton)).toBeInTheDocument();
   });
 });

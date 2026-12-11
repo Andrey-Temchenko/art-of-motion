@@ -277,6 +277,16 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      cancel_booking: {
+        Args: {booking_id: string};
+        Returns: Database['public']['CompositeTypes']['booking_result'];
+        SetofOptions: {
+          from: '*';
+          to: 'booking_result';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       is_admin: {Args: Record<PropertyKey, never>; Returns: boolean};
     };
     Enums: {
