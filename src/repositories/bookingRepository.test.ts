@@ -3,7 +3,7 @@ import type {Mock} from 'vitest';
 
 import {BOOKING_STATUS} from '@/constants/bookingStatus';
 
-import {updateBookingStatus, getClientBookingsList} from './bookingRepository';
+import {getClientBookingsList} from './bookingRepository';
 
 // Mock the Supabase server client
 vi.mock('@/lib/supabase/server', () => ({
@@ -20,42 +20,11 @@ describe('bookingRepository', () => {
     mockSupabase = {
       from: vi.fn(() => mockSupabase),
       insert: vi.fn(() => mockSupabase),
-      update: vi.fn(() => mockSupabase),
       eq: vi.fn(() => mockSupabase),
       select: vi.fn(() => mockSupabase),
-      single: vi.fn(() => mockSupabase),
-      maybeSingle: vi.fn(() => mockSupabase)
+      single: vi.fn(() => mockSupabase)
     };
     vi.mocked(createClient, {partial: true}).mockResolvedValue(mockSupabase);
-  });
-
-  describe('updateBookingStatus', () => {
-    it('should update booking status successfully', async () => {
-      const mockData = {id: 'b-1'};
-      mockSupabase.maybeSingle.mockResolvedValue({data: mockData, error: null});
-
-      const result = await updateBookingStatus('b-1', 'u-1', BOOKING_STATUS.CANCELLED);
-      expect(result).toEqual(mockData);
-      expect(mockSupabase.from).toHaveBeenCalledWith('bookings');
-      expect(mockSupabase.update).toHaveBeenCalledWith({status: BOOKING_STATUS.CANCELLED});
-
-      // We expect eq to have been called twice in a chain: .eq('id', bookingId).eq('client_id', userId)
-      expect(mockSupabase.eq).toHaveBeenCalledWith('id', 'b-1');
-      expect(mockSupabase.eq).toHaveBeenCalledWith('client_id', 'u-1');
-    });
-
-    it('should return null when no row was updated', async () => {
-      mockSupabase.maybeSingle.mockResolvedValue({data: null, error: null});
-
-      await expect(updateBookingStatus('b-1', 'u-1', BOOKING_STATUS.CANCELLED)).resolves.toBeNull();
-    });
-
-    it('should throw raw error if update fails', async () => {
-      const dbError = new Error('Update Error');
-      mockSupabase.maybeSingle.mockResolvedValue({error: dbError});
-
-      await expect(updateBookingStatus('b-1', 'u-1', BOOKING_STATUS.CANCELLED)).rejects.toThrow('Update Error');
-    });
   });
 
   describe('getClientBookingsList', () => {

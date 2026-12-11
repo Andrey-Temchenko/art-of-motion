@@ -1764,15 +1764,15 @@
         "ru": "Тренировка успешно забронирована!",
         "en": "Slot booked successfully!"
       },
-      "errorCancellationNotAllowedPrefix": {
-        "uk": "Скасування можливе не пізніше ніж за ",
-        "ru": "Отмена возможна не позднее чем за ",
-        "en": "Cancellation is possible no later than "
+      "errorCancelPastDeadline": {
+        "uk": "Час для скасування цієї броні вже минув",
+        "ru": "Время для отмены этой брони уже прошло",
+        "en": "The cancellation deadline for this booking has passed"
       },
-      "errorCancellationNotAllowedSuffix": {
-        "uk": " годин до тренування",
-        "ru": " часов до тренировки",
-        "en": " hours before the workout"
+      "errorBookingNotFound": {
+        "uk": "Бронь не знайдено",
+        "ru": "Бронь не найдена",
+        "en": "Booking not found"
       },
       "successCancelled": {
         "uk": "Бронь успішно скасовано!",

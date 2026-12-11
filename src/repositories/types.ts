@@ -1,6 +1,5 @@
 import type {QueryData, SupabaseClient} from '@supabase/supabase-js';
 
-import type {BookingStatusType} from '@/constants/bookingStatus';
 import type {DayOfWeekType} from '@/constants/dayOfWeek';
 import type {ClubLocationType} from '@/constants/locations';
 import type {SlotStatusType} from '@/constants/slotStatus';
@@ -73,24 +72,12 @@ export interface IAdminRepository {
   getAdminClientsList(): Promise<RawAdminClientData[]>;
 }
 
-export const bookingNotificationQuery = () =>
-  createAdminClient()
-    .from('bookings')
-    .select('id, profiles(full_name, phone), slots(start_time, location, workout_type:workout_types(title))')
-    .single();
-
-export type RawBookingNotificationData = QueryData<ReturnType<typeof bookingNotificationQuery>>;
-
-/** What book_slot answers: the outcome, plus the notification details when something changed. */
+/** What book_slot and cancel_booking answer: the outcome, plus the notification details when something changed. */
 export type RawBookingResult = Database['public']['CompositeTypes']['booking_result'];
 
 export interface IBookingRepository {
   bookSlot(slotId: string): Promise<RawBookingResult>;
-  updateBookingStatus(
-    bookingId: string,
-    userId: string,
-    status: BookingStatusType
-  ): Promise<RawBookingNotificationData | null>;
+  cancelBooking(bookingId: string): Promise<RawBookingResult>;
   getClientBookingsList(userId: string): Promise<RawBookingData[]>;
   cancelBookingAsAdmin(bookingId: string): Promise<void>;
 }

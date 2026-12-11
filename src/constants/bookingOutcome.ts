@@ -31,3 +31,13 @@ export const BOOK_SLOT_OUTCOME_VALUES = [
 ] as const;
 
 export type BookSlotOutcomeType = (typeof BOOK_SLOT_OUTCOME_VALUES)[number];
+
+/** The outcomes cancel_booking can answer a client. */
+export const CANCEL_BOOKING_OUTCOME_VALUES = [
+  BOOKING_OUTCOME.CANCELLED,
+  BOOKING_OUTCOME.PAST_DEADLINE,
+  BOOKING_OUTCOME.ALREADY_CANCELLED,
+  BOOKING_OUTCOME.NOT_FOUND
+] as const;
+
+export type CancelBookingOutcomeType = (typeof CANCEL_BOOKING_OUTCOME_VALUES)[number];

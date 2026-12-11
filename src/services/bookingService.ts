@@ -1,5 +1,5 @@
-import type {BookSlotOutcomeType} from '@/constants/bookingOutcome';
-import {BOOK_SLOT_OUTCOME_VALUES, BOOKING_OUTCOME} from '@/constants/bookingOutcome';
+import type {BookSlotOutcomeType, CancelBookingOutcomeType} from '@/constants/bookingOutcome';
+import {BOOK_SLOT_OUTCOME_VALUES, BOOKING_OUTCOME, CANCEL_BOOKING_OUTCOME_VALUES} from '@/constants/bookingOutcome';
 import type {BookingStatusType} from '@/constants/bookingStatus';
 import {BOOKING_STATUS} from '@/constants/bookingStatus';
 import {DATE_FORMATS} from '@/constants/dateFormats';
@@ -10,8 +10,9 @@ import {getNextWeekRange} from '@/lib/utils/date';
 import {formatKyivTime} from '@/lib/utils/timezone';
 
 import {getRepositories} from '@/repositories';
+import type {RawBookingResult} from '@/repositories/types';
 
-import type {GroupedScheduleSlots, ProcessedClientBooking, CancelBookingResult, ProcessedScheduleSlot} from './types';
+import type {GroupedScheduleSlots, ProcessedClientBooking, ProcessedScheduleSlot} from './types';
 
 /**
  * Books the slot for the signed-in client. Expected refusals come back as the outcome;
@@ -19,32 +20,58 @@ import type {GroupedScheduleSlots, ProcessedClientBooking, CancelBookingResult, 
  */
 export async function bookSlot(slotId: string, repos = getRepositories()): Promise<BookSlotOutcomeType> {
   const result = await repos.booking.bookSlot(slotId);
-  const outcome = BOOK_SLOT_OUTCOME_VALUES.find(value => value === result.outcome);
-
-  if (!outcome) {
-    throw new Error(`book_slot answered an unexpected outcome: ${String(result.outcome)}`);
-  }
+  const outcome = narrowOutcome(result, BOOK_SLOT_OUTCOME_VALUES, 'book_slot');
 
   if (outcome === BOOKING_OUTCOME.BOOKED) {
-    const {client_name, client_phone, workout_title, club, start_time} = result;
-    // The composite type makes every field nullable, but book_slot fills them from NOT NULL
-    // columns on BOOKED. Missing details mean a bug in book_slot, so they are not an outcome.
-    if (!client_name || !workout_title || !club || !start_time) {
-      throw new Error('book_slot answered BOOKED without the notification details');
-    }
-
-    void notifyAdmin(
-      formatBookingCreatedMessage({
-        clientName: client_name,
-        clientPhone: client_phone,
-        workoutTitle: workout_title,
-        club,
-        startTime: start_time
-      })
-    );
+    const details = notificationDetails(result, 'book_slot');
+    void notifyAdmin(formatBookingCreatedMessage(details));
   }
 
   return outcome;
+}
+
+/**
+ * Cancels the booking for the signed-in client. Expected refusals come back as the outcome;
+ * only unexpected failures (database down, a bug in cancel_booking) throw.
+ */
+export async function cancelBooking(bookingId: string, repos = getRepositories()): Promise<CancelBookingOutcomeType> {
+  const result = await repos.booking.cancelBooking(bookingId);
+  const outcome = narrowOutcome(result, CANCEL_BOOKING_OUTCOME_VALUES, 'cancel_booking');
+
+  if (outcome === BOOKING_OUTCOME.CANCELLED) {
+    const details = notificationDetails(result, 'cancel_booking');
+    void notifyAdmin(formatBookingCancelledMessage(details));
+  }
+
+  return outcome;
+}
+
+type BookingFunctionName = 'book_slot' | 'cancel_booking';
+
+/** The booking function's outcome, narrowed to the cases it can answer; any other is a bug in it. */
+function narrowOutcome<Outcome extends RawBookingResult['outcome']>(
+  result: RawBookingResult,
+  values: readonly Outcome[],
+  functionName: BookingFunctionName
+): Outcome {
+  const outcome = values.find(value => value === result.outcome);
+  if (!outcome) {
+    throw new Error(`${functionName} answered an unexpected outcome: ${String(result.outcome)}`);
+  }
+  return outcome;
+}
+
+/**
+ * The admin notification details of a booking function's answer. The composite type makes every
+ * field nullable, but the functions fill them from NOT NULL columns whenever something changed.
+ * Missing details mean a bug in the function, so they are not an outcome.
+ */
+function notificationDetails(result: RawBookingResult, functionName: BookingFunctionName) {
+  const {outcome, client_name, client_phone, workout_title, club, start_time} = result;
+  if (!client_name || !workout_title || !club || !start_time) {
+    throw new Error(`${functionName} answered ${String(outcome)} without the notification details`);
+  }
+  return {clientName: client_name, clientPhone: client_phone, workoutTitle: workout_title, club, startTime: start_time};
 }
 
 export async function getScheduleSlots(userId: string, repos = getRepositories()): Promise<GroupedScheduleSlots> {
@@ -85,45 +112,6 @@ export async function getScheduleSlots(userId: string, repos = getRepositories()
   });
 
   return groupedSlots;
-}
-
-export async function cancelBooking(
-  bookingId: string,
-  userId: string,
-  repos = getRepositories()
-): Promise<CancelBookingResult> {
-  let bookingData;
-  try {
-    bookingData = await repos.booking.updateBookingStatus(bookingId, userId, BOOKING_STATUS.CANCELLED);
-  } catch (error: unknown) {
-    const err = error as {code?: string; message?: string};
-    if (err.code === 'P0002' || err.message?.includes('CANCELLATION_NOT_ALLOWED')) {
-      return {success: false, code: 'CANCELLATION_NOT_ALLOWED'};
-    }
-    return {success: false, code: 'UNKNOWN'};
-  }
-
-  // Nothing changed: RLS only lets a client cancel their own confirmed booking before the deadline.
-  if (!bookingData) {
-    return {success: false, code: 'CANCELLATION_NOT_ALLOWED'};
-  }
-
-  if (bookingData.profiles && bookingData.slots) {
-    const wt = Array.isArray(bookingData.slots.workout_type)
-      ? bookingData.slots.workout_type[0]
-      : bookingData.slots.workout_type;
-
-    void notifyAdmin(
-      formatBookingCancelledMessage({
-        clientName: bookingData.profiles.full_name,
-        workoutTitle: wt?.title || 'Workout',
-        club: bookingData.slots.location,
-        startTime: bookingData.slots.start_time
-      })
-    );
-  }
-
-  return {success: true};
 }
 
 export async function getClientBookings(userId: string, repos = getRepositories()): Promise<ProcessedClientBooking[]> {

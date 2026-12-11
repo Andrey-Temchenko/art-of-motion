@@ -1,6 +1,8 @@
 import {createClient} from '@supabase/supabase-js';
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 
+import {BOOKING_OUTCOME} from '@/constants/bookingOutcome';
+import type {BookingStatusType} from '@/constants/bookingStatus';
 import {BOOKING_STATUS} from '@/constants/bookingStatus';
 import {CLUB_LOCATION} from '@/constants/locations';
 import {SLOT_STATUS} from '@/constants/slotStatus';
@@ -8,18 +10,23 @@ import {SLOT_STATUS} from '@/constants/slotStatus';
 import type {Database} from '@/types/database.types';
 
 import {createClient as createServerClient} from '@/lib/supabase/server';
+import {formatBookingCancelledMessage} from '@/lib/telegram/messages';
 import {notifyAdmin} from '@/lib/telegram/notifyAdmin';
 
-import {cancelBooking, getClientBookings} from '@/services/bookingService';
+import {cancelBooking} from '@/services/bookingService';
 
-// The repositories talk to Supabase as the signed-in client, so RLS decides what an UPDATE touches.
+// The service talks to Supabase as the signed-in client, so cancel_booking decides the outcome.
 vi.mock('@/lib/supabase/server', () => ({createClient: vi.fn()}));
 vi.mock('@/lib/telegram/notifyAdmin', () => ({notifyAdmin: vi.fn()}));
 
 // Seeded fixtures (supabase/seed.sql).
 const SEED_WORKOUT_TYPE_ID = '2335f652-e898-40d7-9486-a6a20f05b91a';
+const SEED_WORKOUT_TITLE = 'mfr';
+const SEED_CLIENT_NAME = 'Test User';
 const HOUR_MS = 60 * 60 * 1000;
 const DEADLINE_HOURS = 24;
+
+type ServerClient = Awaited<ReturnType<typeof createServerClient>>;
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const admin = createClient<Database>(supabaseUrl, process.env.SUPABASE_SECRET_KEY!, {
@@ -32,7 +39,24 @@ const client = createClient<Database>(supabaseUrl, process.env.NEXT_PUBLIC_SUPAB
 let clientId: string;
 const createdSlotIds: string[] = [];
 
-async function createConfirmedBooking(startsInHours: number, ownerId = clientId): Promise<string> {
+interface BookingFixture {
+  bookingId: string;
+  slotId: string;
+}
+
+/**
+ * Records a booking the way a trusted context (seed, service role) does, outside the booking
+ * functions, on a fresh slot starting the given number of hours from now.
+ */
+async function holdBooking({
+  startsInHours,
+  ownerId = clientId,
+  status = BOOKING_STATUS.CONFIRMED
+}: {
+  startsInHours: number;
+  ownerId?: string;
+  status?: BookingStatusType;
+}): Promise<BookingFixture> {
   const start = new Date(Date.now() + startsInHours * HOUR_MS);
   const end = new Date(start.getTime() + HOUR_MS);
   const {data: slot, error: slotError} = await admin
@@ -54,16 +78,24 @@ async function createConfirmedBooking(startsInHours: number, ownerId = clientId)
 
   const {data: booking, error: bookingError} = await admin
     .from('bookings')
-    .insert({slot_id: slot.id, client_id: ownerId, status: BOOKING_STATUS.CONFIRMED})
+    .insert({slot_id: slot.id, client_id: ownerId, status})
     .select('id')
     .single();
   if (bookingError) throw bookingError;
-  return booking.id;
+  return {bookingId: booking.id, slotId: slot.id};
 }
 
-async function statusOf(bookingId: string) {
-  const bookings = await getClientBookings(clientId);
-  return bookings.find(b => b.id === bookingId)?.status;
+/** The booking's status as the database holds it. */
+async function statusOf(bookingId: string): Promise<BookingStatusType> {
+  const {data, error} = await admin.from('bookings').select('status').eq('id', bookingId).single();
+  if (error) throw error;
+  return data.status;
+}
+
+async function startTimeOf(slotId: string): Promise<string> {
+  const {data, error} = await admin.from('slots').select('start_time').eq('id', slotId).single();
+  if (error) throw error;
+  return data.start_time;
 }
 
 beforeAll(async () => {
@@ -73,11 +105,11 @@ beforeAll(async () => {
   });
   if (error) throw error;
   clientId = data.user.id;
-  vi.mocked(createServerClient).mockResolvedValue(client as Awaited<ReturnType<typeof createServerClient>>);
 });
 
 beforeEach(() => {
   vi.mocked(notifyAdmin).mockClear();
+  vi.mocked(createServerClient).mockResolvedValue(client as ServerClient);
 });
 
 afterEach(async () => {
@@ -86,41 +118,137 @@ afterEach(async () => {
   if (error) throw error;
 });
 
+// Slots start a day or two from now, clear of the seeded slots and of each other.
 describe('a client cancelling their booking', () => {
-  it('is refused after the cancellation deadline, keeps the booking and notifies nobody', async () => {
-    const bookingId = await createConfirmedBooking(DEADLINE_HOURS - 1);
+  it('cancels it before the cancellation deadline, and the admin is notified once, with who cancelled what', async () => {
+    const {bookingId, slotId} = await holdBooking({startsInHours: DEADLINE_HOURS + 1});
 
-    const result = await cancelBooking(bookingId, clientId);
+    await expect(cancelBooking(bookingId)).resolves.toBe(BOOKING_OUTCOME.CANCELLED);
 
-    expect(result).toEqual({success: false, code: 'CANCELLATION_NOT_ALLOWED'});
-    expect(await statusOf(bookingId)).toBe(BOOKING_STATUS.CONFIRMED);
+    expect(await statusOf(bookingId)).toBe(BOOKING_STATUS.CANCELLED);
+    expect(notifyAdmin).toHaveBeenCalledTimes(1);
+    expect(notifyAdmin).toHaveBeenCalledWith(
+      formatBookingCancelledMessage({
+        clientName: SEED_CLIENT_NAME,
+        workoutTitle: SEED_WORKOUT_TITLE,
+        club: CLUB_LOCATION.ALPHA,
+        startTime: await startTimeOf(slotId)
+      })
+    );
+  });
+
+  it.each([
+    {booking: 'past its cancellation deadline', startsInHours: DEADLINE_HOURS - 1},
+    {booking: 'whose slot has already started', startsInHours: -60 * 24}
+  ])(
+    'is told a booking $booking can no longer be cancelled, keeps it and nobody is notified',
+    async ({startsInHours}) => {
+      const {bookingId} = await holdBooking({startsInHours});
+
+      await expect(cancelBooking(bookingId)).resolves.toBe(BOOKING_OUTCOME.PAST_DEADLINE);
+
+      expect(await statusOf(bookingId)).toBe(BOOKING_STATUS.CONFIRMED);
+      expect(notifyAdmin).not.toHaveBeenCalled();
+    }
+  );
+
+  it('is told a booking that is already cancelled is cancelled, and nobody is notified', async () => {
+    const {bookingId} = await holdBooking({startsInHours: DEADLINE_HOURS + 2, status: BOOKING_STATUS.CANCELLED});
+
+    await expect(cancelBooking(bookingId)).resolves.toBe(BOOKING_OUTCOME.ALREADY_CANCELLED);
+
+    expect(await statusOf(bookingId)).toBe(BOOKING_STATUS.CANCELLED);
     expect(notifyAdmin).not.toHaveBeenCalled();
   });
 
-  it('succeeds before the cancellation deadline, cancels the booking and notifies the admin once', async () => {
-    const bookingId = await createConfirmedBooking(DEADLINE_HOURS + 1);
+  it('is told an already cancelled booking past its deadline is cancelled, not that it is too late', async () => {
+    const {bookingId} = await holdBooking({startsInHours: DEADLINE_HOURS - 2, status: BOOKING_STATUS.CANCELLED});
 
-    const result = await cancelBooking(bookingId, clientId);
+    await expect(cancelBooking(bookingId)).resolves.toBe(BOOKING_OUTCOME.ALREADY_CANCELLED);
 
-    expect(result).toEqual({success: true});
-    expect(await statusOf(bookingId)).toBe(BOOKING_STATUS.CANCELLED);
+    expect(notifyAdmin).not.toHaveBeenCalled();
+  });
+
+  it('cancelling twice cancels once, and the admin is notified once', async () => {
+    const {bookingId} = await holdBooking({startsInHours: DEADLINE_HOURS + 3});
+
+    await expect(cancelBooking(bookingId)).resolves.toBe(BOOKING_OUTCOME.CANCELLED);
+    await expect(cancelBooking(bookingId)).resolves.toBe(BOOKING_OUTCOME.ALREADY_CANCELLED);
+
     expect(notifyAdmin).toHaveBeenCalledTimes(1);
   });
 
-  it("cannot cancel another person's booking, even when passing that person's id", async () => {
+  it("is told someone else's booking is not found, and it stays as it is", async () => {
     const {data: otherPerson, error: profileError} = await admin
       .from('profiles')
       .select('id')
       .eq('email', process.env.TEST_ADMIN_EMAIL ?? 'admin@test.com')
       .single();
     if (profileError) throw profileError;
-    const bookingId = await createConfirmedBooking(DEADLINE_HOURS + 1, otherPerson.id);
+    const {bookingId} = await holdBooking({startsInHours: DEADLINE_HOURS + 5, ownerId: otherPerson.id});
 
-    const result = await cancelBooking(bookingId, otherPerson.id);
+    await expect(cancelBooking(bookingId)).resolves.toBe(BOOKING_OUTCOME.NOT_FOUND);
 
-    expect(result).toEqual({success: false, code: 'CANCELLATION_NOT_ALLOWED'});
-    const {data: booking} = await admin.from('bookings').select('status').eq('id', bookingId).single();
-    expect(booking?.status).toBe(BOOKING_STATUS.CONFIRMED);
+    expect(await statusOf(bookingId)).toBe(BOOKING_STATUS.CONFIRMED);
     expect(notifyAdmin).not.toHaveBeenCalled();
+  });
+
+  it('is told a booking that does not exist is not found', async () => {
+    await expect(cancelBooking(crypto.randomUUID())).resolves.toBe(BOOKING_OUTCOME.NOT_FOUND);
+
+    expect(notifyAdmin).not.toHaveBeenCalled();
+  });
+});
+
+describe('a client cancelling a booking whose slot an admin changed', () => {
+  async function changeSlot(slotId: string, change: {startsInHours?: number; deadlineHours?: number}) {
+    const update: Database['public']['Tables']['slots']['Update'] = {};
+    if (change.startsInHours !== undefined) {
+      const start = new Date(Date.now() + change.startsInHours * HOUR_MS);
+      update.start_time = start.toISOString();
+      update.end_time = new Date(start.getTime() + HOUR_MS).toISOString();
+    }
+    if (change.deadlineHours !== undefined) update.cancellation_deadline_hours = change.deadlineHours;
+    const {error} = await admin.from('slots').update(update).eq('id', slotId);
+    if (error) throw error;
+  }
+
+  it('is told it can no longer be cancelled when the slot was moved closer, past the deadline', async () => {
+    const {bookingId, slotId} = await holdBooking({startsInHours: 2 * DEADLINE_HOURS});
+    await changeSlot(slotId, {startsInHours: DEADLINE_HOURS - 6});
+
+    await expect(cancelBooking(bookingId)).resolves.toBe(BOOKING_OUTCOME.PAST_DEADLINE);
+
+    expect(await statusOf(bookingId)).toBe(BOOKING_STATUS.CONFIRMED);
+  });
+
+  it('cancels it when the slot was moved later, back before the deadline', async () => {
+    const {bookingId, slotId} = await holdBooking({startsInHours: DEADLINE_HOURS - 6});
+    await changeSlot(slotId, {startsInHours: 2 * DEADLINE_HOURS});
+
+    await expect(cancelBooking(bookingId)).resolves.toBe(BOOKING_OUTCOME.CANCELLED);
+
+    expect(await statusOf(bookingId)).toBe(BOOKING_STATUS.CANCELLED);
+  });
+
+  it('is told it can no longer be cancelled when the deadline was moved earlier', async () => {
+    const {bookingId, slotId} = await holdBooking({startsInHours: DEADLINE_HOURS + 6});
+    await changeSlot(slotId, {deadlineHours: DEADLINE_HOURS + 12});
+
+    await expect(cancelBooking(bookingId)).resolves.toBe(BOOKING_OUTCOME.PAST_DEADLINE);
+
+    expect(await statusOf(bookingId)).toBe(BOOKING_STATUS.CONFIRMED);
+  });
+});
+
+describe('a client cancelling the same booking twice at the same time', () => {
+  it('cancels it once, is told the other time that it is already cancelled, and the admin is notified once', async () => {
+    const {bookingId} = await holdBooking({startsInHours: DEADLINE_HOURS + 4});
+
+    const outcomes = await Promise.all([cancelBooking(bookingId), cancelBooking(bookingId)]);
+
+    expect(outcomes.toSorted()).toEqual([BOOKING_OUTCOME.ALREADY_CANCELLED, BOOKING_OUTCOME.CANCELLED]);
+    expect(await statusOf(bookingId)).toBe(BOOKING_STATUS.CANCELLED);
+    expect(notifyAdmin).toHaveBeenCalledTimes(1);
   });
 });

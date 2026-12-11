@@ -8,9 +8,8 @@ import {BOOKING_STATUS} from '@/constants/bookingStatus';
 
 import type {Database} from '@/types/database.types';
 
+import {useClientDictionary} from '@/lib/i18n/useClientDictionary';
 import {canCancelBooking} from '@/lib/utils/date';
-
-import {useDictionary} from '@/providers/dictionaryProvider';
 
 import {cancelBookingAction} from '@/actions/clientBookings';
 
@@ -35,7 +34,7 @@ export interface MyBookingActionProps {
 }
 
 export function MyBookingAction({bookingId, status, cancellationDeadlineHours, startTime}: MyBookingActionProps) {
-  const dict = useDictionary();
+  const {dict, locale} = useClientDictionary();
   const [isPending, startTransition] = useTransition();
   const [isOpen, setIsOpen] = useState(false);
 
@@ -73,18 +72,12 @@ export function MyBookingAction({bookingId, status, cancellationDeadlineHours, s
   const handleCancel = () => {
     startTransition(async () => {
       try {
-        const result = await cancelBookingAction(bookingId);
+        const result = await cancelBookingAction(bookingId, locale);
         if (result.success) {
-          toast.success(dict.dashboardArea.booking.successCancelled);
+          toast.success(result.message);
           setIsOpen(false);
         } else {
-          if (result.code === 'CANCELLATION_NOT_ALLOWED') {
-            toast.error(
-              `${dict.dashboardArea.booking.errorCancellationNotAllowedPrefix}${cancellationDeadlineHours}${dict.dashboardArea.booking.errorCancellationNotAllowedSuffix}`
-            );
-          } else {
-            toast.error(dict.dashboardArea.booking.errorCancelFailed);
-          }
+          toast.error(result.message);
         }
       } catch (err) {
         console.error('Cancel booking error', err);

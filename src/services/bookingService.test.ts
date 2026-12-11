@@ -10,7 +10,7 @@ import {createMockRepositories} from '@/repositories/mockRepositories';
 import type {MockRepositoryRegistry} from '@/repositories/mockRepositories';
 import type {RawBookingData, RawScheduleSlotData} from '@/repositories/types';
 
-import {getScheduleSlots, cancelBooking, getClientBookings} from './bookingService';
+import {getScheduleSlots, getClientBookings} from './bookingService';
 
 vi.mock('@/lib/telegram/notifyAdmin', () => ({notifyAdmin: vi.fn()}));
 
@@ -118,52 +118,6 @@ describe('bookingService', () => {
       expect(slot.bookings_count).toBe(0);
       expect(slot.is_full).toBe(false);
       expect(slot.is_booked_by_user).toBe(false);
-    });
-  });
-
-  describe('cancelBooking', () => {
-    it('should successfully cancel a booking and notify the admin', async () => {
-      mockRepos.booking.updateBookingStatus.mockResolvedValue({
-        id: 'b-1',
-        profiles: {full_name: 'Jane Client', phone: null},
-        slots: {start_time: '2026-07-27T10:00:00Z', location: CLUB_LOCATION.ALPHA, workout_type: {title: 'Yoga'}}
-      });
-      const result = await cancelBooking('b-1', 'u-1', mockRepos);
-      expect(result).toEqual({success: true});
-      expect(mockRepos.booking.updateBookingStatus).toHaveBeenCalledWith('b-1', 'u-1', BOOKING_STATUS.CANCELLED);
-      expect(notifyAdmin).toHaveBeenCalledTimes(1);
-      expect(notifyAdmin).toHaveBeenCalledWith(expect.stringContaining('Jane Client'));
-    });
-
-    it('should return CANCELLATION_NOT_ALLOWED and notify nobody when no booking was changed', async () => {
-      mockRepos.booking.updateBookingStatus.mockResolvedValue(null);
-
-      const result = await cancelBooking('b-1', 'u-1', mockRepos);
-
-      expect(result).toEqual({success: false, code: 'CANCELLATION_NOT_ALLOWED'});
-      expect(notifyAdmin).not.toHaveBeenCalled();
-    });
-
-    it('should return CANCELLATION_NOT_ALLOWED for P0002 code', async () => {
-      const dbError = Object.assign(new Error('Late cancellation'), {code: 'P0002'});
-      mockRepos.booking.updateBookingStatus.mockRejectedValue(dbError);
-
-      const result = await cancelBooking('b-1', 'u-1', mockRepos);
-      expect(result).toEqual({success: false, code: 'CANCELLATION_NOT_ALLOWED'});
-    });
-
-    it('should return CANCELLATION_NOT_ALLOWED for message match', async () => {
-      mockRepos.booking.updateBookingStatus.mockRejectedValue(new Error('CANCELLATION_NOT_ALLOWED: too late'));
-
-      const result = await cancelBooking('b-1', 'u-1', mockRepos);
-      expect(result).toEqual({success: false, code: 'CANCELLATION_NOT_ALLOWED'});
-    });
-
-    it('should return UNKNOWN for other errors', async () => {
-      mockRepos.booking.updateBookingStatus.mockRejectedValue(new Error('Network disconnected'));
-
-      const result = await cancelBooking('b-1', 'u-1', mockRepos);
-      expect(result).toEqual({success: false, code: 'UNKNOWN'});
     });
   });
 
