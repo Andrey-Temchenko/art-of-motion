@@ -8,34 +8,13 @@ import type {Database} from '@/types/database.types';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
 
-import type {RawBookingData, RawBookingNotificationData} from './types';
+import type {RawBookingData, RawBookingNotificationData, RawBookingResult} from './types';
 
-export async function insertBooking(slot_id: string, client_id: string): Promise<RawBookingNotificationData> {
+/** Books the slot for the signed-in user; book_slot decides the outcome. */
+export async function bookSlot(slotId: string): Promise<RawBookingResult> {
   const supabase = await createClient();
 
-  const {data: insertData, error: insertError} = await supabase
-    .from('bookings')
-    .upsert(
-      {
-        slot_id,
-        client_id,
-        status: BOOKING_STATUS.CONFIRMED,
-        created_at: new Date().toISOString()
-      },
-      {onConflict: 'slot_id,client_id'}
-    )
-    .select('id')
-    .single();
-
-  if (insertError) {
-    throw insertError;
-  }
-
-  const {data, error} = await supabase
-    .from('bookings')
-    .select('id, profiles(full_name, phone), slots(start_time, location, workout_type:workout_types(title))')
-    .eq('id', insertData.id)
-    .single();
+  const {data, error} = await supabase.rpc('book_slot', {slot_id: slotId});
 
   if (error) {
     throw error;

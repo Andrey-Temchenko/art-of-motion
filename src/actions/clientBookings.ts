@@ -3,9 +3,10 @@
 import {revalidatePath} from 'next/cache';
 import {isRedirectError} from 'next/dist/client/components/redirect-error';
 
-import type {User} from '@supabase/supabase-js';
-
 import {ROUTES, buildRevalidatePath} from '@/config/navigation';
+
+import type {BookSlotOutcomeType} from '@/constants/bookingOutcome';
+import {BOOKING_OUTCOME} from '@/constants/bookingOutcome';
 
 import type {Locale} from '@/lib/i18n/config';
 import {defaultLocale, locales} from '@/lib/i18n/config';
@@ -15,7 +16,6 @@ import {uuidSchema} from '@/lib/validators/common';
 
 import {bookSlot, cancelBooking as cancelBookingService} from '@/services/bookingService';
 import type {CancelBookingResult} from '@/services/types';
-import {DomainError} from '@/services/types';
 
 import type {ActionState} from './types';
 
@@ -24,9 +24,8 @@ export async function bookSlotAction(prevState: ActionState, formData: FormData)
   const locale = locales.includes(localeForm as Locale) ? (localeForm as Locale) : defaultLocale;
   const dict = await getDictionary(locale);
 
-  let user: User;
   try {
-    user = await requireUser();
+    await requireUser();
   } catch (error) {
     if (isRedirectError(error)) throw error;
     return {
@@ -44,30 +43,27 @@ export async function bookSlotAction(prevState: ActionState, formData: FormData)
     };
   }
 
-  // Attempt to create the booking via service layer
+  let outcome: BookSlotOutcomeType;
   try {
-    await bookSlot(slotIdResult.data, user.id);
+    outcome = await bookSlot(slotIdResult.data);
   } catch (error) {
-    if (error instanceof DomainError) {
-      if (error.code === 'SLOT_NOT_BOOKABLE')
-        return {success: false, message: dict.dashboardArea.booking.errorSlotNotBookable};
-      if (error.code === 'SLOT_FULL') return {success: false, message: dict.dashboardArea.booking.errorSlotFull};
-      if (error.code === 'ALREADY_BOOKED')
-        return {success: false, message: dict.dashboardArea.booking.errorAlreadyBooked};
-      if (error.code === 'DB_ERROR') return {success: false, message: dict.dashboardArea.booking.errorDatabase};
-    }
-    return {
-      success: false,
-      message: dict.dashboardArea.booking.errorDatabase
-    };
+    console.error('Booking a slot failed:', error);
+    return {success: false, message: dict.dashboardArea.booking.errorDatabase};
   }
 
-  revalidatePath(buildRevalidatePath(ROUTES.DASHBOARD.SCHEDULE), 'page');
-
-  return {
-    success: true,
-    message: dict.dashboardArea.booking.successBooked
+  const messages: Record<BookSlotOutcomeType, string> = {
+    [BOOKING_OUTCOME.BOOKED]: dict.dashboardArea.booking.successBooked,
+    [BOOKING_OUTCOME.SLOT_NOT_BOOKABLE]: dict.dashboardArea.booking.errorSlotNotBookable,
+    [BOOKING_OUTCOME.SLOT_FULL]: dict.dashboardArea.booking.errorSlotFull,
+    [BOOKING_OUTCOME.ALREADY_BOOKED]: dict.dashboardArea.booking.errorAlreadyBooked
   };
+  const booked = outcome === BOOKING_OUTCOME.BOOKED;
+
+  if (booked) {
+    revalidatePath(buildRevalidatePath(ROUTES.DASHBOARD.SCHEDULE), 'page');
+  }
+
+  return {success: booked, message: messages[outcome]};
 }
 
 export async function cancelBookingAction(bookingId: string): Promise<CancelBookingResult> {

@@ -81,8 +81,11 @@ export const bookingNotificationQuery = () =>
 
 export type RawBookingNotificationData = QueryData<ReturnType<typeof bookingNotificationQuery>>;
 
+/** What book_slot answers: the outcome, plus the notification details when something changed. */
+export type RawBookingResult = Database['public']['CompositeTypes']['booking_result'];
+
 export interface IBookingRepository {
-  insertBooking(slot_id: string, client_id: string): Promise<RawBookingNotificationData>;
+  bookSlot(slotId: string): Promise<RawBookingResult>;
   updateBookingStatus(
     bookingId: string,
     userId: string,
