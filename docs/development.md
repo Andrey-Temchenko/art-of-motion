@@ -42,7 +42,16 @@ It serves as the single source of truth for both human developers and AI assista
 Written using **Vitest** and colocated with their respective source files (e.g., `auth.test.ts` next to `auth.ts`).
 
 ```bash
-npm run test:unit
+npm test             # Run once and exit
+npm run test:watch   # Re-run on file changes (for humans; never exits)
+```
+
+### Database Tests
+
+Run against the local Supabase stack (`supabase/tests/`). **Requires the local Supabase instance to be running.**
+
+```bash
+npm run test:db
 ```
 
 ### End-to-End (E2E) Tests
@@ -56,6 +65,9 @@ npm run test:e2e:ui    # Run with UI
 
 ## Common Commands
 
-- `npm run check`: Runs TypeScript checks and ESLint. A clean output is mandatory before committing.
+- `npm run check`: Runs TypeScript checks and ESLint.
+- `npm run verify`: `check` plus unit tests. A clean output is mandatory before committing.
+- `npm run types:generate`: Regenerates `src/types/database.types.ts` from the local database. Run it after applying a new migration locally (`npx supabase migration up`).
+- `npm run types:check`: Fails when the types file does not match the local database. The pre-commit hook runs it for commits that stage a migration or the types file.
 - `npm run format`: Formats code via Prettier.
 - `npx supabase stop`: Stops the local Supabase services to free up resources.
