@@ -8,6 +8,7 @@ import {defineConfig} from 'vitest/config';
 export default defineConfig({
   test: {
     environment: 'node',
+    globalSetup: ['./supabase/tests/globalSetup.ts'],
     setupFiles: ['./supabase/tests/setup.ts'],
     alias: {
       '@': path.resolve(__dirname, './src')
