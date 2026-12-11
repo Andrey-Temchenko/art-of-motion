@@ -20,11 +20,11 @@ export async function bookSlot(slot_id: string, client_id: string, repos = getRe
     if (err.code === 'P0005') {
       throw new DomainError('SLOT_NOT_BOOKABLE', 'errorSlotNotBookable');
     }
+    if (err.code === 'P0006') {
+      throw new DomainError('ALREADY_BOOKED', 'errorAlreadyBooked');
+    }
     if (err.message?.includes('SLOT_FULL') || err.code === 'P0001') {
       throw new DomainError('SLOT_FULL', 'errorSlotFull');
-    }
-    if (err.code === '23505') {
-      throw new DomainError('ALREADY_BOOKED', 'errorAlreadyBooked');
     }
     throw new DomainError('DB_ERROR', 'errorDatabase');
   }
