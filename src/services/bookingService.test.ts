@@ -59,10 +59,8 @@ describe('bookingService', () => {
       await expect(bookSlot('slot-1', 'client-1', mockRepos)).rejects.toMatchObject({code: 'SLOT_FULL'});
     });
 
-    it('should throw DomainError(ALREADY_BOOKED) when DB throws 23505 code', async () => {
-      const dbError = new Error('Unique constraint violation');
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (dbError as any).code = '23505';
+    it('should throw DomainError(ALREADY_BOOKED) when the client already holds a confirmed booking', async () => {
+      const dbError = Object.assign(new Error('ALREADY_BOOKED'), {code: 'P0006'});
       mockRepos.booking.insertBooking.mockRejectedValue(dbError);
 
       await expect(bookSlot('slot-1', 'client-1', mockRepos)).rejects.toMatchObject({code: 'ALREADY_BOOKED'});
