@@ -23,6 +23,7 @@
     "test:e2e:ui": "supabase db reset && playwright test --ui",
     "types:generate": "tsx scripts/generateDbTypes.ts",
     "types:check": "tsx scripts/generateDbTypes.ts --check",
+    "types:check:prod": "tsx scripts/checkProdDbTypes.ts",
     "prepare": "husky"
   },
   "dependencies": {
