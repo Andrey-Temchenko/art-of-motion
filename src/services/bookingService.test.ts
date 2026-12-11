@@ -6,6 +6,10 @@ import {SLOT_STATUS} from '@/constants/slotStatus';
 
 import {notifyAdmin} from '@/lib/telegram/notifyAdmin';
 
+import {createMockRepositories} from '@/repositories/mockRepositories';
+import type {MockRepositoryRegistry} from '@/repositories/mockRepositories';
+import type {RawBookingData, RawScheduleSlotData} from '@/repositories/types';
+
 import {bookSlot, getScheduleSlots, cancelBooking, getClientBookings} from './bookingService';
 import {DomainError} from './types';
 
@@ -19,27 +23,25 @@ vi.mock('@/lib/utils/date', () => ({
   }))
 }));
 
+/**
+ * Repository rows in shapes the generated types rule out: a join returned as an array, or a missing join as null.
+ * The service still guards against them, so these tests feed them in on purpose.
+ */
+function asRowsOutsideGeneratedTypes<Row>(rows: unknown[]): Row[] {
+  return rows as Row[];
+}
+
 describe('bookingService', () => {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let mockRepos: any;
+  let mockRepos: MockRepositoryRegistry;
 
   beforeEach(() => {
     vi.mocked(notifyAdmin).mockClear();
-    mockRepos = {
-      booking: {
-        insertBooking: vi.fn(),
-        updateBookingStatus: vi.fn(),
-        getClientBookingsList: vi.fn()
-      },
-      slot: {
-        getScheduleSlotsList: vi.fn()
-      }
-    };
+    mockRepos = createMockRepositories();
   });
 
   describe('bookSlot', () => {
     it('should successfully book a slot', async () => {
-      mockRepos.booking.insertBooking.mockResolvedValue();
+      vi.mocked(mockRepos.booking.insertBooking, {partial: true, deep: true}).mockResolvedValue({id: 'booking-1'});
       await expect(bookSlot('slot-1', 'client-1', mockRepos)).resolves.toBeUndefined();
       expect(mockRepos.booking.insertBooking).toHaveBeenCalledWith('slot-1', 'client-1');
     });
@@ -51,9 +53,7 @@ describe('bookingService', () => {
     });
 
     it('should throw DomainError(SLOT_FULL) when DB throws P0001 code', async () => {
-      const dbError = new Error('Database Error');
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (dbError as any).code = 'P0001';
+      const dbError = Object.assign(new Error('Database Error'), {code: 'P0001'});
       mockRepos.booking.insertBooking.mockRejectedValue(dbError);
 
       await expect(bookSlot('slot-1', 'client-1', mockRepos)).rejects.toMatchObject({code: 'SLOT_FULL'});
@@ -74,9 +74,7 @@ describe('bookingService', () => {
     });
 
     it('should throw DomainError(DB_ERROR) for any other database error', async () => {
-      const dbError = new Error('Some random db failure');
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (dbError as any).code = '99999';
+      const dbError = Object.assign(new Error('Some random db failure'), {code: '99999'});
       mockRepos.booking.insertBooking.mockRejectedValue(dbError);
 
       await expect(bookSlot('slot-1', 'client-1', mockRepos)).rejects.toMatchObject({code: 'DB_ERROR'});
@@ -86,30 +84,32 @@ describe('bookingService', () => {
   describe('getScheduleSlots', () => {
     it('should group and map raw slots correctly, including is_full and is_booked_by_user logic', async () => {
       // Mock some raw data from the repository
-      mockRepos.slot.getScheduleSlotsList.mockResolvedValue([
-        {
-          id: 'slot-1',
-          location: CLUB_LOCATION.ALPHA,
-          start_time: '2026-07-27T10:00:00Z', // In Kyiv time, this is 13:00 on 2026-07-27
-          end_time: '2026-07-27T11:00:00Z',
-          max_capacity: 10,
-          price: 500,
-          status: SLOT_STATUS.SCHEDULED,
-          workout_type: {title: 'Yoga'},
-          bookings: [{client_id: 'user-1', status: BOOKING_STATUS.CONFIRMED}]
-        },
-        {
-          id: 'slot-2',
-          location: CLUB_LOCATION.TOP_GUN,
-          start_time: '2026-07-27T12:00:00Z', // Also 2026-07-27 Kyiv time
-          end_time: '2026-07-27T13:00:00Z',
-          max_capacity: 1, // small capacity
-          price: 600,
-          status: SLOT_STATUS.SCHEDULED,
-          workout_type: [{title: 'Crossfit'}], // handling array case
-          bookings: [{client_id: 'user-2', status: BOOKING_STATUS.CONFIRMED}]
-        }
-      ]);
+      mockRepos.slot.getScheduleSlotsList.mockResolvedValue(
+        asRowsOutsideGeneratedTypes<RawScheduleSlotData>([
+          {
+            id: 'slot-1',
+            location: CLUB_LOCATION.ALPHA,
+            start_time: '2026-07-27T10:00:00Z', // In Kyiv time, this is 13:00 on 2026-07-27
+            end_time: '2026-07-27T11:00:00Z',
+            max_capacity: 10,
+            price: 500,
+            status: SLOT_STATUS.SCHEDULED,
+            workout_type: {title: 'Yoga'},
+            bookings: [{client_id: 'user-1', status: BOOKING_STATUS.CONFIRMED}]
+          },
+          {
+            id: 'slot-2',
+            location: CLUB_LOCATION.TOP_GUN,
+            start_time: '2026-07-27T12:00:00Z', // Also 2026-07-27 Kyiv time
+            end_time: '2026-07-27T13:00:00Z',
+            max_capacity: 1, // small capacity
+            price: 600,
+            status: SLOT_STATUS.SCHEDULED,
+            workout_type: [{title: 'Crossfit'}], // handling array case
+            bookings: [{client_id: 'user-2', status: BOOKING_STATUS.CONFIRMED}]
+          }
+        ])
+      );
 
       const result = await getScheduleSlots('user-1', mockRepos);
 
@@ -121,8 +121,7 @@ describe('bookingService', () => {
       expect(daySlots).toHaveLength(2);
 
       // Check slot-1
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const slot1 = daySlots.find((s: any) => s.id === 'slot-1');
+      const slot1 = daySlots.find(s => s.id === 'slot-1');
       expect(slot1).toBeDefined();
       expect(slot1?.workout_title_key).toBe('Yoga'); // Extracted from object
       expect(slot1?.bookings_count).toBe(1);
@@ -130,8 +129,7 @@ describe('bookingService', () => {
       expect(slot1?.is_booked_by_user).toBe(true); // user-1 is booked
 
       // Check slot-2
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const slot2 = daySlots.find((s: any) => s.id === 'slot-2');
+      const slot2 = daySlots.find(s => s.id === 'slot-2');
       expect(slot2).toBeDefined();
       expect(slot2?.workout_title_key).toBe('Crossfit'); // Extracted from array
       expect(slot2?.bookings_count).toBe(1);
@@ -140,18 +138,20 @@ describe('bookingService', () => {
     });
 
     it('should handle null/missing bookings gracefully', async () => {
-      mockRepos.slot.getScheduleSlotsList.mockResolvedValue([
-        {
-          id: 'slot-3',
-          start_time: '2026-07-28T10:00:00Z',
-          end_time: '2026-07-28T11:00:00Z',
-          max_capacity: 5,
-          price: 100,
-          status: SLOT_STATUS.SCHEDULED,
-          workout_type: null,
-          bookings: null // Database returns null sometimes for empty arrays via Supabase joins
-        }
-      ]);
+      mockRepos.slot.getScheduleSlotsList.mockResolvedValue(
+        asRowsOutsideGeneratedTypes<RawScheduleSlotData>([
+          {
+            id: 'slot-3',
+            start_time: '2026-07-28T10:00:00Z',
+            end_time: '2026-07-28T11:00:00Z',
+            max_capacity: 5,
+            price: 100,
+            status: SLOT_STATUS.SCHEDULED,
+            workout_type: null,
+            bookings: null // Database returns null sometimes for empty arrays via Supabase joins
+          }
+        ])
+      );
 
       const result = await getScheduleSlots('user-1', mockRepos);
       const dateKey = '2026-07-28';
@@ -188,9 +188,7 @@ describe('bookingService', () => {
     });
 
     it('should return CANCELLATION_NOT_ALLOWED for P0002 code', async () => {
-      const dbError = new Error('Late cancellation');
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (dbError as any).code = 'P0002';
+      const dbError = Object.assign(new Error('Late cancellation'), {code: 'P0002'});
       mockRepos.booking.updateBookingStatus.mockRejectedValue(dbError);
 
       const result = await cancelBooking('b-1', 'u-1', mockRepos);
@@ -214,36 +212,38 @@ describe('bookingService', () => {
 
   describe('getClientBookings', () => {
     it('should sort bookings by start_time and extract slot info', async () => {
-      mockRepos.booking.getClientBookingsList.mockResolvedValue([
-        {
-          id: 'booking-B', // This should be second based on start_time
-          status: BOOKING_STATUS.CONFIRMED,
-          slots: {
-            id: 'slot-2',
-            start_time: '2026-07-27T12:00:00Z',
-            end_time: '2026-07-27T13:00:00Z',
-            location: CLUB_LOCATION.TOP_GUN,
-            price: 200,
-            cancellation_deadline_hours: 24,
-            workout_types: [{title: 'TRX'}]
-          }
-        },
-        {
-          id: 'booking-A', // This should be first
-          status: BOOKING_STATUS.CANCELLED,
-          slots: [
-            {
-              id: 'slot-1',
-              start_time: '2026-07-27T10:00:00Z',
-              end_time: '2026-07-27T11:00:00Z',
-              location: CLUB_LOCATION.ALPHA,
-              price: 100,
-              cancellation_deadline_hours: 12,
-              workout_types: {title: 'Pilates'}
+      mockRepos.booking.getClientBookingsList.mockResolvedValue(
+        asRowsOutsideGeneratedTypes<RawBookingData>([
+          {
+            id: 'booking-B', // This should be second based on start_time
+            status: BOOKING_STATUS.CONFIRMED,
+            slots: {
+              id: 'slot-2',
+              start_time: '2026-07-27T12:00:00Z',
+              end_time: '2026-07-27T13:00:00Z',
+              location: CLUB_LOCATION.TOP_GUN,
+              price: 200,
+              cancellation_deadline_hours: 24,
+              workout_types: [{title: 'TRX'}]
             }
-          ]
-        }
-      ]);
+          },
+          {
+            id: 'booking-A', // This should be first
+            status: BOOKING_STATUS.CANCELLED,
+            slots: [
+              {
+                id: 'slot-1',
+                start_time: '2026-07-27T10:00:00Z',
+                end_time: '2026-07-27T11:00:00Z',
+                location: CLUB_LOCATION.ALPHA,
+                price: 100,
+                cancellation_deadline_hours: 12,
+                workout_types: {title: 'Pilates'}
+              }
+            ]
+          }
+        ])
+      );
 
       const result = await getClientBookings('user-1', mockRepos);
 
@@ -284,13 +284,15 @@ describe('bookingService', () => {
     });
 
     it('should handle missing slots gracefully', async () => {
-      mockRepos.booking.getClientBookingsList.mockResolvedValue([
-        {
-          id: 'booking-C',
-          status: BOOKING_STATUS.CONFIRMED,
-          slots: null // Missing slot data
-        }
-      ]);
+      mockRepos.booking.getClientBookingsList.mockResolvedValue(
+        asRowsOutsideGeneratedTypes<RawBookingData>([
+          {
+            id: 'booking-C',
+            status: BOOKING_STATUS.CONFIRMED,
+            slots: null // Missing slot data
+          }
+        ])
+      );
 
       const result = await getClientBookings('user-1', mockRepos);
 

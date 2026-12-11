@@ -1,22 +1,30 @@
-import {describe, it, expect, vi, beforeEach} from 'vitest';
+import {describe, it, expect, beforeEach} from 'vitest';
+
+import {createMockRepositories} from '@/repositories/mockRepositories';
+import type {MockRepositoryRegistry} from '@/repositories/mockRepositories';
 
 import {getWorkoutTypes} from './workoutTypeService';
 
 describe('workoutTypeService', () => {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let mockRepos: any;
+  let mockRepos: MockRepositoryRegistry;
 
   beforeEach(() => {
-    mockRepos = {
-      workoutType: {
-        getAllWorkoutTypes: vi.fn()
-      }
-    };
+    mockRepos = createMockRepositories();
   });
 
   describe('getWorkoutTypes', () => {
     it('should return workout types from repo', async () => {
-      const mockTypes = [{id: 'wt-1', title: 'Boxing'}];
+      const mockTypes = [
+        {
+          id: 'wt-1',
+          title: 'Boxing',
+          description: null,
+          duration_minutes: 60,
+          default_price: 500,
+          image_url: null,
+          created_at: '2026-07-01T00:00:00Z'
+        }
+      ];
       mockRepos.workoutType.getAllWorkoutTypes.mockResolvedValue(mockTypes);
 
       const result = await getWorkoutTypes(mockRepos);

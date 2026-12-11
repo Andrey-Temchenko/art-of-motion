@@ -3,6 +3,9 @@ import {describe, it, expect, vi, beforeEach} from 'vitest';
 import {DAY_OF_WEEK} from '@/constants/dayOfWeek';
 import {CLUB_LOCATION} from '@/constants/locations';
 
+import {createMockRepositories} from '@/repositories/mockRepositories';
+import type {MockRepositoryRegistry} from '@/repositories/mockRepositories';
+
 import {
   getAllSlotTemplates,
   createSlotTemplate,
@@ -24,20 +27,10 @@ vi.mock('@/lib/utils/templateOccurrences', () => ({
 import {computeUpcomingOccurrences} from '@/lib/utils/templateOccurrences';
 
 describe('slotTemplateService', () => {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let mockRepos: any;
+  let mockRepos: MockRepositoryRegistry;
 
   beforeEach(() => {
-    mockRepos = {
-      slotTemplate: {
-        getAllSlotTemplates: vi.fn(),
-        insertSlotTemplate: vi.fn(),
-        updateSlotTemplate: vi.fn(),
-        toggleSlotTemplateActive: vi.fn(),
-        deleteSlotTemplate: vi.fn(),
-        getMaterializedDatesForTemplates: vi.fn()
-      }
-    };
+    mockRepos = createMockRepositories();
     vi.clearAllMocks();
   });
 
@@ -57,7 +50,8 @@ describe('slotTemplateService', () => {
           cancellation_deadline_hours: 12,
           is_active: true,
           recurrence_start_date: '2026-07-27',
-          recurrence_end_date: null
+          recurrence_end_date: null,
+          created_at: '2026-07-01T00:00:00Z'
         }
       ];
       mockRepos.slotTemplate.getAllSlotTemplates.mockResolvedValue(rawData);
@@ -216,10 +210,11 @@ describe('slotTemplateService', () => {
         }
       ];
 
-      mockRepos.slotTemplate.getAllSlotTemplates.mockResolvedValue(mockTemplates);
+      vi.mocked(mockRepos.slotTemplate.getAllSlotTemplates, {partial: true, deep: true}).mockResolvedValue(
+        mockTemplates
+      );
       mockRepos.slotTemplate.getMaterializedDatesForTemplates.mockResolvedValue(mockMaterializedDates);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (computeUpcomingOccurrences as any).mockReturnValue(mockOccurrences);
+      vi.mocked(computeUpcomingOccurrences).mockReturnValue(mockOccurrences);
 
       const result = await getUpcomingOccurrences(4, mockRepos);
 
@@ -237,7 +232,9 @@ describe('slotTemplateService', () => {
     });
 
     it('should return empty array if no active templates', async () => {
-      mockRepos.slotTemplate.getAllSlotTemplates.mockResolvedValue([{id: 't-2', is_active: false}]);
+      vi.mocked(mockRepos.slotTemplate.getAllSlotTemplates, {partial: true, deep: true}).mockResolvedValue([
+        {id: 't-2', is_active: false}
+      ]);
 
       const result = await getUpcomingOccurrences(4, mockRepos);
 

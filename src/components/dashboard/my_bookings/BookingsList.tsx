@@ -1,8 +1,10 @@
 import React from 'react';
 
+import {DATE_FORMATS} from '@/constants/dateFormats';
+
 import type {getDictionary} from '@/lib/i18n/getDictionary';
 import type {getDateFnsLocale} from '@/lib/utils/date';
-import {getLocationDictKey} from '@/lib/utils/locations';
+import {getLocationLabel} from '@/lib/utils/locations';
 import {formatKyivTime} from '@/lib/utils/timezone';
 
 import type {ProcessedClientBooking} from '@/services/types';
@@ -22,9 +24,7 @@ export function BookingsList({bookings, dict, dateFnsLocale}: BookingsListProps)
       {bookings.map(booking => {
         const localizedTitle =
           (dict.workouts as Record<string, string>)[booking.slot.workout_title_key] || booking.slot.workout_title_key;
-        const dictKey = getLocationDictKey(booking.slot.location);
-        // @ts-expect-error - indexing dynamic dictionary structure
-        const locationLabel = dict.contact?.clubs?.[dictKey]?.name || booking.slot.location;
+        const locationLabel = getLocationLabel(dict, booking.slot.location);
 
         return (
           <BookingCard
@@ -34,7 +34,7 @@ export function BookingsList({bookings, dict, dateFnsLocale}: BookingsListProps)
             locationLabel={locationLabel}
             price={booking.slot.price}
             currencyLabel={dict.dashboardArea.schedulePage.currency}
-            dateLabel={formatKyivTime(booking.slot.start_time, 'd MMMM', {locale: dateFnsLocale})}>
+            dateLabel={formatKyivTime(booking.slot.start_time, DATE_FORMATS.DAY_MONTH, {locale: dateFnsLocale})}>
             <div className="mt-4">
               <MyBookingAction
                 bookingId={booking.id}

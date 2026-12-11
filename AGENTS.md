@@ -9,7 +9,7 @@ This version has breaking changes - APIs, conventions, and file structure may al
 
 ## 1. Stack & Routing
 
-- **Framework**: Next.js 16.2.0 (App Router exclusively).
+- **Framework**: Next.js 16 (App Router exclusively).
 - **Metadata**: We use File-based metadata (`icon.svg`, `apple-icon.png`, `manifest.json` in `src/app/`) and the `Metadata` API in `layout.tsx`. Do not hardcode `<meta>` or `<link>` tags in the HTML.
 - **Route Segment Boundaries**: Every route segment that can fail or fetch data MUST provide the corresponding App Router boundary files where relevant:
   - `loading.tsx` for the segment's Suspense fallback (use skeleton components matching the final layout, not a generic spinner).
@@ -31,7 +31,6 @@ This version has breaking changes - APIs, conventions, and file structure may al
 - **Component Naming Convention**: All React component files must be named using **PascalCase** (e.g., `HeroSection.tsx`, `LanguageSwitcher.tsx`). Do not use kebab-case for components.
 - **Hook Naming Convention**: Custom hook files and function names MUST be written in **camelCase** (e.g., `useClientDictionary.ts`, `useWindowSize.ts`).
 - **Helper & Service Naming Convention**: Helper and service files MUST be written in **camelCase** starting with a lowercase letter (e.g., `themeProvider.ts` instead of `theme-provider.ts`).
-- **React Import Convention**: **NEVER** use `import * as React from 'react'` or call hooks via `React.useState`, `React.useEffect`. Always import React and named hooks explicitly in curly braces (e.g., `import React, { useState, useEffect, useCallback } from 'react';`).
 - We use **Shadcn UI** (installed in `src/components/ui/`).
 - When proposing UI changes, prioritize using or adding Shadcn components via `npx shadcn@latest add <component>`.
 - **Separation of Concerns**: Do NOT mix raw database data parsing, complex formatting, or business logic (e.g., calculating remaining capacity, grouping by date, extracting titles from joined tables) directly inside UI Components or Page components. Perform data transformations in the service layer or Server Actions, and pass clean, strictly typed data to the UI.
@@ -90,7 +89,7 @@ This version has breaking changes - APIs, conventions, and file structure may al
 - **Prettier**: `prettier-plugin-tailwindcss` is active. Let Prettier format and sort Tailwind classes automatically.
 - **Commits**: We strictly use **Conventional Commits** (`feat:`, `fix:`, `chore:`, etc.). `commitlint` and `husky` are active and will reject badly formatted commit messages.
 - **Validation**: AI Agents MUST run `npm run verify` (TypeScript, ESLint and unit tests, runs once and exits) after performing any coding tasks. All TypeScript errors, ESLint warnings and failing tests MUST be completely fixed before presenting the result to the user. A clean terminal is mandatory. Never run `npm run test:watch` (it waits for file changes and never exits).
-- **No Linter Bypassing (`eslint-disable`)**: **NEVER** use `eslint-disable`, `eslint-disable-next-line`, `@ts-ignore`, or similar linter suppression comments to mute warnings or errors (especially regarding React hooks or `useState` inside `useEffect`). All issues must be fixed cleanly according to React best practices.
+- **Lint rules**: `eslint.config.mjs` enforces the mechanical project rules (React imports, date formatting, `process.env` in `src/`, em-dashes). `eslint-disable` comments are ignored and `@ts-*` comments are lint errors: fix the code the error points to.
 
 ## 5. Localization (i18n)
 
@@ -107,7 +106,7 @@ This version has breaking changes - APIs, conventions, and file structure may al
 
 ## 7. Punctuation & Formatting Rules
 
-- **No Em-Dashes (—)**: **NEVER** use em-dashes (`—`) anywhere in the project. Always use standard hyphens (`-`) instead. This applies strictly to all UI texts, content in `locales/dictionary.json`, code comments, documentation, metadata, and responses.
+- **Hyphens only**: write a plain hyphen (`-`) where an em-dash would go, in documentation, commit messages and responses too. ESLint checks code and `locales/dictionary.json`; the rest is on you.
 
 ## 8. Database Types
 
@@ -149,7 +148,6 @@ This version has breaking changes - APIs, conventions, and file structure may al
 ## 13. Environment Variables
 
 - All environment variables MUST be declared and validated in a single typed schema (e.g. via `zod` in `src/env.ts` or `@t3-oss/env-nextjs`), split into server-only and client-exposed (`NEXT_PUBLIC_*`) groups.
-- Never access `process.env.X` directly inside components, actions, or services. Import the validated, typed `env` object instead, so missing/misconfigured variables fail fast at build/startup rather than silently at runtime.
 
 ## 14. Accessibility (a11y)
 
@@ -157,8 +155,3 @@ This version has breaking changes - APIs, conventions, and file structure may al
 - All interactive Shadcn/Radix-based components must keep their built-in ARIA attributes and keyboard interactions intact - do not override `role`, `tabIndex`, or ARIA props unless there's a specific, documented reason.
 - Every form input must have an associated, visible or `sr-only` `<Label>` (never a placeholder used as the only label).
 - Images MUST have meaningful `alt` text (or `alt=""` for purely decorative images) - never omit `alt` on `next/image`.
-
-## 15. Date Formatting
-
-- **Centralized Formatting**: NEVER use `date-fns` formatting methods (like `format()`) directly inside UI components or services. Always use the centralized wrapper `formatDate()` from `src/lib/utils/date.ts` to ensure consistent localization behavior.
-- **Format Constants**: NEVER hardcode date format string literals (e.g., `'yyyy-MM-dd'`, `'PPP'`) in components. Always import them from `src/constants/dateFormats.ts` (e.g., `DATE_FORMATS.ISO_DATE`, `DATE_FORMATS.DISPLAY_DATE_LONG`).

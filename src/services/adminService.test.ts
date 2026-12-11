@@ -1,20 +1,16 @@
-import {describe, it, expect, vi, beforeEach} from 'vitest';
+import {describe, it, expect, beforeEach} from 'vitest';
 
+import {createMockRepositories} from '@/repositories/mockRepositories';
+import type {MockRepositoryRegistry} from '@/repositories/mockRepositories';
 import type {RawDashboardStats, RawAdminClientData} from '@/repositories/types';
 
 import {getAdminDashboardStats, getAdminClientsList} from './adminService';
 
 describe('adminService', () => {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let mockRepos: any;
+  let mockRepos: MockRepositoryRegistry;
 
   beforeEach(() => {
-    mockRepos = {
-      admin: {
-        getAdminDashboardStats: vi.fn(),
-        getAdminClientsList: vi.fn()
-      }
-    };
+    mockRepos = createMockRepositories();
   });
 
   describe('getAdminDashboardStats', () => {
