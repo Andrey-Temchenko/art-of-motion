@@ -88,6 +88,12 @@ It needs the GitHub CLI (`gh`) logged in as a repository admin, and green `verif
 - Work happens on a feature branch, merged into `integration` through a pull request (rebase merge).
 - `main` is production: Vercel deploys every commit on `main`. It is protected: changes arrive only through a pull request, the `verify` and `build` checks must pass, admins included, and force pushes are blocked.
 - **Releasing**: open a pull request from `integration` into `main` and merge it with **Create a merge commit**. Rebase and squash merges rewrite the commits, so `main` and `integration` would diverge and the next release would conflict.
+- **After the release**: fast-forward `integration` to `main`, so both branches point to the release merge commit again. This is a plain push, not a force push: git rejects it if `integration` has commits that are not on `main`.
+  ```bash
+  git fetch origin
+  git push origin origin/main:integration
+  ```
+- `git log --first-parent main` lists the releases, one merge commit each.
 - **Migrations**: after a release that contains migrations, apply them to production (`npx supabase db push --linked --dry-run`, then without `--dry-run`). Until then the production types check stays red.
 
 ## Common Commands
