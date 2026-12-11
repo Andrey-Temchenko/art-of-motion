@@ -20,5 +20,5 @@ A full-stack web application for the **Art Of Motion** fitness brand. The platfo
 
 ## 📚 Documentation
 
-- **[Development & Testing Guide](docs/development.md)**: Local setup, environment variables, Supabase CLI, and testing (Unit & E2E).
+- **[Development & Testing Guide](docs/development.md)**: Local setup, environment variables, Supabase CLI, testing (Unit & E2E), CI and the release flow.
 - **[Architecture & Conventions](AGENTS.md)**: Project guidelines, naming conventions, styling rules, and database types.

@@ -63,12 +63,40 @@ npm run test:e2e       # Run in headless mode
 npm run test:e2e:ui    # Run with UI
 ```
 
+## Continuous Integration
+
+`.github/workflows/ci.yml` runs on every pull request and on pushes to `integration` and `main`:
+
+- `verify`: `next typegen`, then `npm run tscheck`, `npm run lint` and the unit tests.
+- `build`: `npm run build` with placeholder Supabase values. Pages that use Supabase read cookies, so they render per request and the build never calls Supabase.
+- `e2e`: starts the local Supabase stack in the runner and runs Playwright against it. It runs on every pull request but does not block merging; when it fails, the Playwright report is uploaded as a run artifact.
+
+`.github/workflows/dbTypesDrift.yml` runs every night, on each push to `main` and on demand. It compares `src/types/database.types.ts` with the production schema (`npm run types:check:prod`). Red means the migrations and production differ: either a migration on `main` is not applied to production yet, or production was changed outside the migrations. It needs the `SUPABASE_ACCESS_TOKEN` secret and the `SUPABASE_PROJECT_REF` variable.
+
+### Setting up CI secrets and branch protection
+
+`scripts/setupCi.sh` walks you through the steps only a person can do: creating the Supabase access token, storing it in GitHub, and protecting `main`. Run it again when the token expires or the protection needs re-applying:
+
+```bash
+bash scripts/setupCi.sh   # on Windows, from Git Bash
+```
+
+It needs the GitHub CLI (`gh`) logged in as a repository admin, and green `verify` and `build` checks on the latest `integration` commit.
+
+## Branches and Releases
+
+- Work happens on a feature branch, merged into `integration` through a pull request (rebase merge).
+- `main` is production: Vercel deploys every commit on `main`. It is protected: changes arrive only through a pull request, the `verify` and `build` checks must pass, admins included, and force pushes are blocked.
+- **Releasing**: open a pull request from `integration` into `main` and merge it with **Create a merge commit**. Rebase and squash merges rewrite the commits, so `main` and `integration` would diverge and the next release would conflict.
+- **Migrations**: after a release that contains migrations, apply them to production (`npx supabase db push --linked --dry-run`, then without `--dry-run`). Until then the production types check stays red.
+
 ## Common Commands
 
 - `npm run check`: Runs TypeScript checks and ESLint.
 - `npm run verify`: `check` plus unit tests. A clean output is mandatory before committing.
 - `npm run types:generate`: Regenerates `src/types/database.types.ts` from the local database. Run it after applying a new migration locally (`npx supabase migration up`).
 - `npm run types:check`: Fails when the types file does not match the local database. The pre-commit hook runs it for commits that stage a migration or the types file.
+- `npm run types:check:prod`: Compares the types file with the production schema. Needs `SUPABASE_ACCESS_TOKEN` and `SUPABASE_PROJECT_REF`; CI runs it nightly.
 - `npm run format`: Formats code via Prettier.
 - `npx supabase stop`: Stops the local Supabase services to free up resources.
 - `npx skills add vercel/next.js --skill next-dev-loop -a claude-code --copy -y`: Reinstalls or updates the committed `next-dev-loop` agent skill in `.claude/skills/`; `skills-lock.json` records the source commit.

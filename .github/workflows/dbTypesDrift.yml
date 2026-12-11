@@ -1,0 +1,37 @@
+# Compares src/types/database.types.ts with the production schema (scripts/checkProdDbTypes.ts).
+# Red means the repository migrations and production differ: a migration on main is not
+# applied to production yet, or production was changed outside the migrations.
+# Needs the SUPABASE_ACCESS_TOKEN secret and the SUPABASE_PROJECT_REF variable
+# (set them with scripts/setupCi.sh). Not run on pull requests, so PR code never sees the token.
+name: DB types drift
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: db-types-drift
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  production-types:
+    name: production-types
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run types:check:prod
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
