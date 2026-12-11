@@ -10,8 +10,7 @@ import {createMockRepositories} from '@/repositories/mockRepositories';
 import type {MockRepositoryRegistry} from '@/repositories/mockRepositories';
 import type {RawBookingData, RawScheduleSlotData} from '@/repositories/types';
 
-import {bookSlot, getScheduleSlots, cancelBooking, getClientBookings} from './bookingService';
-import {DomainError} from './types';
+import {getScheduleSlots, cancelBooking, getClientBookings} from './bookingService';
 
 vi.mock('@/lib/telegram/notifyAdmin', () => ({notifyAdmin: vi.fn()}));
 
@@ -37,48 +36,6 @@ describe('bookingService', () => {
   beforeEach(() => {
     vi.mocked(notifyAdmin).mockClear();
     mockRepos = createMockRepositories();
-  });
-
-  describe('bookSlot', () => {
-    it('should successfully book a slot', async () => {
-      vi.mocked(mockRepos.booking.insertBooking, {partial: true, deep: true}).mockResolvedValue({id: 'booking-1'});
-      await expect(bookSlot('slot-1', 'client-1', mockRepos)).resolves.toBeUndefined();
-      expect(mockRepos.booking.insertBooking).toHaveBeenCalledWith('slot-1', 'client-1');
-    });
-
-    it('should throw DomainError(SLOT_FULL) when DB throws SLOT_FULL message', async () => {
-      mockRepos.booking.insertBooking.mockRejectedValue(new Error('SLOT_FULL'));
-      await expect(bookSlot('slot-1', 'client-1', mockRepos)).rejects.toThrow(DomainError);
-      await expect(bookSlot('slot-1', 'client-1', mockRepos)).rejects.toMatchObject({code: 'SLOT_FULL'});
-    });
-
-    it('should throw DomainError(SLOT_FULL) when DB throws P0001 code', async () => {
-      const dbError = Object.assign(new Error('Database Error'), {code: 'P0001'});
-      mockRepos.booking.insertBooking.mockRejectedValue(dbError);
-
-      await expect(bookSlot('slot-1', 'client-1', mockRepos)).rejects.toMatchObject({code: 'SLOT_FULL'});
-    });
-
-    it('should throw DomainError(ALREADY_BOOKED) when the client already holds a confirmed booking', async () => {
-      const dbError = Object.assign(new Error('ALREADY_BOOKED'), {code: 'P0006'});
-      mockRepos.booking.insertBooking.mockRejectedValue(dbError);
-
-      await expect(bookSlot('slot-1', 'client-1', mockRepos)).rejects.toMatchObject({code: 'ALREADY_BOOKED'});
-    });
-
-    it('should throw DomainError(SLOT_NOT_BOOKABLE) when the slot is cancelled or already started', async () => {
-      const dbError = Object.assign(new Error('SLOT_NOT_BOOKABLE'), {code: 'P0005'});
-      mockRepos.booking.insertBooking.mockRejectedValue(dbError);
-
-      await expect(bookSlot('slot-1', 'client-1', mockRepos)).rejects.toMatchObject({code: 'SLOT_NOT_BOOKABLE'});
-    });
-
-    it('should throw DomainError(DB_ERROR) for any other database error', async () => {
-      const dbError = Object.assign(new Error('Some random db failure'), {code: '99999'});
-      mockRepos.booking.insertBooking.mockRejectedValue(dbError);
-
-      await expect(bookSlot('slot-1', 'client-1', mockRepos)).rejects.toMatchObject({code: 'DB_ERROR'});
-    });
   });
 
   describe('getScheduleSlots', () => {

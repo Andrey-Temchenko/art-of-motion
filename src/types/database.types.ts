@@ -267,16 +267,43 @@ export type Database = {
           workout_type_id: string;
         }[];
       };
+      book_slot: {
+        Args: {slot_id: string};
+        Returns: Database['public']['CompositeTypes']['booking_result'];
+        SetofOptions: {
+          from: '*';
+          to: 'booking_result';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       is_admin: {Args: Record<PropertyKey, never>; Returns: boolean};
     };
     Enums: {
+      booking_outcome:
+        | 'BOOKED'
+        | 'SLOT_NOT_BOOKABLE'
+        | 'SLOT_FULL'
+        | 'ALREADY_BOOKED'
+        | 'CANCELLED'
+        | 'PAST_DEADLINE'
+        | 'ALREADY_CANCELLED'
+        | 'NOT_FOUND'
+        | 'STARTED';
       booking_status: 'confirmed' | 'cancelled';
       club_location: 'alpha' | 'top_gun';
       slot_status: 'scheduled' | 'cancelled' | 'completed';
       user_role: 'client' | 'admin';
     };
     CompositeTypes: {
-      [_ in never]: never;
+      booking_result: {
+        outcome: Database['public']['Enums']['booking_outcome'] | null;
+        client_name: string | null;
+        client_phone: string | null;
+        workout_title: string | null;
+        club: Database['public']['Enums']['club_location'] | null;
+        start_time: string | null;
+      };
     };
   };
 };
@@ -381,6 +408,17 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      booking_outcome: [
+        'BOOKED',
+        'SLOT_NOT_BOOKABLE',
+        'SLOT_FULL',
+        'ALREADY_BOOKED',
+        'CANCELLED',
+        'PAST_DEADLINE',
+        'ALREADY_CANCELLED',
+        'NOT_FOUND',
+        'STARTED'
+      ],
       booking_status: ['confirmed', 'cancelled'],
       club_location: ['alpha', 'top_gun'],
       slot_status: ['scheduled', 'cancelled', 'completed'],

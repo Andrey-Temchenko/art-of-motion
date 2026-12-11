@@ -1,3 +1,5 @@
+import type {BookSlotOutcomeType} from '@/constants/bookingOutcome';
+import {BOOK_SLOT_OUTCOME_VALUES, BOOKING_OUTCOME} from '@/constants/bookingOutcome';
 import type {BookingStatusType} from '@/constants/bookingStatus';
 import {BOOKING_STATUS} from '@/constants/bookingStatus';
 import {DATE_FORMATS} from '@/constants/dateFormats';
@@ -10,41 +12,39 @@ import {formatKyivTime} from '@/lib/utils/timezone';
 import {getRepositories} from '@/repositories';
 
 import type {GroupedScheduleSlots, ProcessedClientBooking, CancelBookingResult, ProcessedScheduleSlot} from './types';
-import {DomainError} from './types';
 
-export async function bookSlot(slot_id: string, client_id: string, repos = getRepositories()): Promise<void> {
-  let bookingData;
-  try {
-    bookingData = await repos.booking.insertBooking(slot_id, client_id);
-  } catch (error: unknown) {
-    const err = error as {code?: string; message?: string};
-    if (err.code === 'P0005') {
-      throw new DomainError('SLOT_NOT_BOOKABLE', 'errorSlotNotBookable');
-    }
-    if (err.code === 'P0006') {
-      throw new DomainError('ALREADY_BOOKED', 'errorAlreadyBooked');
-    }
-    if (err.message?.includes('SLOT_FULL') || err.code === 'P0001') {
-      throw new DomainError('SLOT_FULL', 'errorSlotFull');
-    }
-    throw new DomainError('DB_ERROR', 'errorDatabase');
+/**
+ * Books the slot for the signed-in client. Expected refusals come back as the outcome;
+ * only unexpected failures (database down, a bug in book_slot) throw.
+ */
+export async function bookSlot(slotId: string, repos = getRepositories()): Promise<BookSlotOutcomeType> {
+  const result = await repos.booking.bookSlot(slotId);
+  const outcome = BOOK_SLOT_OUTCOME_VALUES.find(value => value === result.outcome);
+
+  if (!outcome) {
+    throw new Error(`book_slot answered an unexpected outcome: ${String(result.outcome)}`);
   }
 
-  if (bookingData?.profiles && bookingData?.slots) {
-    const wt = Array.isArray(bookingData.slots.workout_type)
-      ? bookingData.slots.workout_type[0]
-      : bookingData.slots.workout_type;
+  if (outcome === BOOKING_OUTCOME.BOOKED) {
+    const {client_name, client_phone, workout_title, club, start_time} = result;
+    // The composite type makes every field nullable, but book_slot fills them from NOT NULL
+    // columns on BOOKED. Missing details mean a bug in book_slot, so they are not an outcome.
+    if (!client_name || !workout_title || !club || !start_time) {
+      throw new Error('book_slot answered BOOKED without the notification details');
+    }
 
     void notifyAdmin(
       formatBookingCreatedMessage({
-        clientName: bookingData.profiles.full_name,
-        clientPhone: bookingData.profiles.phone,
-        workoutTitle: wt?.title || 'Workout',
-        club: bookingData.slots.location,
-        startTime: bookingData.slots.start_time
+        clientName: client_name,
+        clientPhone: client_phone,
+        workoutTitle: workout_title,
+        club,
+        startTime: start_time
       })
     );
   }
+
+  return outcome;
 }
 
 export async function getScheduleSlots(userId: string, repos = getRepositories()): Promise<GroupedScheduleSlots> {
