@@ -1,0 +1,4 @@
+# The repository stores LF everywhere. Keep LF in the working copy too, so
+# generated files (Supabase types, prettier output) do not show up as
+# line-ending-only changes on Windows with core.autocrlf=true.
+* text=auto eol=lf
