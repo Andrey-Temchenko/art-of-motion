@@ -309,7 +309,7 @@ pause "Press Enter to see the summary"
 
 finish
 say "Next: release integration to main with a pull request and merge it with"
-say "'Create a merge commit'. See 'Releasing to production' in docs/development.md."
+say "'Create a merge commit'. See 'Branches and Releases' in docs/development.md."
 printf '\n'
 }
 
