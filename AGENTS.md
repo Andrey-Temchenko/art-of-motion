@@ -2,7 +2,10 @@
 
 # This is NOT the Next.js you know
 
-This version has breaking changes - APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
 <!-- END:nextjs-agent-rules -->
 
 # Project Architecture & Guidelines (Art Of Motion)
@@ -90,6 +93,7 @@ This version has breaking changes - APIs, conventions, and file structure may al
 - **Commits**: We strictly use **Conventional Commits** (`feat:`, `fix:`, `chore:`, etc.). `commitlint` and `husky` are active and will reject badly formatted commit messages.
 - **Validation**: AI Agents MUST run `npm run verify` (TypeScript, ESLint and unit tests, runs once and exits) after performing any coding tasks. All TypeScript errors, ESLint warnings and failing tests MUST be completely fixed before presenting the result to the user. A clean terminal is mandatory. Never run `npm run test:watch` (it waits for file changes and never exits).
 - **Lint rules**: `eslint.config.mjs` enforces the mechanical project rules (React imports, date formatting, `process.env` in `src/`, em-dashes). `eslint-disable` comments are ignored and `@ts-*` comments are lint errors: fix the code the error points to.
+- **Runtime checks**: with `npm run dev` running, the `next-devtools` MCP server (`.mcp.json`) gives routes, current errors and compilation issues from the dev server. To confirm a UI change works at runtime, use the `next-dev-loop` skill (`.claude/skills/`, restore with `npx skills install`); its browser half needs the global `agent-browser` CLI, so ask before installing it.
 
 ## 5. Localization (i18n)
 
@@ -106,7 +110,7 @@ This version has breaking changes - APIs, conventions, and file structure may al
 
 ## 7. Punctuation & Formatting Rules
 
-- **Hyphens only**: write a plain hyphen (`-`) where an em-dash would go, in documentation, commit messages and responses too. ESLint checks code and `locales/dictionary.json`; the rest is on you.
+- **Hyphens only**: write a plain hyphen (`-`) where an em-dash would go, in documentation, commit messages and responses too. ESLint checks code and `locales/dictionary.json`; the rest is on you. The exception is the `nextjs-agent-rules` block at the top of this file: `next dev` rewrites it, so leave its text as Next.js writes it.
 
 ## 8. Database Types
 
