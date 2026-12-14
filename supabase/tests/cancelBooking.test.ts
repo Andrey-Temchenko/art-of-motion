@@ -29,10 +29,14 @@ const DEADLINE_HOURS = 24;
 type ServerClient = Awaited<ReturnType<typeof createServerClient>>;
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const admin = createClient<Database>(supabaseUrl, process.env.SUPABASE_SECRET_KEY!, {
+const serviceRole = createClient<Database>(supabaseUrl, process.env.SUPABASE_SECRET_KEY!, {
   auth: {autoRefreshToken: false, persistSession: false}
 });
 const client = createClient<Database>(supabaseUrl, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
+  auth: {autoRefreshToken: false, persistSession: false}
+});
+
+const adminUser = createClient<Database>(supabaseUrl, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
   auth: {autoRefreshToken: false, persistSession: false}
 });
 
@@ -59,7 +63,7 @@ async function holdBooking({
 }): Promise<BookingFixture> {
   const start = new Date(Date.now() + startsInHours * HOUR_MS);
   const end = new Date(start.getTime() + HOUR_MS);
-  const {data: slot, error: slotError} = await admin
+  const {data: slot, error: slotError} = await serviceRole
     .from('slots')
     .insert({
       workout_type_id: SEED_WORKOUT_TYPE_ID,
@@ -76,7 +80,7 @@ async function holdBooking({
   if (slotError) throw slotError;
   createdSlotIds.push(slot.id);
 
-  const {data: booking, error: bookingError} = await admin
+  const {data: booking, error: bookingError} = await serviceRole
     .from('bookings')
     .insert({slot_id: slot.id, client_id: ownerId, status})
     .select('id')
@@ -87,13 +91,13 @@ async function holdBooking({
 
 /** The booking's status as the database holds it. */
 async function statusOf(bookingId: string): Promise<BookingStatusType> {
-  const {data, error} = await admin.from('bookings').select('status').eq('id', bookingId).single();
+  const {data, error} = await serviceRole.from('bookings').select('status').eq('id', bookingId).single();
   if (error) throw error;
   return data.status;
 }
 
 async function startTimeOf(slotId: string): Promise<string> {
-  const {data, error} = await admin.from('slots').select('start_time').eq('id', slotId).single();
+  const {data, error} = await serviceRole.from('slots').select('start_time').eq('id', slotId).single();
   if (error) throw error;
   return data.start_time;
 }
@@ -105,6 +109,12 @@ beforeAll(async () => {
   });
   if (error) throw error;
   clientId = data.user.id;
+
+  const {error: adminError} = await adminUser.auth.signInWithPassword({
+    email: process.env.TEST_ADMIN_EMAIL ?? 'admin@test.com',
+    password: process.env.TEST_ADMIN_PASSWORD ?? 'TestPass123!'
+  });
+  if (adminError) throw adminError;
 });
 
 beforeEach(() => {
@@ -114,7 +124,7 @@ beforeEach(() => {
 
 afterEach(async () => {
   if (createdSlotIds.length === 0) return;
-  const {error} = await admin.from('slots').delete().in('id', createdSlotIds.splice(0));
+  const {error} = await serviceRole.from('slots').delete().in('id', createdSlotIds.splice(0));
   if (error) throw error;
 });
 
@@ -179,7 +189,7 @@ describe('a client cancelling their booking', () => {
   });
 
   it("is told someone else's booking is not found, and it stays as it is", async () => {
-    const {data: otherPerson, error: profileError} = await admin
+    const {data: otherPerson, error: profileError} = await serviceRole
       .from('profiles')
       .select('id')
       .eq('email', process.env.TEST_ADMIN_EMAIL ?? 'admin@test.com')
@@ -209,7 +219,7 @@ describe('a client cancelling a booking whose slot an admin changed', () => {
       update.end_time = new Date(start.getTime() + HOUR_MS).toISOString();
     }
     if (change.deadlineHours !== undefined) update.cancellation_deadline_hours = change.deadlineHours;
-    const {error} = await admin.from('slots').update(update).eq('id', slotId);
+    const {error} = await serviceRole.from('slots').update(update).eq('id', slotId);
     if (error) throw error;
   }
 
@@ -250,5 +260,53 @@ describe('a client cancelling the same booking twice at the same time', () => {
     expect(outcomes.toSorted()).toEqual([BOOKING_OUTCOME.ALREADY_CANCELLED, BOOKING_OUTCOME.CANCELLED]);
     expect(await statusOf(bookingId)).toBe(BOOKING_STATUS.CANCELLED);
     expect(notifyAdmin).toHaveBeenCalledTimes(1);
+  });
+});
+
+// The same cancel_booking serves admins: is_admin() picks the rules.
+describe("an admin cancelling a client's booking", () => {
+  beforeEach(() => {
+    vi.mocked(createServerClient).mockResolvedValue(adminUser as ServerClient);
+  });
+
+  it('cancels it past the cancellation deadline, while the slot has not started, and is not notified about it', async () => {
+    // Past the deadline, yet clear of the seeded slot two to three hours from now.
+    const {bookingId} = await holdBooking({startsInHours: 5});
+
+    await expect(cancelBooking(bookingId)).resolves.toBe(BOOKING_OUTCOME.CANCELLED);
+
+    expect(await statusOf(bookingId)).toBe(BOOKING_STATUS.CANCELLED);
+    expect(notifyAdmin).not.toHaveBeenCalled();
+  });
+
+  it('is told a booking whose slot has already started cannot be cancelled, and it stays as it is', async () => {
+    const {bookingId} = await holdBooking({startsInHours: -1});
+
+    await expect(cancelBooking(bookingId)).resolves.toBe(BOOKING_OUTCOME.STARTED);
+
+    expect(await statusOf(bookingId)).toBe(BOOKING_STATUS.CONFIRMED);
+    expect(notifyAdmin).not.toHaveBeenCalled();
+  });
+
+  it('is told a booking that is already cancelled is cancelled, even after its slot started', async () => {
+    const {bookingId} = await holdBooking({startsInHours: -1, status: BOOKING_STATUS.CANCELLED});
+
+    await expect(cancelBooking(bookingId)).resolves.toBe(BOOKING_OUTCOME.ALREADY_CANCELLED);
+
+    expect(notifyAdmin).not.toHaveBeenCalled();
+  });
+
+  it('is told a booking that does not exist is not found', async () => {
+    await expect(cancelBooking(crypto.randomUUID())).resolves.toBe(BOOKING_OUTCOME.NOT_FOUND);
+  });
+
+  it('leaves a client who cancels it afterwards told it is already cancelled, and nobody is notified', async () => {
+    const {bookingId} = await holdBooking({startsInHours: DEADLINE_HOURS + 6});
+    await expect(cancelBooking(bookingId)).resolves.toBe(BOOKING_OUTCOME.CANCELLED);
+
+    vi.mocked(createServerClient).mockResolvedValue(client as ServerClient);
+    await expect(cancelBooking(bookingId)).resolves.toBe(BOOKING_OUTCOME.ALREADY_CANCELLED);
+
+    expect(notifyAdmin).not.toHaveBeenCalled();
   });
 });

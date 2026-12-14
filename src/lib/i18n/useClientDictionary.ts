@@ -2,7 +2,8 @@
 
 import {useParams} from 'next/navigation';
 
-import {defaultLocale, locales, APP_LOCALES, type Locale} from '@/lib/i18n/config';
+import {APP_LOCALES, type Locale} from '@/lib/i18n/config';
+import {toLocale} from '@/lib/i18n/toLocale';
 import type {Dictionary} from '@/lib/i18n/types';
 
 import en from '@/locales/generated/en.json';
@@ -18,8 +19,7 @@ const dicts: Record<Locale, Dictionary> = {
 export function useClientDictionary() {
   const params = useParams<{locale: string}>();
 
-  const locale =
-    params?.locale && locales.includes(params.locale as Locale) ? (params.locale as Locale) : defaultLocale;
+  const locale = toLocale(params?.locale);
 
   return {
     dict: dicts[locale],

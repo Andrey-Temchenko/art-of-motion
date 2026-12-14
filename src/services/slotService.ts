@@ -82,8 +82,13 @@ export async function getAdminSlots(repos = getRepositories()): Promise<Processe
   }
 }
 
+/**
+ * The slot page's data. A booking is cancellable while it is confirmed and its slot has not
+ * started, the same rule cancel_booking applies to an admin; `now` is a parameter for tests.
+ */
 export async function getSlotDetails(
   slotId: string,
+  now = new Date(),
   repos = getRepositories()
 ): Promise<ProcessedAdminSlotDetails | null> {
   try {
@@ -91,6 +96,7 @@ export async function getSlotDetails(
     if (!rawSlot) return null;
 
     const wt = Array.isArray(rawSlot.workout_type) ? rawSlot.workout_type[0] : rawSlot.workout_type;
+    const hasStarted = now.getTime() >= new Date(rawSlot.start_time).getTime();
 
     return {
       id: rawSlot.id,
@@ -109,7 +115,8 @@ export async function getSlotDetails(
           status: b.status,
           createdAt: b.created_at,
           clientName: profile?.full_name || null,
-          clientEmail: profile?.email || null
+          clientEmail: profile?.email || null,
+          isCancellable: b.status === BOOKING_STATUS.CONFIRMED && !hasStarted
         };
       })
     };

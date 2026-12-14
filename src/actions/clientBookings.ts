@@ -8,19 +8,14 @@ import {ROUTES, buildRevalidatePath} from '@/config/navigation';
 import type {BookSlotOutcomeType, CancelBookingOutcomeType} from '@/constants/bookingOutcome';
 import {BOOKING_OUTCOME} from '@/constants/bookingOutcome';
 
-import type {Locale} from '@/lib/i18n/config';
-import {defaultLocale, locales} from '@/lib/i18n/config';
 import {getDictionary} from '@/lib/i18n/getDictionary';
+import {toLocale} from '@/lib/i18n/toLocale';
 import {requireUser} from '@/lib/supabase/session';
 import {uuidSchema} from '@/lib/validators/common';
 
 import {bookSlot, cancelBooking} from '@/services/bookingService';
 
 import type {ActionState} from './types';
-
-function toLocale(value: unknown): Locale {
-  return locales.includes(value as Locale) ? (value as Locale) : defaultLocale;
-}
 
 export async function bookSlotAction(prevState: ActionState, formData: FormData): Promise<ActionState> {
   const dict = await getDictionary(toLocale(formData.get('locale')));
@@ -103,6 +98,8 @@ export async function cancelBookingAction(bookingId: string, locale: string): Pr
     [BOOKING_OUTCOME.CANCELLED]: {success: true, message: dict.dashboardArea.booking.successCancelled},
     [BOOKING_OUTCOME.ALREADY_CANCELLED]: {success: true, message: dict.dashboardArea.booking.successCancelled},
     [BOOKING_OUTCOME.PAST_DEADLINE]: {success: false, message: dict.dashboardArea.booking.errorCancelPastDeadline},
+    // cancel_booking answers STARTED only to admins; a started booking is past its deadline anyway.
+    [BOOKING_OUTCOME.STARTED]: {success: false, message: dict.dashboardArea.booking.errorCancelPastDeadline},
     [BOOKING_OUTCOME.NOT_FOUND]: {success: false, message: dict.dashboardArea.booking.errorBookingNotFound}
   };
 
