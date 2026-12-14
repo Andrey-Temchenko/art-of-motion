@@ -3,6 +3,8 @@ import {BOOK_SLOT_OUTCOME_VALUES, BOOKING_OUTCOME, CANCEL_BOOKING_OUTCOME_VALUES
 import type {BookingStatusType} from '@/constants/bookingStatus';
 import {BOOKING_STATUS} from '@/constants/bookingStatus';
 import {DATE_FORMATS} from '@/constants/dateFormats';
+import type {SlotStatusType} from '@/constants/slotStatus';
+import {SLOT_STATUS} from '@/constants/slotStatus';
 
 import {formatBookingCreatedMessage, formatBookingCancelledMessage} from '@/lib/telegram/messages';
 import {notifyAdmin} from '@/lib/telegram/notifyAdmin';
@@ -12,7 +14,13 @@ import {formatKyivTime} from '@/lib/utils/timezone';
 import {getRepositories} from '@/repositories';
 import type {RawBookingData, RawBookingResult} from '@/repositories/types';
 
-import type {Cancelability, GroupedScheduleSlots, ProcessedClientBooking, ProcessedScheduleSlot} from './types';
+import type {
+  Bookability,
+  Cancelability,
+  GroupedScheduleSlots,
+  ProcessedClientBooking,
+  ProcessedScheduleSlot
+} from './types';
 
 /**
  * Books the slot for the signed-in client. Expected refusals come back as the outcome;
@@ -76,21 +84,24 @@ function notificationDetails(result: RawBookingResult, functionName: BookingFunc
   return {clientName: client_name, clientPhone: client_phone, workoutTitle: workout_title, club, startTime: start_time};
 }
 
-export async function getScheduleSlots(userId: string, repos = getRepositories()): Promise<GroupedScheduleSlots> {
-  const {startDate, endDate} = getNextWeekRange();
+/**
+ * The next week's slots, grouped by Kyiv date, each with what the client may do about it at `now`.
+ * book_slot still decides a booking.
+ */
+export async function getScheduleSlots(
+  userId: string,
+  now = new Date(),
+  repos = getRepositories()
+): Promise<GroupedScheduleSlots> {
+  const {startDate, endDate} = getNextWeekRange(now);
 
   const rawSlots = await repos.slot.getScheduleSlotsList(startDate.toISOString(), endDate.toISOString());
 
   const groupedSlots: GroupedScheduleSlots = {};
 
   rawSlots.forEach(slot => {
-    const wt = Array.isArray(slot.workout_type) ? slot.workout_type[0] : slot.workout_type;
-    const workout_title_key = wt?.title || '';
-
-    const confirmedBookings = (slot.bookings || []).filter(b => b.status === BOOKING_STATUS.CONFIRMED);
+    const confirmedBookings = slot.bookings.filter(b => b.status === BOOKING_STATUS.CONFIRMED);
     const bookings_count = confirmedBookings.length;
-    const is_full = bookings_count >= slot.max_capacity;
-    const is_booked_by_user = confirmedBookings.some(b => b.client_id === userId);
 
     const processedSlot: ProcessedScheduleSlot = {
       id: slot.id,
@@ -99,11 +110,16 @@ export async function getScheduleSlots(userId: string, repos = getRepositories()
       end_time: slot.end_time,
       max_capacity: slot.max_capacity,
       price: slot.price,
-      status: slot.status,
-      workout_title_key,
+      workout_title_key: slot.workout_type.title,
       bookings_count,
-      is_full,
-      is_booked_by_user
+      bookability: bookabilityAt(now, {
+        status: slot.status,
+        start: new Date(slot.start_time),
+        deadlineHours: slot.cancellation_deadline_hours,
+        maxCapacity: slot.max_capacity,
+        confirmedBookings: bookings_count,
+        bookedByYou: confirmedBookings.some(b => b.client_id === userId)
+      })
     };
 
     const dateKey = formatKyivTime(slot.start_time, DATE_FORMATS.ISO_DATE);
@@ -114,6 +130,29 @@ export async function getScheduleSlots(userId: string, repos = getRepositories()
   });
 
   return groupedSlots;
+}
+
+const HOUR_MS = 60 * 60 * 1000;
+
+interface ScheduleSlotState {
+  status: SlotStatusType;
+  start: Date;
+  deadlineHours: number;
+  maxCapacity: number;
+  confirmedBookings: number;
+  bookedByYou: boolean;
+}
+
+/**
+ * In book_slot's order: not bookable, then already booked, then full. At the deadline a
+ * cancellation is already refused, as in cancel_booking.
+ */
+function bookabilityAt(now: Date, slot: ScheduleSlotState): Bookability {
+  if (slot.status !== SLOT_STATUS.SCHEDULED || now >= slot.start) return {kind: 'not_bookable'};
+  if (slot.bookedByYou) return {kind: 'booked_by_you'};
+  if (slot.confirmedBookings >= slot.maxCapacity) return {kind: 'full'};
+  const deadline = slot.start.getTime() - slot.deadlineHours * HOUR_MS;
+  return {kind: 'bookable', pastCancellationDeadline: now.getTime() >= deadline};
 }
 
 /**

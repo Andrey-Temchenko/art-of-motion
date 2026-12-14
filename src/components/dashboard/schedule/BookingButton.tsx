@@ -6,20 +6,44 @@ import {toast} from 'sonner';
 
 import {useClientDictionary} from '@/lib/i18n/useClientDictionary';
 
+import type {Bookability} from '@/services/types';
+
 import {bookSlotAction} from '@/actions/clientBookings';
 
 import {Button} from '@/components/ui/button';
 
 interface BookingButtonProps {
   slotId: string;
-  isBooked: boolean;
-  isFull: boolean;
-  isDisabled?: boolean;
+  bookability: Bookability;
 }
 
-export function BookingButton({slotId, isBooked, isFull, isDisabled}: BookingButtonProps) {
+export function BookingButton({slotId, bookability}: BookingButtonProps) {
   const [isPending, startTransition] = useTransition();
   const {dict, locale} = useClientDictionary();
+  const texts = dict.dashboardArea.booking;
+
+  switch (bookability.kind) {
+    case 'booked_by_you':
+      return (
+        <Button variant="secondary" disabled className="w-full">
+          {texts.buttonBooked}
+        </Button>
+      );
+    case 'full':
+      return (
+        <Button variant="destructive" disabled className="w-full">
+          {texts.buttonFull}
+        </Button>
+      );
+    case 'not_bookable':
+      return (
+        <Button disabled className="w-full">
+          {texts.buttonNotBookable}
+        </Button>
+      );
+    case 'bookable':
+      break;
+  }
 
   const handleBook = () => {
     startTransition(async () => {
@@ -31,30 +55,19 @@ export function BookingButton({slotId, isBooked, isFull, isDisabled}: BookingBut
       if (result.success) {
         toast.success(result.message);
       } else {
-        toast.error(result.message || dict.dashboardArea.booking.errorGeneric);
+        toast.error(result.message || texts.errorGeneric);
       }
     });
   };
 
-  if (isBooked) {
-    return (
-      <Button variant="secondary" disabled className="w-full">
-        {dict.dashboardArea.booking.buttonBooked}
-      </Button>
-    );
-  }
-
-  if (isFull) {
-    return (
-      <Button variant="destructive" disabled className="w-full">
-        {dict.dashboardArea.booking.buttonFull}
-      </Button>
-    );
-  }
-
   return (
-    <Button onClick={handleBook} disabled={isPending || isDisabled} className="w-full">
-      {isPending ? dict.dashboardArea.booking.buttonBooking : dict.dashboardArea.booking.buttonBookNow}
-    </Button>
+    <>
+      {bookability.pastCancellationDeadline && (
+        <p className="text-muted-foreground mb-2 text-center text-sm">{texts.warningPastCancellationDeadline}</p>
+      )}
+      <Button onClick={handleBook} disabled={isPending} className="w-full">
+        {isPending ? texts.buttonBooking : texts.buttonBookNow}
+      </Button>
+    </>
   );
 }

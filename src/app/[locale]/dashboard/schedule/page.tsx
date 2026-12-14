@@ -1,5 +1,4 @@
 import {DATE_FORMATS} from '@/constants/dateFormats';
-import {SLOT_STATUS} from '@/constants/slotStatus';
 
 import type {Locale} from '@/lib/i18n/config';
 import {getDictionary} from '@/lib/i18n/getDictionary';
@@ -57,7 +56,10 @@ export default async function SchedulePage(props: {params: Promise<{locale: Loca
                   const locationLabel = getLocationLabel(dict, slot.location);
 
                   const statsRight = (
-                    <span className={slot.is_full ? 'text-destructive font-medium' : 'text-muted-foreground'}>
+                    <span
+                      className={
+                        slot.bookability.kind === 'full' ? 'text-destructive font-medium' : 'text-muted-foreground'
+                      }>
                       {slot.bookings_count} / {slot.max_capacity} {dict.dashboardArea.schedulePage.spots}
                     </span>
                   );
@@ -71,12 +73,7 @@ export default async function SchedulePage(props: {params: Promise<{locale: Loca
                       price={slot.price}
                       currencyLabel={dict.dashboardArea.schedulePage.currency}
                       statsRight={statsRight}>
-                      <BookingButton
-                        slotId={slot.id}
-                        isBooked={slot.is_booked_by_user}
-                        isFull={slot.is_full}
-                        isDisabled={slot.status !== SLOT_STATUS.SCHEDULED}
-                      />
+                      <BookingButton slotId={slot.id} bookability={slot.bookability} />
                     </BookingCard>
                   );
                 })}

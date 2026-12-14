@@ -1756,6 +1756,16 @@
         "ru": "Забронировать",
         "en": "Book Now"
       },
+      "buttonNotBookable": {
+        "uk": "Бронювання закрите",
+        "ru": "Бронирование закрыто",
+        "en": "Booking closed"
+      },
+      "warningPastCancellationDeadline": {
+        "uk": "Скасувати цю бронь потім не вийде: час для скасування вже минув",
+        "ru": "Отменить эту бронь потом не получится: время для отмены уже прошло",
+        "en": "You will not be able to cancel this booking: the cancellation deadline has passed"
+      },
       "errorGeneric": {
         "uk": "Помилка бронювання",
         "ru": "Ошибка бронирования",
