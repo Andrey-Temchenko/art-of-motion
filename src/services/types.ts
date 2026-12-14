@@ -1,4 +1,3 @@
-import type {BookingStatusType} from '@/constants/bookingStatus';
 import type {ClubLocationType} from '@/constants/locations';
 import type {SlotStatusType} from '@/constants/slotStatus';
 
@@ -51,16 +50,28 @@ export type ProcessedScheduleSlot = {
 
 export type GroupedScheduleSlots = Record<string, ProcessedScheduleSlot[]>;
 
+/**
+ * What a client may do about their booking right now. Only cancel_booking decides a cancellation;
+ * this is what the bookings page shows.
+ */
+export type Cancelability =
+  /** Confirmed, and the cancellation deadline (an ISO timestamp) has not passed. */
+  | {kind: 'cancellable'; until: string}
+  /** Confirmed, past the cancellation deadline, which is that many hours before the start. */
+  | {kind: 'past_deadline'; deadlineHours: number}
+  /** Confirmed, and the slot has begun. */
+  | {kind: 'started'}
+  | {kind: 'cancelled'};
+
 export type ProcessedClientBooking = {
   id: string;
-  status: BookingStatusType;
+  cancelability: Cancelability;
   slot: {
     id: string;
     start_time: string;
     end_time: string;
     location: ClubLocationType;
     price: number;
-    cancellation_deadline_hours: number;
     workout_title_key: string;
   };
 };

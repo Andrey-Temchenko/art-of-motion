@@ -1,16 +1,18 @@
 import React from 'react';
 
-import {BOOKING_STATUS} from '@/constants/bookingStatus';
-
 import type {Locale} from '@/lib/i18n/config';
 import {getDictionary} from '@/lib/i18n/getDictionary';
 import {requireUser} from '@/lib/supabase/session';
 import {getDateFnsLocale} from '@/lib/utils/date';
 
 import {getClientBookings} from '@/services/bookingService';
+import type {Cancelability} from '@/services/types';
 
 import {BookingHistoryList} from '@/components/dashboard/my_bookings/BookingHistoryList';
 import {BookingsList} from '@/components/dashboard/my_bookings/BookingsList';
+
+/** A booking still ahead of the client; the rest (started or cancelled) is history. */
+const UPCOMING_KINDS: readonly Cancelability['kind'][] = ['cancellable', 'past_deadline'];
 
 export default async function MyBookingsPage(props: {params: Promise<{locale: Locale}>}) {
   const params = await props.params;
@@ -20,13 +22,8 @@ export default async function MyBookingsPage(props: {params: Promise<{locale: Lo
   const bookings = await getClientBookings(user.id);
   const dateFnsLocale = getDateFnsLocale(params.locale);
 
-  const now = new Date().getTime();
-  const upcoming = bookings.filter(
-    b => b.status === BOOKING_STATUS.CONFIRMED && new Date(b.slot.start_time).getTime() > now
-  );
-  const history = bookings.filter(
-    b => b.status === BOOKING_STATUS.CANCELLED || new Date(b.slot.start_time).getTime() <= now
-  );
+  const upcoming = bookings.filter(b => UPCOMING_KINDS.includes(b.cancelability.kind));
+  const history = bookings.filter(b => !UPCOMING_KINDS.includes(b.cancelability.kind));
 
   return (
     <div className="space-y-10">
