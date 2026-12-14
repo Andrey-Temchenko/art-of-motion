@@ -4,12 +4,13 @@ import React, {useState, useTransition} from 'react';
 
 import {toast} from 'sonner';
 
-import {BOOKING_STATUS} from '@/constants/bookingStatus';
-
-import type {Database} from '@/types/database.types';
+import {DATE_FORMATS} from '@/constants/dateFormats';
 
 import {useClientDictionary} from '@/lib/i18n/useClientDictionary';
-import {canCancelBooking} from '@/lib/utils/date';
+import {getDateFnsLocale} from '@/lib/utils/date';
+import {formatKyivTime} from '@/lib/utils/timezone';
+
+import type {Cancelability} from '@/services/types';
 
 import {cancelBookingAction} from '@/actions/clientBookings';
 
@@ -26,48 +27,41 @@ import {
 } from '@/components/ui/alert-dialog';
 import {Button} from '@/components/ui/button';
 
-export interface MyBookingActionProps {
+interface MyBookingActionProps {
   bookingId: string;
-  status: Database['public']['Enums']['booking_status'];
-  cancellationDeadlineHours: number;
-  startTime: string; // ISO string
+  cancelability: Cancelability;
 }
 
-export function MyBookingAction({bookingId, status, cancellationDeadlineHours, startTime}: MyBookingActionProps) {
+export function MyBookingAction({bookingId, cancelability}: MyBookingActionProps) {
   const {dict, locale} = useClientDictionary();
   const [isPending, startTransition] = useTransition();
   const [isOpen, setIsOpen] = useState(false);
+  const texts = dict.dashboardArea.myBookingsPage;
 
-  if (status === BOOKING_STATUS.CANCELLED) {
-    return (
-      <div className="bg-muted text-muted-foreground w-full rounded-md py-2 text-center text-sm font-medium">
-        {dict.dashboardArea.myBookingsPage.badges.cancelled}
-      </div>
-    );
+  switch (cancelability.kind) {
+    case 'cancelled':
+      return (
+        <div className="bg-muted text-muted-foreground w-full rounded-md py-2 text-center text-sm font-medium">
+          {texts.badges.cancelled}
+        </div>
+      );
+    case 'started':
+      return (
+        <div className="bg-primary/10 text-primary w-full rounded-md py-2 text-center text-sm font-medium">
+          {texts.badges.started}
+        </div>
+      );
+    case 'past_deadline':
+      return (
+        <div className="text-muted-foreground w-full py-2 text-center text-sm">
+          {texts.pastDeadline.replace('{hours}', String(cancelability.deadlineHours))}
+        </div>
+      );
+    case 'cancellable':
+      break;
   }
 
-  const start = new Date(startTime).getTime();
-  const now = new Date().getTime();
-
-  if (start <= now) {
-    return (
-      <div className="bg-primary/10 text-primary w-full rounded-md py-2 text-center text-sm font-medium">
-        {dict.dashboardArea.myBookingsPage.badges.completed}
-      </div>
-    );
-  }
-
-  const isPastDeadline = !canCancelBooking(startTime, cancellationDeadlineHours);
-
-  if (isPastDeadline) {
-    return (
-      <div className="text-muted-foreground w-full py-2 text-center text-sm">
-        {dict.dashboardArea.myBookingsPage.cancelUnavailablePrefix}
-        {cancellationDeadlineHours}
-        {dict.dashboardArea.myBookingsPage.cancelUnavailableSuffix}
-      </div>
-    );
-  }
+  const until = formatKyivTime(cancelability.until, DATE_FORMATS.DAY_MONTH_TIME, {locale: getDateFnsLocale(locale)});
 
   const handleCancel = () => {
     startTransition(async () => {
@@ -87,35 +81,41 @@ export function MyBookingAction({bookingId, status, cancellationDeadlineHours, s
   };
 
   return (
-    <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
-      <AlertDialogTrigger data-testid="cancel-booking-btn" render={<Button variant="destructive" className="w-full" />}>
-        {dict.dashboardArea.myBookingsPage.cancelButton}
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle data-testid="cancel-dialog-title">
-            {dict.dashboardArea.myBookingsPage.cancelDialog.title}
-          </AlertDialogTitle>
-          <AlertDialogDescription data-testid="cancel-dialog-desc">
-            {dict.dashboardArea.myBookingsPage.cancelDialog.desc}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel data-testid="cancel-dialog-back-btn" onClick={() => setIsOpen(false)} disabled={isPending}>
-            {dict.dashboardArea.myBookingsPage.cancelDialog.back}
-          </AlertDialogCancel>
-          <AlertDialogAction
-            data-testid="cancel-dialog-confirm-btn"
-            variant="destructive"
-            onClick={e => {
-              e.preventDefault();
-              handleCancel();
-            }}
-            disabled={isPending}>
-            {isPending ? '...' : dict.dashboardArea.myBookingsPage.cancelDialog.confirm}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <>
+      <p className="text-muted-foreground mb-2 text-center text-sm">
+        {texts.cancellableUntil.replace('{date}', until)}
+      </p>
+      <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
+        <AlertDialogTrigger
+          data-testid="cancel-booking-btn"
+          render={<Button variant="destructive" className="w-full" />}>
+          {texts.cancelButton}
+        </AlertDialogTrigger>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle data-testid="cancel-dialog-title">{texts.cancelDialog.title}</AlertDialogTitle>
+            <AlertDialogDescription data-testid="cancel-dialog-desc">{texts.cancelDialog.desc}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel
+              data-testid="cancel-dialog-back-btn"
+              onClick={() => setIsOpen(false)}
+              disabled={isPending}>
+              {texts.cancelDialog.back}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              data-testid="cancel-dialog-confirm-btn"
+              variant="destructive"
+              onClick={e => {
+                e.preventDefault();
+                handleCancel();
+              }}
+              disabled={isPending}>
+              {isPending ? '...' : texts.cancelDialog.confirm}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }

@@ -1692,22 +1692,22 @@
       },
       "badges": {
         "cancelled": {"uk": "Скасовано", "ru": "Отменено", "en": "Cancelled"},
-        "completed": {"uk": "Завершено", "ru": "Завершено", "en": "Completed"}
+        "started": {"uk": "Тренування почалося", "ru": "Тренировка началась", "en": "Started"}
       },
       "cancelButton": {
         "uk": "Скасувати бронь",
         "ru": "Отменить бронь",
         "en": "Cancel Booking"
       },
-      "cancelUnavailablePrefix": {
-        "uk": "Скасування недоступне (менше ",
-        "ru": "Отмена недоступна (менее ",
-        "en": "Cancellation unavailable (< "
+      "cancellableUntil": {
+        "uk": "Можна скасувати до {date}",
+        "ru": "Можно отменить до {date}",
+        "en": "Can be cancelled until {date}"
       },
-      "cancelUnavailableSuffix": {
-        "uk": " год. до початку)",
-        "ru": " ч. до начала)",
-        "en": "h left)"
+      "pastDeadline": {
+        "uk": "Скасування недоступне: скасувати можна не пізніше ніж за {hours} год. до початку",
+        "ru": "Отмена недоступна: отменить можно не позже чем за {hours} ч. до начала",
+        "en": "Can no longer be cancelled: cancellation closes {hours}h before the start"
       },
       "cancelDialog": {
         "title": {"uk": "Скасувати бронь?", "ru": "Отменить бронь?", "en": "Cancel Booking?"},

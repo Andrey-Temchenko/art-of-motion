@@ -8,9 +8,9 @@ import {notifyAdmin} from '@/lib/telegram/notifyAdmin';
 
 import {createMockRepositories} from '@/repositories/mockRepositories';
 import type {MockRepositoryRegistry} from '@/repositories/mockRepositories';
-import type {RawBookingData, RawScheduleSlotData} from '@/repositories/types';
+import type {RawScheduleSlotData} from '@/repositories/types';
 
-import {getScheduleSlots, getClientBookings} from './bookingService';
+import {getScheduleSlots} from './bookingService';
 
 vi.mock('@/lib/telegram/notifyAdmin', () => ({notifyAdmin: vi.fn()}));
 
@@ -118,98 +118,6 @@ describe('bookingService', () => {
       expect(slot.bookings_count).toBe(0);
       expect(slot.is_full).toBe(false);
       expect(slot.is_booked_by_user).toBe(false);
-    });
-  });
-
-  describe('getClientBookings', () => {
-    it('should sort bookings by start_time and extract slot info', async () => {
-      mockRepos.booking.getClientBookingsList.mockResolvedValue(
-        asRowsOutsideGeneratedTypes<RawBookingData>([
-          {
-            id: 'booking-B', // This should be second based on start_time
-            status: BOOKING_STATUS.CONFIRMED,
-            slots: {
-              id: 'slot-2',
-              start_time: '2026-07-27T12:00:00Z',
-              end_time: '2026-07-27T13:00:00Z',
-              location: CLUB_LOCATION.TOP_GUN,
-              price: 200,
-              cancellation_deadline_hours: 24,
-              workout_types: [{title: 'TRX'}]
-            }
-          },
-          {
-            id: 'booking-A', // This should be first
-            status: BOOKING_STATUS.CANCELLED,
-            slots: [
-              {
-                id: 'slot-1',
-                start_time: '2026-07-27T10:00:00Z',
-                end_time: '2026-07-27T11:00:00Z',
-                location: CLUB_LOCATION.ALPHA,
-                price: 100,
-                cancellation_deadline_hours: 12,
-                workout_types: {title: 'Pilates'}
-              }
-            ]
-          }
-        ])
-      );
-
-      const result = await getClientBookings('user-1', mockRepos);
-
-      expect(result).toHaveLength(2);
-      // Check sorting
-      expect(result[0].id).toBe('booking-A'); // 10:00
-      expect(result[1].id).toBe('booking-B'); // 12:00
-
-      // Check extracted fields for A
-      expect(result[0].status).toBe(BOOKING_STATUS.CANCELLED);
-      expect(result[0].slot.workout_title_key).toBe('Pilates');
-      expect(result[0].slot.cancellation_deadline_hours).toBe(12);
-
-      // Check extracted fields for B
-      expect(result[1].slot.workout_title_key).toBe('TRX');
-    });
-
-    it('keeps a cancellation deadline of 0 hours instead of replacing it with the default', async () => {
-      mockRepos.booking.getClientBookingsList.mockResolvedValue([
-        {
-          id: 'booking-D',
-          status: BOOKING_STATUS.CONFIRMED,
-          slots: {
-            id: 'slot-4',
-            start_time: '2026-07-28T10:00:00Z',
-            end_time: '2026-07-28T11:00:00Z',
-            location: CLUB_LOCATION.ALPHA,
-            price: 100,
-            cancellation_deadline_hours: 0,
-            workout_types: {title: 'Yoga'}
-          }
-        }
-      ]);
-
-      const result = await getClientBookings('user-1', mockRepos);
-
-      expect(result[0].slot.cancellation_deadline_hours).toBe(0);
-    });
-
-    it('should handle missing slots gracefully', async () => {
-      mockRepos.booking.getClientBookingsList.mockResolvedValue(
-        asRowsOutsideGeneratedTypes<RawBookingData>([
-          {
-            id: 'booking-C',
-            status: BOOKING_STATUS.CONFIRMED,
-            slots: null // Missing slot data
-          }
-        ])
-      );
-
-      const result = await getClientBookings('user-1', mockRepos);
-
-      expect(result[0].slot.id).toBe('');
-      expect(result[0].slot.price).toBe(0);
-      expect(result[0].slot.workout_title_key).toBe('');
     });
   });
 });

@@ -36,12 +36,7 @@ export function BookingsList({bookings, dict, dateFnsLocale}: BookingsListProps)
             currencyLabel={dict.dashboardArea.schedulePage.currency}
             dateLabel={formatKyivTime(booking.slot.start_time, DATE_FORMATS.DAY_MONTH, {locale: dateFnsLocale})}>
             <div className="mt-4">
-              <MyBookingAction
-                bookingId={booking.id}
-                status={booking.status}
-                cancellationDeadlineHours={booking.slot.cancellation_deadline_hours}
-                startTime={booking.slot.start_time}
-              />
+              <MyBookingAction bookingId={booking.id} cancelability={booking.cancelability} />
             </div>
           </BookingCard>
         );

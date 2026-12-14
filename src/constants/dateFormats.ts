@@ -6,6 +6,7 @@ export const DATE_FORMATS = {
   DATETIME_MEDIUM: 'dd MMM yyyy, HH:mm',
   WEEKDAY_DAY_MONTH: 'EEEE, d MMMM',
   DAY_MONTH: 'd MMMM',
+  DAY_MONTH_TIME: 'd MMMM, HH:mm',
   TIME_ONLY: 'HH:mm',
   HOUR_ONLY: 'HH',
   MINUTE_ONLY: 'mm',

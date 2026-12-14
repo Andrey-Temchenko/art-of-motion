@@ -10,9 +10,9 @@ import {getNextWeekRange} from '@/lib/utils/date';
 import {formatKyivTime} from '@/lib/utils/timezone';
 
 import {getRepositories} from '@/repositories';
-import type {RawBookingResult} from '@/repositories/types';
+import type {RawBookingData, RawBookingResult} from '@/repositories/types';
 
-import type {GroupedScheduleSlots, ProcessedClientBooking, ProcessedScheduleSlot} from './types';
+import type {Cancelability, GroupedScheduleSlots, ProcessedClientBooking, ProcessedScheduleSlot} from './types';
 
 /**
  * Books the slot for the signed-in client. Expected refusals come back as the outcome;
@@ -116,30 +116,60 @@ export async function getScheduleSlots(userId: string, repos = getRepositories()
   return groupedSlots;
 }
 
-export async function getClientBookings(userId: string, repos = getRepositories()): Promise<ProcessedClientBooking[]> {
+/**
+ * The client's bookings, earliest first, each with what the client may do about it at `now`.
+ * The deadline comes from my_bookings; the only time logic here is comparing `now` with it and
+ * with the start, because time passes while the page is open. cancel_booking still decides.
+ */
+export async function getClientBookings(
+  userId: string,
+  now = new Date(),
+  repos = getRepositories()
+): Promise<ProcessedClientBooking[]> {
   const rawBookings = await repos.booking.getClientBookingsList(userId);
+  return rawBookings.map(raw => clientBooking(raw, now));
+}
 
-  const processedBookings: ProcessedClientBooking[] = rawBookings
-    .map(b => {
-      const slot = Array.isArray(b.slots) ? b.slots[0] : b.slots;
-      const wt = slot?.workout_types as {title: string} | {title: string}[] | null | undefined;
-      const workoutTitle = Array.isArray(wt) ? wt[0]?.title : wt?.title;
+/**
+ * The view makes every column nullable, but each one comes from a NOT NULL column through inner
+ * joins. A missing value means a bug in my_bookings, so it is not a state of the booking.
+ */
+function clientBooking(raw: RawBookingData, now: Date): ProcessedClientBooking {
+  const {id, status, slot_id, start_time, end_time, location, price, cancellation_deadline_hours, cancellable_until} =
+    raw;
+  if (
+    !id ||
+    !status ||
+    !slot_id ||
+    !start_time ||
+    !end_time ||
+    !location ||
+    price === null ||
+    cancellation_deadline_hours === null ||
+    !cancellable_until
+  ) {
+    throw new Error(`my_bookings answered booking ${String(id)} without its slot`);
+  }
 
-      return {
-        id: b.id,
-        status: b.status as BookingStatusType,
-        slot: {
-          id: slot?.id || '',
-          start_time: slot?.start_time || '',
-          end_time: slot?.end_time || '',
-          location: (slot?.location || '') as ProcessedClientBooking['slot']['location'],
-          price: slot?.price || 0,
-          cancellation_deadline_hours: slot?.cancellation_deadline_hours ?? 24,
-          workout_title_key: workoutTitle || ''
-        }
-      };
-    })
-    .sort((a, b) => new Date(a.slot.start_time).getTime() - new Date(b.slot.start_time).getTime());
+  return {
+    id,
+    cancelability: cancelabilityAt(now, {
+      status,
+      start: new Date(start_time),
+      until: new Date(cancellable_until),
+      deadlineHours: cancellation_deadline_hours
+    }),
+    slot: {id: slot_id, start_time, end_time, location, price, workout_title_key: raw.workout_title ?? ''}
+  };
+}
 
-  return processedBookings;
+/** Strictly before the deadline, as in cancel_booking. */
+function cancelabilityAt(
+  now: Date,
+  booking: {status: BookingStatusType; start: Date; until: Date; deadlineHours: number}
+): Cancelability {
+  if (booking.status === BOOKING_STATUS.CANCELLED) return {kind: 'cancelled'};
+  if (now >= booking.start) return {kind: 'started'};
+  if (now >= booking.until) return {kind: 'past_deadline', deadlineHours: booking.deadlineHours};
+  return {kind: 'cancellable', until: booking.until.toISOString()};
 }
