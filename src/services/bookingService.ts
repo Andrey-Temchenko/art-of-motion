@@ -31,14 +31,16 @@ export async function bookSlot(slotId: string, repos = getRepositories()): Promi
 }
 
 /**
- * Cancels the booking for the signed-in client. Expected refusals come back as the outcome;
- * only unexpected failures (database down, a bug in cancel_booking) throw.
+ * Cancels the booking as the signed-in user: a client cancels their own booking before its
+ * cancellation deadline, an admin any booking before its slot starts (cancel_booking picks the
+ * rules). Expected refusals come back as the outcome; only unexpected failures (database down, a
+ * bug in cancel_booking) throw. The admin is notified only about cancellations a client makes.
  */
 export async function cancelBooking(bookingId: string, repos = getRepositories()): Promise<CancelBookingOutcomeType> {
   const result = await repos.booking.cancelBooking(bookingId);
   const outcome = narrowOutcome(result, CANCEL_BOOKING_OUTCOME_VALUES, 'cancel_booking');
 
-  if (outcome === BOOKING_OUTCOME.CANCELLED) {
+  if (outcome === BOOKING_OUTCOME.CANCELLED && !result.cancelled_by_admin) {
     const details = notificationDetails(result, 'cancel_booking');
     void notifyAdmin(formatBookingCancelledMessage(details));
   }
@@ -63,8 +65,8 @@ function narrowOutcome<Outcome extends RawBookingResult['outcome']>(
 
 /**
  * The admin notification details of a booking function's answer. The composite type makes every
- * field nullable, but the functions fill them from NOT NULL columns whenever something changed.
- * Missing details mean a bug in the function, so they are not an outcome.
+ * field nullable, but the functions fill them from NOT NULL columns whenever something
+ * changed. Missing details mean a bug in the function, so they are not an outcome.
  */
 function notificationDetails(result: RawBookingResult, functionName: BookingFunctionName) {
   const {outcome, client_name, client_phone, workout_title, club, start_time} = result;

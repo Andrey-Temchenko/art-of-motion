@@ -4,6 +4,8 @@ import React, {useState, useTransition} from 'react';
 
 import {toast} from 'sonner';
 
+import type {Locale} from '@/lib/i18n/config';
+
 import {useDictionary} from '@/providers/dictionaryProvider';
 
 import {cancelBookingAction} from '@/actions/adminSlots';
@@ -23,9 +25,10 @@ import {Button} from '@/components/ui/button';
 
 interface CancelBookingButtonProps {
   bookingId: string;
+  locale: Locale;
 }
 
-export function CancelBookingButton({bookingId}: CancelBookingButtonProps) {
+export function CancelBookingButton({bookingId, locale}: CancelBookingButtonProps) {
   const dictionary = useDictionary();
   const dict = dictionary.admin.slotDetailsPage;
   const [isPending, startTransition] = useTransition();
@@ -34,16 +37,16 @@ export function CancelBookingButton({bookingId}: CancelBookingButtonProps) {
   const handleCancel = () => {
     startTransition(async () => {
       try {
-        const result = await cancelBookingAction(bookingId);
+        const result = await cancelBookingAction(bookingId, locale);
         if (result.success) {
-          toast.success(result.message || 'Cancelled successfully');
+          toast.success(result.message);
           setIsOpen(false);
         } else {
-          toast.error(result.message || 'Failed to cancel booking');
+          toast.error(result.message);
         }
       } catch (err) {
         console.error('Cancel booking error', err);
-        toast.error('An unexpected error occurred.');
+        toast.error(dict.cancelBookingResult.failed);
       }
     });
   };

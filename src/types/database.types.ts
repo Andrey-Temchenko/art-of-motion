@@ -313,6 +313,7 @@ export type Database = {
         workout_title: string | null;
         club: Database['public']['Enums']['club_location'] | null;
         start_time: string | null;
+        cancelled_by_admin: boolean | null;
       };
     };
   };

@@ -72,14 +72,16 @@ export interface IAdminRepository {
   getAdminClientsList(): Promise<RawAdminClientData[]>;
 }
 
-/** What book_slot and cancel_booking answer: the outcome, plus the notification details when something changed. */
+/**
+ * What book_slot and cancel_booking answer: the outcome, plus the notification details when something
+ * changed; cancel_booking also says whether an admin cancelled.
+ */
 export type RawBookingResult = Database['public']['CompositeTypes']['booking_result'];
 
 export interface IBookingRepository {
   bookSlot(slotId: string): Promise<RawBookingResult>;
   cancelBooking(bookingId: string): Promise<RawBookingResult>;
   getClientBookingsList(userId: string): Promise<RawBookingData[]>;
-  cancelBookingAsAdmin(bookingId: string): Promise<void>;
 }
 
 export interface IProfileRepository {

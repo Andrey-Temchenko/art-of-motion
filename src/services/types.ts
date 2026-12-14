@@ -71,6 +71,8 @@ export type ProcessedAdminBooking = {
   createdAt: string;
   clientName: string | null;
   clientEmail: string | null;
+  /** Whether the admin may still cancel it: confirmed, and the slot has not started. */
+  isCancellable: boolean;
 };
 
 export type ProcessedAdminSlotDetails = {
