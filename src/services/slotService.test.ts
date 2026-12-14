@@ -6,8 +6,9 @@ import {SLOT_STATUS} from '@/constants/slotStatus';
 
 import {createMockRepositories} from '@/repositories/mockRepositories';
 import type {MockRepositoryRegistry} from '@/repositories/mockRepositories';
+import type {RawAdminSlotDetails} from '@/repositories/types';
 
-import {createSlot, getAdminSlots} from './slotService';
+import {createSlot, getAdminSlots, getSlotDetails} from './slotService';
 import {DomainError} from './types';
 
 // Mock timezone util
@@ -100,6 +101,55 @@ describe('slotService', () => {
       mockRepos.slot.getAdminSlotsList.mockRejectedValue(new Error('DB connection lost'));
 
       await expect(getAdminSlots(mockRepos)).rejects.toThrow('Failed to load slots');
+    });
+  });
+
+  describe('getSlotDetails', () => {
+    const START_TIME = '2026-07-27T10:00:00.000Z';
+
+    function slotWithBookings(bookings: {id: string; status: RawAdminSlotDetails['bookings'][number]['status']}[]) {
+      return {
+        id: 'slot-1',
+        location: CLUB_LOCATION.ALPHA,
+        start_time: START_TIME,
+        end_time: '2026-07-27T11:00:00.000Z',
+        max_capacity: 10,
+        price: 500,
+        status: SLOT_STATUS.SCHEDULED,
+        workout_type_id: 'wt-1',
+        workout_type: {title: 'mfr'},
+        bookings: bookings.map(b => ({
+          ...b,
+          created_at: '2026-07-20T10:00:00.000Z',
+          profiles: {id: `client-of-${b.id}`, full_name: 'Test User', email: 'user@test.com'}
+        }))
+      } satisfies RawAdminSlotDetails;
+    }
+
+    it('offers the admin to cancel only confirmed bookings, while the slot has not started', async () => {
+      mockRepos.slot.getAdminSlotDetails.mockResolvedValue(
+        slotWithBookings([
+          {id: 'confirmed', status: BOOKING_STATUS.CONFIRMED},
+          {id: 'cancelled', status: BOOKING_STATUS.CANCELLED}
+        ])
+      );
+
+      const details = await getSlotDetails('slot-1', new Date('2026-07-27T09:59:59.999Z'), mockRepos);
+
+      expect(details?.bookings.map(b => [b.id, b.isCancellable])).toEqual([
+        ['confirmed', true],
+        ['cancelled', false]
+      ]);
+    });
+
+    it('offers no cancellation from the moment the slot starts', async () => {
+      mockRepos.slot.getAdminSlotDetails.mockResolvedValue(
+        slotWithBookings([{id: 'confirmed', status: BOOKING_STATUS.CONFIRMED}])
+      );
+
+      const details = await getSlotDetails('slot-1', new Date(START_TIME), mockRepos);
+
+      expect(details?.bookings[0].isCancellable).toBe(false);
     });
   });
 });

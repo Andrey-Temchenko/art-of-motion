@@ -7,13 +7,17 @@ import {flattenError} from 'zod';
 
 import {ROUTES, buildRevalidatePath} from '@/config/navigation';
 
+import type {CancelBookingOutcomeType} from '@/constants/bookingOutcome';
+import {BOOKING_OUTCOME} from '@/constants/bookingOutcome';
 import {USER_ROLE} from '@/constants/roles';
 
+import {getDictionary} from '@/lib/i18n/getDictionary';
+import {toLocale} from '@/lib/i18n/toLocale';
 import {requireRole} from '@/lib/supabase/session';
 import {uuidSchema} from '@/lib/validators/common';
 import {slotSchema} from '@/lib/validators/slots';
 
-import {cancelClientBookingAsAdmin} from '@/services/adminService';
+import {cancelBooking} from '@/services/bookingService';
 import {createSlot, updateAdminSlot, cancelAdminSlot} from '@/services/slotService';
 import {DomainError} from '@/services/types';
 
@@ -112,27 +116,49 @@ export async function cancelSlotAction(slotId: string): Promise<ActionState> {
   return {success: true, message: 'Slot cancelled successfully!'};
 }
 
-export async function cancelBookingAction(bookingId: string): Promise<ActionState> {
+/**
+ * Cancels a client's booking as the admin, through the same cancel_booking as a client: any
+ * confirmed booking before its slot starts. An already cancelled booking counts as done.
+ */
+export async function cancelBookingAction(bookingId: string, locale: string): Promise<ActionState> {
+  const dict = (await getDictionary(toLocale(locale))).admin.slotDetailsPage.cancelBookingResult;
+
   try {
     await requireRole([USER_ROLE.ADMIN]);
   } catch (error) {
     if (isRedirectError(error)) throw error;
-    return {success: false, message: 'Unauthorized access'};
+    return {success: false, message: dict.unauthorized};
   }
 
-  if (!bookingId) {
-    return {success: false, message: 'Booking ID is required'};
+  // A malformed id cannot name any booking.
+  const bookingIdResult = uuidSchema.safeParse(bookingId);
+  if (!bookingIdResult.success) {
+    return {success: false, message: dict.notFound};
   }
 
+  let outcome: CancelBookingOutcomeType;
   try {
-    await cancelClientBookingAsAdmin(bookingId);
+    outcome = await cancelBooking(bookingIdResult.data);
   } catch (error) {
-    return {success: false, message: getErrorMessage(error)};
+    console.error('Cancelling a booking as the admin failed:', error);
+    return {success: false, message: dict.failed};
   }
 
+  // Every outcome is the database's current answer, so a refusal also means the page is stale.
   revalidatePath(`${buildRevalidatePath(ROUTES.ADMIN.SLOTS)}/[id]`, 'page');
+  revalidatePath(buildRevalidatePath(ROUTES.DASHBOARD.MY_BOOKINGS), 'page');
+  revalidatePath(buildRevalidatePath(ROUTES.DASHBOARD.SCHEDULE), 'page');
 
-  return {success: true, message: 'Booking cancelled successfully!'};
+  const results: Record<CancelBookingOutcomeType, ActionState> = {
+    [BOOKING_OUTCOME.CANCELLED]: {success: true, message: dict.cancelled},
+    [BOOKING_OUTCOME.ALREADY_CANCELLED]: {success: true, message: dict.alreadyCancelled},
+    [BOOKING_OUTCOME.STARTED]: {success: false, message: dict.started},
+    [BOOKING_OUTCOME.NOT_FOUND]: {success: false, message: dict.notFound},
+    // cancel_booking answers PAST_DEADLINE only to clients, so the database did not see an admin.
+    [BOOKING_OUTCOME.PAST_DEADLINE]: {success: false, message: dict.unauthorized}
+  };
+
+  return results[outcome];
 }
 
 // helper methods

@@ -3,8 +3,6 @@ import React from 'react';
 import {render, screen} from '@testing-library/react';
 import {describe, it, expect, vi} from 'vitest';
 
-import {BOOKING_STATUS} from '@/constants/bookingStatus';
-
 import ru from '@/locales/generated/ru.json';
 
 import {MyBookingAction} from './MyBookingAction';
@@ -24,39 +22,31 @@ vi.mock('sonner', () => ({
 const texts = ru.dashboardArea.myBookingsPage;
 
 describe('MyBookingAction', () => {
-  it('renders cancelled badge if status is cancelled', () => {
-    render(
-      <MyBookingAction
-        bookingId="1"
-        status={BOOKING_STATUS.CANCELLED}
-        cancellationDeadlineHours={24}
-        startTime={new Date(Date.now() + 86400000).toISOString()} // Future
-      />
-    );
-    expect(screen.getByText(texts.badges.cancelled)).toBeInTheDocument();
-  });
+  it('shows a cancellable booking with its deadline in Kyiv time, and the cancel button', () => {
+    render(<MyBookingAction bookingId="1" cancelability={{kind: 'cancellable', until: '2026-12-20T08:00:00.000Z'}} />);
 
-  it('renders the started badge if the slot has already started', () => {
-    render(
-      <MyBookingAction
-        bookingId="1"
-        status={BOOKING_STATUS.CONFIRMED}
-        cancellationDeadlineHours={24}
-        startTime={new Date(Date.now() - 3600000).toISOString()} // Past
-      />
-    );
-    expect(screen.getByText(texts.badges.completed)).toBeInTheDocument();
-  });
-
-  it('renders cancel button if booking is upcoming', () => {
-    render(
-      <MyBookingAction
-        bookingId="1"
-        status={BOOKING_STATUS.CONFIRMED}
-        cancellationDeadlineHours={24}
-        startTime={new Date(Date.now() + 86400000 * 2).toISOString()} // Future (48h)
-      />
-    );
+    expect(screen.getByText('Можно отменить до 20 декабря, 10:00')).toBeInTheDocument();
     expect(screen.getByText(texts.cancelButton)).toBeInTheDocument();
+  });
+
+  it('shows a booking past its deadline as no longer cancellable, with the deadline in hours, and no button', () => {
+    render(<MyBookingAction bookingId="1" cancelability={{kind: 'past_deadline', deadlineHours: 12}} />);
+
+    expect(screen.getByText('Отмена недоступна: отменить можно не позже чем за 12 ч. до начала')).toBeInTheDocument();
+    expect(screen.queryByText(texts.cancelButton)).not.toBeInTheDocument();
+  });
+
+  it('shows a booking whose slot has begun as started, and no button', () => {
+    render(<MyBookingAction bookingId="1" cancelability={{kind: 'started'}} />);
+
+    expect(screen.getByText(texts.badges.started)).toBeInTheDocument();
+    expect(screen.queryByText(texts.cancelButton)).not.toBeInTheDocument();
+  });
+
+  it('shows a cancelled booking as cancelled, and no button', () => {
+    render(<MyBookingAction bookingId="1" cancelability={{kind: 'cancelled'}} />);
+
+    expect(screen.getByText(texts.badges.cancelled)).toBeInTheDocument();
+    expect(screen.queryByText(texts.cancelButton)).not.toBeInTheDocument();
   });
 });

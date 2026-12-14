@@ -1,10 +1,7 @@
 import type {SupabaseClient} from '@supabase/supabase-js';
 
-import {BOOKING_STATUS} from '@/constants/bookingStatus';
-
 import type {Database} from '@/types/database.types';
 
-import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
 
 import type {RawBookingData, RawBookingResult} from './types';
@@ -37,23 +34,12 @@ export async function cancelBooking(bookingId: string): Promise<RawBookingResult
 
 export const clientBookingsListQuery = (client: SupabaseClient<Database>, userId: string) =>
   client
-    .from('bookings')
+    .from('my_bookings')
     .select(
-      `
-      id,
-      status,
-      slots (
-        id,
-        start_time,
-        end_time,
-        location,
-        price,
-        cancellation_deadline_hours,
-        workout_types (title)
-      )
-    `
+      'id, status, slot_id, start_time, end_time, location, price, cancellation_deadline_hours, cancellable_until, workout_title'
     )
-    .eq('client_id', userId);
+    .eq('client_id', userId)
+    .order('start_time');
 
 export async function getClientBookingsList(userId: string): Promise<RawBookingData[]> {
   const supabase = await createClient();
@@ -66,13 +52,4 @@ export async function getClientBookingsList(userId: string): Promise<RawBookingD
   }
 
   return data || [];
-}
-
-export async function cancelBookingAsAdmin(bookingId: string): Promise<void> {
-  const adminClient = createAdminClient();
-  const {error} = await adminClient.from('bookings').update({status: BOOKING_STATUS.CANCELLED}).eq('id', bookingId);
-
-  if (error) {
-    throw error;
-  }
 }

@@ -148,7 +148,7 @@ export default async function SlotDetailsPage({params}: SlotDetailsPageProps) {
                     </span>
                   </td>
                   <td className="p-4 text-right">
-                    {booking.status === BOOKING_STATUS.CONFIRMED && <CancelBookingButton bookingId={booking.id} />}
+                    {booking.isCancellable && <CancelBookingButton bookingId={booking.id} locale={locale} />}
                   </td>
                 </tr>
               ))

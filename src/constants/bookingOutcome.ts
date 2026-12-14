@@ -32,10 +32,14 @@ export const BOOK_SLOT_OUTCOME_VALUES = [
 
 export type BookSlotOutcomeType = (typeof BOOK_SLOT_OUTCOME_VALUES)[number];
 
-/** The outcomes cancel_booking can answer a client. */
+/**
+ * The outcomes cancel_booking can answer. PAST_DEADLINE goes only to clients and STARTED only to
+ * admins: a client's booking whose slot has started is past its deadline as well.
+ */
 export const CANCEL_BOOKING_OUTCOME_VALUES = [
   BOOKING_OUTCOME.CANCELLED,
   BOOKING_OUTCOME.PAST_DEADLINE,
+  BOOKING_OUTCOME.STARTED,
   BOOKING_OUTCOME.ALREADY_CANCELLED,
   BOOKING_OUTCOME.NOT_FOUND
 ] as const;

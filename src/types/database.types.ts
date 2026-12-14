@@ -42,6 +42,13 @@ export type Database = {
             foreignKeyName: 'bookings_slot_id_fkey';
             columns: ['slot_id'];
             isOneToOne: false;
+            referencedRelation: 'my_bookings';
+            referencedColumns: ['slot_id'];
+          },
+          {
+            foreignKeyName: 'bookings_slot_id_fkey';
+            columns: ['slot_id'];
+            isOneToOne: false;
             referencedRelation: 'slots';
             referencedColumns: ['id'];
           }
@@ -225,7 +232,30 @@ export type Database = {
       };
     };
     Views: {
-      [_ in never]: never;
+      my_bookings: {
+        Row: {
+          cancellable_until: string | null;
+          cancellation_deadline_hours: number | null;
+          client_id: string | null;
+          end_time: string | null;
+          id: string | null;
+          location: Database['public']['Enums']['club_location'] | null;
+          price: number | null;
+          slot_id: string | null;
+          start_time: string | null;
+          status: Database['public']['Enums']['booking_status'] | null;
+          workout_title: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'bookings_client_id_fkey';
+            columns: ['client_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          }
+        ];
+      };
     };
     Functions: {
       admin_bookings_volume: {
@@ -313,6 +343,7 @@ export type Database = {
         workout_title: string | null;
         club: Database['public']['Enums']['club_location'] | null;
         start_time: string | null;
+        cancelled_by_admin: boolean | null;
       };
     };
   };

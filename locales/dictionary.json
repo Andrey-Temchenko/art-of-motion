@@ -1524,6 +1524,38 @@
           "en": "Yes, cancel"
         }
       },
+      "cancelBookingResult": {
+        "cancelled": {
+          "uk": "Бронь клієнта скасовано",
+          "ru": "Бронь клиента отменена",
+          "en": "The client's booking is cancelled"
+        },
+        "alreadyCancelled": {
+          "uk": "Цю бронь уже скасовано",
+          "ru": "Эта бронь уже отменена",
+          "en": "This booking is already cancelled"
+        },
+        "started": {
+          "uk": "Тренування вже почалося, бронь не можна скасувати",
+          "ru": "Тренировка уже началась, бронь нельзя отменить",
+          "en": "The workout has already started, so the booking cannot be cancelled"
+        },
+        "notFound": {
+          "uk": "Бронь не знайдено",
+          "ru": "Бронь не найдена",
+          "en": "Booking not found"
+        },
+        "failed": {
+          "uk": "Не вдалося скасувати бронь",
+          "ru": "Не удалось отменить бронь",
+          "en": "Failed to cancel the booking"
+        },
+        "unauthorized": {
+          "uk": "Неавторизований доступ",
+          "ru": "Неавторизованный доступ",
+          "en": "Unauthorized access"
+        }
+      },
       "noBookings": {
         "uk": "Поки немає записів",
         "ru": "Пока нет записей",
@@ -1660,22 +1692,22 @@
       },
       "badges": {
         "cancelled": {"uk": "Скасовано", "ru": "Отменено", "en": "Cancelled"},
-        "completed": {"uk": "Завершено", "ru": "Завершено", "en": "Completed"}
+        "started": {"uk": "Тренування почалося", "ru": "Тренировка началась", "en": "Started"}
       },
       "cancelButton": {
         "uk": "Скасувати бронь",
         "ru": "Отменить бронь",
         "en": "Cancel Booking"
       },
-      "cancelUnavailablePrefix": {
-        "uk": "Скасування недоступне (менше ",
-        "ru": "Отмена недоступна (менее ",
-        "en": "Cancellation unavailable (< "
+      "cancellableUntil": {
+        "uk": "Можна скасувати до {date}",
+        "ru": "Можно отменить до {date}",
+        "en": "Can be cancelled until {date}"
       },
-      "cancelUnavailableSuffix": {
-        "uk": " год. до початку)",
-        "ru": " ч. до начала)",
-        "en": "h left)"
+      "pastDeadline": {
+        "uk": "Скасування недоступне: скасувати можна не пізніше ніж за {hours} год. до початку",
+        "ru": "Отмена недоступна: отменить можно не позже чем за {hours} ч. до начала",
+        "en": "Can no longer be cancelled: cancellation closes {hours}h before the start"
       },
       "cancelDialog": {
         "title": {"uk": "Скасувати бронь?", "ru": "Отменить бронь?", "en": "Cancel Booking?"},
@@ -1723,6 +1755,16 @@
         "uk": "Забронювати",
         "ru": "Забронировать",
         "en": "Book Now"
+      },
+      "buttonNotBookable": {
+        "uk": "Бронювання закрите",
+        "ru": "Бронирование закрыто",
+        "en": "Booking closed"
+      },
+      "warningPastCancellationDeadline": {
+        "uk": "Скасувати цю бронь потім не вийде: час для скасування вже минув",
+        "ru": "Отменить эту бронь потом не получится: время для отмены уже прошло",
+        "en": "You will not be able to cancel this booking: the cancellation deadline has passed"
       },
       "errorGeneric": {
         "uk": "Помилка бронювання",

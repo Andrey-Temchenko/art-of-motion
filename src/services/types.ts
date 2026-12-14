@@ -1,4 +1,3 @@
-import type {BookingStatusType} from '@/constants/bookingStatus';
 import type {ClubLocationType} from '@/constants/locations';
 import type {SlotStatusType} from '@/constants/slotStatus';
 
@@ -42,25 +41,53 @@ export type ProcessedScheduleSlot = {
   end_time: string;
   max_capacity: number;
   price: number;
-  status: SlotStatusType;
   workout_title_key: string;
   bookings_count: number;
-  is_full: boolean;
-  is_booked_by_user: boolean;
+  bookability: Bookability;
 };
+
+/**
+ * What the client may do about a slot on the schedule right now. Only book_slot decides a booking;
+ * this is what the schedule shows. The TypeScript copy of "bookable" and of the cancellation
+ * deadline goes away with #7.
+ */
+export type Bookability =
+  /**
+   * Scheduled, not started, with a free place. Past the cancellation deadline, a booking made
+   * now can no longer be cancelled.
+   */
+  | {kind: 'bookable'; pastCancellationDeadline: boolean}
+  /** Scheduled and not started, but every place is taken. */
+  | {kind: 'full'}
+  /** Scheduled and not started, and the client already holds a place on it, even the last one. */
+  | {kind: 'booked_by_you'}
+  /** Cancelled, completed or already started. */
+  | {kind: 'not_bookable'};
 
 export type GroupedScheduleSlots = Record<string, ProcessedScheduleSlot[]>;
 
+/**
+ * What a client may do about their booking right now. Only cancel_booking decides a cancellation;
+ * this is what the bookings page shows.
+ */
+export type Cancelability =
+  /** Confirmed, and the cancellation deadline (an ISO timestamp) has not passed. */
+  | {kind: 'cancellable'; until: string}
+  /** Confirmed, past the cancellation deadline, which is that many hours before the start. */
+  | {kind: 'past_deadline'; deadlineHours: number}
+  /** Confirmed, and the slot has begun. */
+  | {kind: 'started'}
+  | {kind: 'cancelled'};
+
 export type ProcessedClientBooking = {
   id: string;
-  status: BookingStatusType;
+  cancelability: Cancelability;
   slot: {
     id: string;
     start_time: string;
     end_time: string;
     location: ClubLocationType;
     price: number;
-    cancellation_deadline_hours: number;
     workout_title_key: string;
   };
 };
@@ -71,6 +98,8 @@ export type ProcessedAdminBooking = {
   createdAt: string;
   clientName: string | null;
   clientEmail: string | null;
+  /** Whether the admin may still cancel it: confirmed, and the slot has not started. */
+  isCancellable: boolean;
 };
 
 export type ProcessedAdminSlotDetails = {
