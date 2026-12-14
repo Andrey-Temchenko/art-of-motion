@@ -2,7 +2,7 @@ import React from 'react';
 
 import {fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {toast} from 'sonner';
-import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
 import {BOOKING_OUTCOME} from '@/constants/bookingOutcome';
 
@@ -37,6 +37,10 @@ async function cancel() {
 describe('CancelBookingButton', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it.each([
@@ -74,6 +78,5 @@ describe('CancelBookingButton', () => {
     await cancel();
 
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Щось пішло не так. Спробуйте пізніше'));
-    vi.mocked(console.error).mockRestore();
   });
 });

@@ -28,15 +28,15 @@ interface CancelBookingButtonProps {
 }
 
 export function CancelBookingButton({bookingId}: CancelBookingButtonProps) {
-  const dictionary = useDictionary();
-  const dict = dictionary.admin.slotDetailsPage;
-  const resultTexts = dict.cancelBookingResult;
+  const dict = useDictionary();
+  const texts = dict.admin.slotDetailsPage;
+  const resultTexts = texts.cancelBookingResult;
   const successTexts = {
     [BOOKING_OUTCOME.CANCELLED]: resultTexts.cancelled,
     [BOOKING_OUTCOME.ALREADY_CANCELLED]: resultTexts.alreadyCancelled
   };
   const errorTexts = {
-    ...dictionary.actionErrors,
+    ...dict.actionErrors,
     [BOOKING_OUTCOME.STARTED]: resultTexts.started,
     [BOOKING_OUTCOME.NOT_FOUND]: resultTexts.notFound
   };
@@ -55,22 +55,22 @@ export function CancelBookingButton({bookingId}: CancelBookingButtonProps) {
         }
       } catch (err) {
         console.error('Cancel booking error', err);
-        toast.error(dictionary.actionErrors.UNEXPECTED);
+        toast.error(dict.actionErrors.UNEXPECTED);
       }
     });
   };
 
   return (
     <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
-      <AlertDialogTrigger render={<Button variant="destructive" size="sm" />}>{dict.cancelBooking}</AlertDialogTrigger>
+      <AlertDialogTrigger render={<Button variant="destructive" size="sm" />}>{texts.cancelBooking}</AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{dict.cancelDialog.title}</AlertDialogTitle>
-          <AlertDialogDescription>{dict.cancelDialog.desc}</AlertDialogDescription>
+          <AlertDialogTitle>{texts.cancelDialog.title}</AlertDialogTitle>
+          <AlertDialogDescription>{texts.cancelDialog.desc}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel onClick={() => setIsOpen(false)} disabled={isPending}>
-            {dict.cancelDialog.back}
+            {texts.cancelDialog.back}
           </AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
@@ -79,7 +79,7 @@ export function CancelBookingButton({bookingId}: CancelBookingButtonProps) {
               e.preventDefault();
               handleCancel();
             }}>
-            {isPending ? '...' : dict.cancelDialog.confirm}
+            {isPending ? '...' : texts.cancelDialog.confirm}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

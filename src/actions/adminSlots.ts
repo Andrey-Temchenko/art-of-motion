@@ -136,7 +136,7 @@ export const cancelBookingAction = defineAction({
         throw new Error(`cancel_booking answered ${outcome} to an admin`);
     }
   },
-  invalidates: [`${ROUTES.ADMIN.SLOTS}/[id]`, ROUTES.DASHBOARD.MY_BOOKINGS, ROUTES.DASHBOARD.SCHEDULE]
+  invalidates: [ROUTES.ADMIN.SLOT_DETAILS_PATTERN, ROUTES.DASHBOARD.MY_BOOKINGS, ROUTES.DASHBOARD.SCHEDULE]
 });
 
 // helper methods
@@ -161,7 +161,7 @@ function revalidateSlotPaths() {
   revalidatePath(buildRevalidatePath(ROUTES.ADMIN.SLOTS), 'page');
   revalidatePath(buildRevalidatePath(ROUTES.DASHBOARD.SCHEDULE), 'page');
   revalidatePath(buildRevalidatePath(ROUTES.DASHBOARD.MY_BOOKINGS), 'page');
-  revalidatePath(`${buildRevalidatePath(ROUTES.ADMIN.SLOTS)}/[id]`, 'page');
+  revalidatePath(buildRevalidatePath(ROUTES.ADMIN.SLOT_DETAILS_PATTERN), 'page');
   revalidatePath(buildRevalidatePath(ROUTES.ADMIN.TEMPLATES), 'page');
 }
 
