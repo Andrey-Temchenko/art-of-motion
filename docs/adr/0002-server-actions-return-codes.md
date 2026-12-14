@@ -12,3 +12,5 @@ Every server action runs through one pipeline (`defineAction`). An action takes 
 - Forms do not work with JavaScript turned off.
 - If the client and server schemas drift apart, the user sees a general message instead of a highlighted field.
 - `DomainError` carries a typed code; its message is for logs only. Database failures are not domain errors: they reach the pipeline unwrapped and become `UNEXPECTED`.
+- TypeScript cannot see what a function throws, so an action lists the domain errors its work may throw (`domainErrors`). Only those become failure codes and join the action's code union; any other domain error is logged and becomes `UNEXPECTED`. An action that forgets a code shows the general message, not the specific one.
+- An action is typed by its schema's input, so a form gets a compile error for a wrong field. At runtime the input is still untrusted and goes through the schema.
