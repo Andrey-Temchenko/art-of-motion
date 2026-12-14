@@ -34,6 +34,7 @@ const client = newSessionClient();
 const adminUser = newSessionClient();
 
 let clientId: string;
+// The seeded admin also holds bookings: to the client, the admin's bookings are someone else's.
 let someoneElseId: string;
 const createdSlotIds: string[] = [];
 
@@ -86,12 +87,12 @@ beforeAll(async () => {
   if (error) throw error;
   clientId = data.user.id;
 
-  const {data: other, error: adminError} = await adminUser.auth.signInWithPassword({
+  const {data: admin, error: adminError} = await adminUser.auth.signInWithPassword({
     email: process.env.TEST_ADMIN_EMAIL ?? 'admin@test.com',
     password: process.env.TEST_ADMIN_PASSWORD ?? 'TestPass123!'
   });
   if (adminError) throw adminError;
-  someoneElseId = other.user.id;
+  someoneElseId = admin.user.id;
 });
 
 afterEach(async () => {

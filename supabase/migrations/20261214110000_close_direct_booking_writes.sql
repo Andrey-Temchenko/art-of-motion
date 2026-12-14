@@ -22,7 +22,11 @@
 --
 -- Still allowed:
 --   * trusted contexts without a user session (migrations, seed.sql, the
---     service role) write bookings directly; they are not held to the rules;
+--     service role) write bookings directly and are held to no booking rule.
+--     The old check_slot_capacity checked capacity and ALREADY_BOOKED on their
+--     inserts too; now such a write can overbook a slot. No trusted context
+--     books for a client today; one that ever does must check those rules
+--     itself;
 --   * cancelling a slot still cancels every confirmed booking on it: the
 --     on_slot_cancelled trigger's cancel_slot_bookings() runs as SECURITY
 --     DEFINER, as the table owner, so neither the grants nor RLS stop it, and
