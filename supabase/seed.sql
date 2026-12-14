@@ -2,6 +2,10 @@
 GRANT ALL ON ALL TABLES IN SCHEMA public TO anon, authenticated, service_role;
 GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO anon, authenticated, service_role;
 GRANT ALL ON ALL ROUTINES IN SCHEMA public TO anon, authenticated, service_role;
+-- The grants above undo what the migrations revoke. Take back the writes ADR-0001
+-- closes (20261214110000_close_direct_booking_writes), so the local database
+-- refuses them like production does.
+REVOKE INSERT, UPDATE ON public.bookings FROM anon, authenticated;
 
 -- Enable pgcrypto for password hashing
 create extension if not exists pgcrypto;
