@@ -1,7 +1,7 @@
 import {revalidatePath} from 'next/cache';
 
 import type {User} from '@supabase/supabase-js';
-import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
 import {BOOKING_OUTCOME} from '@/constants/bookingOutcome';
 import {USER_ROLE} from '@/constants/roles';
@@ -30,6 +30,10 @@ describe('cancelBookingAction (the admin cancels a client booking)', () => {
     vi.clearAllMocks();
     const user = {id: 'admin-id'} as User;
     vi.mocked(requireRole).mockResolvedValue({user, profile: {id: user.id, role: USER_ROLE.ADMIN} as Profile});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it.each([BOOKING_OUTCOME.CANCELLED, BOOKING_OUTCOME.ALREADY_CANCELLED])(
@@ -66,7 +70,6 @@ describe('cancelBookingAction (the admin cancels a client booking)', () => {
       expect.objectContaining({message: expect.stringContaining(BOOKING_OUTCOME.PAST_DEADLINE)})
     );
     expect(revalidatePath).not.toHaveBeenCalled();
-    consoleError.mockRestore();
   });
 
   it('answers VALIDATION to a booking id that is not a uuid, without asking the booking module', async () => {

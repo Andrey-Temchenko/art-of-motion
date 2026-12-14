@@ -5,6 +5,8 @@ export const ROUTES = {
     DASHBOARD: '/admin',
     CLIENTS: '/admin/clients',
     SLOTS: '/admin/slots',
+    /** The slot details page as a route pattern, for revalidation; not a link. */
+    SLOT_DETAILS_PATTERN: '/admin/slots/[id]',
     TEMPLATES: '/admin/slot-templates'
   },
   DASHBOARD: {
