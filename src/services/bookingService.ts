@@ -127,16 +127,26 @@ export async function getClientBookings(
   repos = getRepositories()
 ): Promise<ProcessedClientBooking[]> {
   const rawBookings = await repos.booking.getClientBookingsList(userId);
-  return rawBookings.map(raw => clientBooking(raw, now));
+  return rawBookings.map(raw => toClientBooking(raw, now));
 }
 
 /**
  * The view makes every column nullable, but each one comes from a NOT NULL column through inner
  * joins. A missing value means a bug in my_bookings, so it is not a state of the booking.
  */
-function clientBooking(raw: RawBookingData, now: Date): ProcessedClientBooking {
-  const {id, status, slot_id, start_time, end_time, location, price, cancellation_deadline_hours, cancellable_until} =
-    raw;
+function toClientBooking(raw: RawBookingData, now: Date): ProcessedClientBooking {
+  const {
+    id,
+    status,
+    slot_id,
+    start_time,
+    end_time,
+    location,
+    price,
+    cancellation_deadline_hours,
+    cancellable_until,
+    workout_title
+  } = raw;
   if (
     !id ||
     !status ||
@@ -146,7 +156,8 @@ function clientBooking(raw: RawBookingData, now: Date): ProcessedClientBooking {
     !location ||
     price === null ||
     cancellation_deadline_hours === null ||
-    !cancellable_until
+    !cancellable_until ||
+    !workout_title
   ) {
     throw new Error(`my_bookings answered booking ${String(id)} without its slot`);
   }
@@ -159,7 +170,7 @@ function clientBooking(raw: RawBookingData, now: Date): ProcessedClientBooking {
       until: new Date(cancellable_until),
       deadlineHours: cancellation_deadline_hours
     }),
-    slot: {id: slot_id, start_time, end_time, location, price, workout_title_key: raw.workout_title ?? ''}
+    slot: {id: slot_id, start_time, end_time, location, price, workout_title_key: workout_title}
   };
 }
 
