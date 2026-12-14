@@ -1,0 +1,14 @@
+# Server actions take typed objects and return codes, not messages
+
+Every server action runs through one pipeline (`defineAction`). An action takes a typed object, not `FormData`, and returns `{success: true; data} | {success: false; error: Code}`, where `Code` is a string union per action (`SLOT_FULL`, `OVERLAP`, `VALIDATION`, `UNEXPECTED`...). The client turns a code into text through its dictionary. The server never sends a human-readable message, never sends an exception's text, and does not report errors per field: forms already validate with the same zod schema in the browser, so a server-side validation failure means a bug or a forged request and gets the one code `VALIDATION`. We chose this because the action then needs no locale, the result is plain data that tests can compare, and wording that differs by role (an admin and a client cancelling the same booking) stays in the UI.
+
+## Considered Options
+
+- **Translate on the server**, with the locale from an argument or the `NEXT_LOCALE` cookie, and return ready text. Rejected: every action would need the locale, and tests would compare strings.
+- **Keep the `useActionState` signature `(prevState, formData)`** for progressive enhancement. Rejected: no form uses `useActionState`, every form submits through JavaScript, and the `FormData` round trip only added `parseInt` and `as string` casts.
+
+## Consequences
+
+- Forms do not work with JavaScript turned off.
+- If the client and server schemas drift apart, the user sees a general message instead of a highlighted field.
+- `DomainError` carries a typed code; its message is for logs only. Database failures are not domain errors: they reach the pipeline unwrapped and become `UNEXPECTED`.

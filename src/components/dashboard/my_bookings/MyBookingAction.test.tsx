@@ -1,7 +1,10 @@
 import React from 'react';
 
-import {render, screen} from '@testing-library/react';
-import {describe, it, expect, vi} from 'vitest';
+import {fireEvent, render, screen, waitFor} from '@testing-library/react';
+import {toast} from 'sonner';
+import {beforeEach, describe, it, expect, vi} from 'vitest';
+
+import {cancelBookingAction} from '@/actions/clientBookings';
 
 import ru from '@/locales/generated/ru.json';
 
@@ -9,9 +12,7 @@ import {MyBookingAction} from './MyBookingAction';
 
 // The component reads the locale from the route, as on /ru/dashboard/my_bookings.
 vi.mock('next/navigation', () => ({useParams: () => ({locale: 'ru'})}));
-vi.mock('@/actions/clientBookings', () => ({
-  cancelBookingAction: vi.fn().mockResolvedValue({success: true})
-}));
+vi.mock('@/actions/clientBookings', () => ({cancelBookingAction: vi.fn()}));
 vi.mock('sonner', () => ({
   toast: {
     success: vi.fn(),
@@ -20,8 +21,51 @@ vi.mock('sonner', () => ({
 }));
 
 const texts = ru.dashboardArea.myBookingsPage;
+const BOOKING_ID = '22222222-2222-4222-8222-222222222222';
+
+async function cancel() {
+  render(
+    <MyBookingAction bookingId={BOOKING_ID} cancelability={{kind: 'cancellable', until: '2026-12-20T08:00:00.000Z'}} />
+  );
+  fireEvent.click(screen.getByText(texts.cancelButton));
+  fireEvent.click(await screen.findByTestId('cancel-dialog-confirm-btn'));
+}
 
 describe('MyBookingAction', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it.each(['CANCELLED' as const, 'ALREADY_CANCELLED' as const])(
+    'confirms the cancellation the same way when the booking was %s, and closes the dialog',
+    async outcome => {
+      vi.mocked(cancelBookingAction).mockResolvedValue({success: true, data: outcome});
+
+      await cancel();
+
+      await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Бронь успешно отменена!'));
+      expect(cancelBookingAction).toHaveBeenCalledWith({bookingId: BOOKING_ID});
+      await waitFor(() => expect(screen.queryByTestId('cancel-dialog-confirm-btn')).not.toBeInTheDocument());
+    }
+  );
+
+  it.each([
+    {code: 'PAST_DEADLINE' as const, text: 'Время для отмены этой брони уже прошло'},
+    // A started booking is past its deadline as well, and the client is told so.
+    {code: 'STARTED' as const, text: 'Время для отмены этой брони уже прошло'},
+    {code: 'NOT_FOUND' as const, text: 'Не найдено. Обновите страницу'},
+    {code: 'VALIDATION' as const, text: 'Данные не приняты. Проверьте их и попробуйте ещё раз'},
+    {code: 'UNEXPECTED' as const, text: 'Что-то пошло не так. Попробуйте позже'}
+  ])('tells the client why the cancellation failed with $code, and keeps the dialog open', async ({code, text}) => {
+    vi.mocked(cancelBookingAction).mockResolvedValue({success: false, error: code});
+
+    await cancel();
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(text));
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(screen.getByTestId('cancel-dialog-confirm-btn')).toBeInTheDocument();
+  });
+
   it('shows a cancellable booking with its deadline in Kyiv time, and the cancel button', () => {
     render(<MyBookingAction bookingId="1" cancelability={{kind: 'cancellable', until: '2026-12-20T08:00:00.000Z'}} />);
 

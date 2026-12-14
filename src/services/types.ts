@@ -124,10 +124,16 @@ export type UpdateSlotInput = {
   price?: number;
 };
 
-// Base domain error
+/** The expected refusals a service throws. DB_ERROR goes once services stop wrapping database failures. */
+export type DomainErrorCode = 'OVERLAP' | 'NOT_FOUND' | 'CAPACITY_ERROR' | 'DB_ERROR';
+
+/**
+ * An expected refusal from a service. The action pipeline turns it into a failure with its code;
+ * the message is for logs only and never reaches the client.
+ */
 export class DomainError extends Error {
   constructor(
-    public code: string,
+    public readonly code: DomainErrorCode,
     message: string
   ) {
     super(message);
