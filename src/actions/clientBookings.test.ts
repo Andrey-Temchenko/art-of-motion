@@ -76,5 +76,10 @@ describe('client booking actions', () => {
         expect(revalidatePath).toHaveBeenCalledTimes(2);
       }
     );
+
+    it('answers VALIDATION to a booking id that is not a uuid, without asking the booking module', async () => {
+      await expect(cancelBookingAction({bookingId: '42'})).resolves.toEqual({success: false, error: 'VALIDATION'});
+      expect(cancelBooking).not.toHaveBeenCalled();
+    });
   });
 });

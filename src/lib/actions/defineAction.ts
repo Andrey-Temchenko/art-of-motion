@@ -1,7 +1,6 @@
 import {revalidatePath} from 'next/cache';
 import {unstable_rethrow} from 'next/navigation';
 
-import type {User} from '@supabase/supabase-js';
 import type {z} from 'zod';
 
 import {buildRevalidatePath} from '@/config/navigation';
@@ -13,47 +12,16 @@ import type {Profile} from '@/lib/supabase/types';
 
 import {DomainError, type DomainErrorCode} from '@/services/types';
 
-/** Who may call an action: only an admin, or anyone signed in (a client or an admin). */
-type Access = 'admin' | 'signedIn';
-
-/** The person calling an action, as the session check found them. */
-export interface Caller {
-  user: User;
-  profile: Profile;
-}
-
-export interface Ok<T> {
-  success: true;
-  data: T;
-}
-
-export interface Fail<E extends string> {
-  success: false;
-  error: E;
-}
-
-/** What every action returns: its data, or a code the screen turns into text (ADR-0002). */
-export type Result<T, E extends string> = Ok<T> | Fail<E | 'VALIDATION' | 'UNEXPECTED'>;
+import type {Access, ActionDefinition, Caller, Fail, Ok, Result} from './types';
 
 export function ok(): Ok<undefined>;
-export function ok<T>(data: T): Ok<T>;
-export function ok<T>(data?: T): Ok<T | undefined> {
+export function ok<Data>(data: Data): Ok<Data>;
+export function ok<Data>(data?: Data): Ok<Data | undefined> {
   return {success: true, data};
 }
 
-export function fail<E extends string>(error: E): Fail<E> {
+export function fail<Code extends string>(error: Code): Fail<Code> {
   return {success: false, error};
-}
-
-interface ActionDefinition<Schema extends z.ZodType, T, E extends string, D extends DomainErrorCode> {
-  access: Access;
-  input: Schema;
-  /** The work. It reports an expected refusal by returning `fail(code)` or by a service throwing a domain error. */
-  run: (input: z.output<Schema>, caller: Caller) => Promise<Ok<T> | Fail<E>>;
-  /** The domain errors the work may throw; each becomes a failure with its code, any other is unexpected. */
-  domainErrors?: readonly D[];
-  /** The routes (from `ROUTES`) whose pages are stale once the work has answered. */
-  invalidates: readonly string[];
 }
 
 const ALLOWED_ROLES = {
@@ -65,11 +33,16 @@ const ALLOWED_ROLES = {
  * Declares a server action. In order: the session and role check (a missing session or a wrong role
  * redirects), input validation, the work, the refresh of the stale pages, the result.
  */
-export function defineAction<Schema extends z.ZodType, T, E extends string, D extends DomainErrorCode = never>(
-  definition: ActionDefinition<Schema, T, E, D>
-): (input: z.input<Schema>) => Promise<Result<T, E | D>> {
+export function defineAction<
+  Schema extends z.ZodType,
+  Data,
+  Code extends string,
+  DeclaredDomainError extends DomainErrorCode = never
+>(
+  definition: ActionDefinition<Schema, Data, Code, DeclaredDomainError>
+): (input: z.input<Schema>) => Promise<Result<Data, Code | DeclaredDomainError>> {
   const domainErrors: readonly DomainErrorCode[] = definition.domainErrors ?? [];
-  const isDeclared = (code: DomainErrorCode): code is D => domainErrors.includes(code);
+  const isDeclared = (code: DomainErrorCode): code is DeclaredDomainError => domainErrors.includes(code);
 
   return async input => {
     let caller: Caller;
@@ -82,7 +55,7 @@ export function defineAction<Schema extends z.ZodType, T, E extends string, D ex
     const parsed = definition.input.safeParse(input);
     if (!parsed.success) return fail('VALIDATION');
 
-    let result: Ok<T> | Fail<E | D>;
+    let result: Ok<Data> | Fail<Code | DeclaredDomainError>;
     try {
       result = await definition.run(parsed.data, caller);
     } catch (error) {

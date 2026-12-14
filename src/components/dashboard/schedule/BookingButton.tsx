@@ -47,11 +47,16 @@ export function BookingButton({slotId, bookability}: BookingButtonProps) {
 
   const handleBook = () => {
     startTransition(async () => {
-      const result = await bookSlotAction({slotId});
-      if (result.success) {
-        toast.success(texts.successBooked);
-      } else {
-        toast.error(dict.actionErrors[result.error]);
+      try {
+        const result = await bookSlotAction({slotId});
+        if (result.success) {
+          toast.success(texts.successBooked);
+        } else {
+          toast.error(dict.actionErrors[result.error]);
+        }
+      } catch (err) {
+        console.error('Book slot error', err);
+        toast.error(dict.actionErrors.UNEXPECTED);
       }
     });
   };

@@ -4,6 +4,8 @@ import {fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {toast} from 'sonner';
 import {beforeEach, describe, it, expect, vi} from 'vitest';
 
+import {BOOKING_OUTCOME} from '@/constants/bookingOutcome';
+
 import {bookSlotAction} from '@/actions/clientBookings';
 
 import ru from '@/locales/generated/ru.json';
@@ -43,9 +45,9 @@ describe('BookingButton', () => {
   });
 
   it.each([
-    {code: 'SLOT_FULL' as const, text: 'Извините, эта тренировка только что заполнилась!'},
-    {code: 'SLOT_NOT_BOOKABLE' as const, text: 'Эта тренировка уже недоступна для бронирования'},
-    {code: 'ALREADY_BOOKED' as const, text: 'Вы уже забронировали эту тренировку'},
+    {code: BOOKING_OUTCOME.SLOT_FULL, text: 'Извините, эта тренировка только что заполнилась!'},
+    {code: BOOKING_OUTCOME.SLOT_NOT_BOOKABLE, text: 'Эта тренировка уже недоступна для бронирования'},
+    {code: BOOKING_OUTCOME.ALREADY_BOOKED, text: 'Вы уже забронировали эту тренировку'},
     {code: 'VALIDATION' as const, text: 'Данные не приняты. Проверьте их и попробуйте ещё раз'},
     {code: 'UNEXPECTED' as const, text: 'Что-то пошло не так. Попробуйте позже'}
   ])('tells the person why the booking failed with $code', async ({code, text}) => {
@@ -55,6 +57,16 @@ describe('BookingButton', () => {
 
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith(text));
     expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it('tells the person something went wrong when the action cannot be reached', async () => {
+    vi.mocked(bookSlotAction).mockRejectedValue(new TypeError('Failed to fetch'));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    book();
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Что-то пошло не так. Попробуйте позже'));
+    expect(screen.getByRole('button', {name: texts.buttonBookNow})).toBeEnabled();
   });
 
   it('offers to book a bookable slot, without a warning before its cancellation deadline', () => {

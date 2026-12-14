@@ -4,6 +4,8 @@ import {fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {toast} from 'sonner';
 import {beforeEach, describe, it, expect, vi} from 'vitest';
 
+import {BOOKING_OUTCOME} from '@/constants/bookingOutcome';
+
 import {cancelBookingAction} from '@/actions/clientBookings';
 
 import ru from '@/locales/generated/ru.json';
@@ -36,7 +38,7 @@ describe('MyBookingAction', () => {
     vi.clearAllMocks();
   });
 
-  it.each(['CANCELLED' as const, 'ALREADY_CANCELLED' as const])(
+  it.each([BOOKING_OUTCOME.CANCELLED, BOOKING_OUTCOME.ALREADY_CANCELLED])(
     'confirms the cancellation the same way when the booking was %s, and closes the dialog',
     async outcome => {
       vi.mocked(cancelBookingAction).mockResolvedValue({success: true, data: outcome});
@@ -50,10 +52,10 @@ describe('MyBookingAction', () => {
   );
 
   it.each([
-    {code: 'PAST_DEADLINE' as const, text: 'Время для отмены этой брони уже прошло'},
+    {code: BOOKING_OUTCOME.PAST_DEADLINE, text: 'Время для отмены этой брони уже прошло'},
     // A started booking is past its deadline as well, and the client is told so.
-    {code: 'STARTED' as const, text: 'Время для отмены этой брони уже прошло'},
-    {code: 'NOT_FOUND' as const, text: 'Не найдено. Обновите страницу'},
+    {code: BOOKING_OUTCOME.STARTED, text: 'Время для отмены этой брони уже прошло'},
+    {code: BOOKING_OUTCOME.NOT_FOUND, text: 'Не найдено. Обновите страницу'},
     {code: 'VALIDATION' as const, text: 'Данные не приняты. Проверьте их и попробуйте ещё раз'},
     {code: 'UNEXPECTED' as const, text: 'Что-то пошло не так. Попробуйте позже'}
   ])('tells the client why the cancellation failed with $code, and keeps the dialog open', async ({code, text}) => {
