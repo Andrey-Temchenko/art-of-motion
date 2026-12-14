@@ -37,6 +37,8 @@ export function MyBookingAction({bookingId, cancelability}: MyBookingActionProps
   const [isPending, startTransition] = useTransition();
   const [isOpen, setIsOpen] = useState(false);
   const texts = dict.dashboardArea.myBookingsPage;
+  // A client's booking whose slot has started is past its cancellation deadline as well.
+  const errorTexts = {...dict.actionErrors, STARTED: dict.actionErrors.PAST_DEADLINE};
 
   switch (cancelability.kind) {
     case 'cancelled':
@@ -66,16 +68,17 @@ export function MyBookingAction({bookingId, cancelability}: MyBookingActionProps
   const handleCancel = () => {
     startTransition(async () => {
       try {
-        const result = await cancelBookingAction(bookingId, locale);
+        const result = await cancelBookingAction({bookingId});
         if (result.success) {
-          toast.success(result.message);
+          // The same confirmation whether this click cancelled it or it was already cancelled.
+          toast.success(dict.dashboardArea.booking.successCancelled);
           setIsOpen(false);
         } else {
-          toast.error(result.message);
+          toast.error(errorTexts[result.error]);
         }
       } catch (err) {
         console.error('Cancel booking error', err);
-        toast.error(dict.dashboardArea.booking.errorCancelFailed);
+        toast.error(dict.actionErrors.UNEXPECTED);
       }
     });
   };
