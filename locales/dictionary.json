@@ -1544,16 +1544,6 @@
           "uk": "Бронь не знайдено",
           "ru": "Бронь не найдена",
           "en": "Booking not found"
-        },
-        "failed": {
-          "uk": "Не вдалося скасувати бронь",
-          "ru": "Не удалось отменить бронь",
-          "en": "Failed to cancel the booking"
-        },
-        "unauthorized": {
-          "uk": "Неавторизований доступ",
-          "ru": "Неавторизованный доступ",
-          "en": "Unauthorized access"
         }
       },
       "noBookings": {
