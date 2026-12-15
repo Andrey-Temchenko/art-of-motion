@@ -6,7 +6,15 @@ import {USER_ROLE} from '@/constants/roles';
 import {createMockRepositories} from '@/repositories/mockRepositories';
 import type {MockRepositoryRegistry} from '@/repositories/mockRepositories';
 
-import {completeSignIn, signIn, signOut, signUp, startGoogleSignIn} from './authService';
+import {
+  completeSignIn,
+  requestPasswordReset,
+  setNewPassword,
+  signIn,
+  signOut,
+  signUp,
+  startGoogleSignIn
+} from './authService';
 import {DomainError} from './types';
 
 function person(id: string): User {
@@ -142,6 +150,65 @@ describe('authService', () => {
 
       await expect(completeSignIn('code-1', mockRepos)).rejects.toBe(error);
       expect(mockRepos.profile.getProfileRoleById).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('requestPasswordReset', () => {
+    const email = 'client@example.com';
+    const callbackUrl = 'https://site.example/api/auth/callback?next=%2Freset-password%2Fupdate';
+
+    it('asks for an email whose link leads to the callback', async () => {
+      mockRepos.auth.sendPasswordResetEmail.mockResolvedValue();
+
+      await expect(requestPasswordReset(email, callbackUrl, mockRepos)).resolves.toBeUndefined();
+      expect(mockRepos.auth.sendPasswordResetEmail).toHaveBeenCalledExactlyOnceWith(email, callbackUrl);
+    });
+
+    it.each(['over_email_send_rate_limit', 'over_request_rate_limit'])(
+      "turns Supabase's %s into a domain error",
+      async supabaseCode => {
+        mockRepos.auth.sendPasswordResetEmail.mockRejectedValue(new AuthApiError('Any text', 429, supabaseCode));
+
+        const refusal = requestPasswordReset(email, callbackUrl, mockRepos);
+
+        await expect(refusal).rejects.toBeInstanceOf(DomainError);
+        await expect(refusal).rejects.toMatchObject({code: 'RATE_LIMITED'});
+      }
+    );
+
+    it('lets any other error through unchanged', async () => {
+      const error = new AuthApiError('Email rate limit exceeded', 500, 'unexpected_failure');
+      mockRepos.auth.sendPasswordResetEmail.mockRejectedValue(error);
+
+      await expect(requestPasswordReset(email, callbackUrl, mockRepos)).rejects.toBe(error);
+    });
+  });
+
+  describe('setNewPassword', () => {
+    it('sets the password', async () => {
+      mockRepos.auth.updatePassword.mockResolvedValue();
+
+      await expect(setNewPassword('new-password', mockRepos)).resolves.toBeUndefined();
+      expect(mockRepos.auth.updatePassword).toHaveBeenCalledExactlyOnceWith('new-password');
+    });
+
+    it.each([
+      ['same_password', new AuthApiError('Any text', 422, 'same_password'), 'SAME_PASSWORD'],
+      ['weak_password', new AuthWeakPasswordError('Any text', 422, ['length']), 'WEAK_PASSWORD']
+    ])("turns Supabase's %s into a domain error", async (_, error, code) => {
+      mockRepos.auth.updatePassword.mockRejectedValue(error);
+
+      const refusal = setNewPassword('new-password', mockRepos);
+
+      await expect(refusal).rejects.toBeInstanceOf(DomainError);
+      await expect(refusal).rejects.toMatchObject({code});
+    });
+
+    it('lets any other error through unchanged', async () => {
+      const error = new AuthApiError('New password should be different', 500, 'unexpected_failure');
+      mockRepos.auth.updatePassword.mockRejectedValue(error);
+
+      await expect(setNewPassword('new-password', mockRepos)).rejects.toBe(error);
     });
   });
 

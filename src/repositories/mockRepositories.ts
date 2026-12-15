@@ -30,6 +30,8 @@ export function createMockRepositories(): MockRepositoryRegistry {
       signUp: vi.fn<IAuthRepository['signUp']>(),
       getGoogleSignInUrl: vi.fn<IAuthRepository['getGoogleSignInUrl']>(),
       exchangeCode: vi.fn<IAuthRepository['exchangeCode']>(),
+      sendPasswordResetEmail: vi.fn<IAuthRepository['sendPasswordResetEmail']>(),
+      updatePassword: vi.fn<IAuthRepository['updatePassword']>(),
       signOut: vi.fn<IAuthRepository['signOut']>()
     },
     booking: {

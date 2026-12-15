@@ -9,12 +9,15 @@ import {CALLBACK_ADDRESS_PARAM, ROUTES} from '@/config/navigation';
 import {siteConfig} from '@/config/site';
 
 import {defineAction, ok} from '@/lib/actions/defineAction';
-import {createClient} from '@/lib/supabase/server';
-import {googleSignInSchema, loginSchema, registerSchema} from '@/lib/validators/auth';
+import {
+  googleSignInSchema,
+  loginSchema,
+  registerSchema,
+  resetPasswordSchema,
+  updatePasswordSchema
+} from '@/lib/validators/auth';
 
-import {signIn, signOut, signUp, startGoogleSignIn} from '@/services/authService';
-
-import type {AuthActionResponse} from './types';
+import {requestPasswordReset, setNewPassword, signIn, signOut, signUp, startGoogleSignIn} from '@/services/authService';
 
 /** The auth callback on the site the person is on, for the links given to Supabase. It leads on to `address`. */
 async function getCallbackUrl(address: string): Promise<string> {
@@ -52,19 +55,29 @@ export const signUpAction = defineAction({
   invalidates: []
 });
 
-export async function resetPassword(data: {email: string}): Promise<AuthActionResponse> {
-  const supabase = await createClient();
+/** Emails a reset link, which leads through the auth callback to the page for a new password. */
+export const requestPasswordResetAction = defineAction({
+  access: 'public',
+  input: resetPasswordSchema,
+  run: async ({email}) => {
+    await requestPasswordReset(email, await getCallbackUrl(ROUTES.AUTH.NEW_PASSWORD));
+    return ok();
+  },
+  domainErrors: ['RATE_LIMITED'],
+  invalidates: []
+});
 
-  const {error} = await supabase.auth.resetPasswordForEmail(data.email, {
-    redirectTo: await getCallbackUrl(ROUTES.AUTH.NEW_PASSWORD)
-  });
-
-  if (error) {
-    return {error: error.message};
-  }
-
-  return {success: true};
-}
+/** Sets a new password for the signed-in person; the reset link has opened their session. Success data is their role. */
+export const setNewPasswordAction = defineAction({
+  access: 'signedIn',
+  input: updatePasswordSchema,
+  run: async ({password}, {profile}) => {
+    await setNewPassword(password);
+    return ok(profile.role);
+  },
+  domainErrors: ['SAME_PASSWORD', 'WEAK_PASSWORD'],
+  invalidates: []
+});
 
 /**
  * Signs the person out on this device only. It is public, so a person whose session has already
@@ -80,17 +93,3 @@ export const signOutAction = defineAction({
   // What depends on the session is rendered per request, so the server keeps no stale page; the screen refreshes.
   invalidates: []
 });
-
-export async function updatePassword(data: {password: string}): Promise<AuthActionResponse> {
-  const supabase = await createClient();
-
-  const {error} = await supabase.auth.updateUser({
-    password: data.password
-  });
-
-  if (error) {
-    return {error: error.message};
-  }
-
-  return {success: true};
-}

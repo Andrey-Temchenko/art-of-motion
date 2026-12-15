@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import {useSearchParams} from 'next/navigation';
 import React, {useState, useTransition} from 'react';
 
 import {zodResolver} from '@hookform/resolvers/zod';
@@ -8,10 +9,12 @@ import {useForm} from 'react-hook-form';
 
 import {buildRoute, ROUTES} from '@/config/navigation';
 
+import {AUTH_FAILURE, AUTH_FAILURE_PARAM} from '@/constants/authFailure';
+
 import {useClientDictionary} from '@/lib/i18n/useClientDictionary';
 import {resetPasswordSchema, type ResetPasswordInput} from '@/lib/validators/auth';
 
-import {resetPassword} from '@/actions/auth';
+import {requestPasswordResetAction} from '@/actions/auth';
 
 import {useAuthFormError} from '@/hooks/useAuthFormError';
 
@@ -24,7 +27,11 @@ export default function ResetPasswordPage() {
   const {dict, locale} = useClientDictionary();
   const {getErrorMessage} = useAuthFormError();
 
-  const [errorMsg, setErrorMsg] = useState<string>('');
+  const linkFailed = useSearchParams().get(AUTH_FAILURE_PARAM) === AUTH_FAILURE.RESET_LINK_INVALID;
+
+  // The error of a request on this page, empty once a request has begun. Before any request (null), the
+  // address may tell why the person was sent here.
+  const [requestError, setRequestError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string>('');
   const [isPending, startTransition] = useTransition();
 
@@ -36,15 +43,22 @@ export default function ResetPasswordPage() {
     resolver: zodResolver(resetPasswordSchema)
   });
 
+  const errorMsg = requestError ?? (linkFailed ? dict.actionErrors.RESET_LINK_INVALID : '');
+
   const onSubmit = (data: ResetPasswordInput) => {
-    setErrorMsg('');
+    setRequestError('');
     setSuccessMsg('');
     startTransition(async () => {
-      const res = await resetPassword(data);
-      if (res?.error) {
-        setErrorMsg(res.error);
-      } else {
-        setSuccessMsg(dict.auth.resetPasswordSuccess);
+      try {
+        const result = await requestPasswordResetAction(data);
+        if (result.success) {
+          setSuccessMsg(dict.auth.resetPasswordSuccess);
+        } else {
+          setRequestError(dict.actionErrors[result.error]);
+        }
+      } catch (err) {
+        console.error('Password reset request error', err);
+        setRequestError(dict.actionErrors.UNEXPECTED);
       }
     });
   };
@@ -75,7 +89,11 @@ export default function ResetPasswordPage() {
               <p className="text-destructive text-sm font-medium">{getErrorMessage(errors.email.message)}</p>
             )}
           </div>
-          {errorMsg && <p className="text-destructive text-center text-sm font-medium">{errorMsg}</p>}
+          {errorMsg && (
+            <p data-testid="reset-password-error" className="text-destructive text-center text-sm font-medium">
+              {errorMsg}
+            </p>
+          )}
           {successMsg && <p className="text-center text-sm font-medium text-green-500">{successMsg}</p>}
           <div className="pt-2">
             <Button

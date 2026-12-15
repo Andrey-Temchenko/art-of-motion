@@ -132,6 +132,7 @@ export type DomainErrorCode =
   | 'INVALID_CREDENTIALS'
   | 'EMAIL_TAKEN'
   | 'WEAK_PASSWORD'
+  | 'SAME_PASSWORD'
   | 'RATE_LIMITED';
 
 /**

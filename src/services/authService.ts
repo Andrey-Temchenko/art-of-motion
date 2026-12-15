@@ -13,6 +13,7 @@ const DOMAIN_ERROR_CODES = new Map<string, DomainErrorCode>([
   ['user_already_exists', 'EMAIL_TAKEN'],
   ['email_exists', 'EMAIL_TAKEN'],
   ['weak_password', 'WEAK_PASSWORD'],
+  ['same_password', 'SAME_PASSWORD'],
   ['over_request_rate_limit', 'RATE_LIMITED'],
   ['over_email_send_rate_limit', 'RATE_LIMITED']
 ]);
@@ -48,6 +49,27 @@ export async function startGoogleSignIn(callbackUrl: string, repos = getReposito
 export async function completeSignIn(code: string, repos = getRepositories()): Promise<UserRoleType> {
   const user = await repos.auth.exchangeCode(code);
   return repos.profile.getProfileRoleById(user.id);
+}
+
+/**
+ * Sends an email with a reset link, which leads to the auth callback. An email without an account is not an
+ * error: the answer must not tell who has one.
+ */
+export async function requestPasswordReset(
+  email: string,
+  callbackUrl: string,
+  repos = getRepositories()
+): Promise<void> {
+  await repos.auth.sendPasswordResetEmail(email, callbackUrl).catch(error => {
+    throw toDomainError(error);
+  });
+}
+
+/** Sets a new password for the signed-in person. A reset link has signed them in as well. */
+export async function setNewPassword(password: string, repos = getRepositories()): Promise<void> {
+  await repos.auth.updatePassword(password).catch(error => {
+    throw toDomainError(error);
+  });
 }
 
 /**
