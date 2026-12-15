@@ -1148,7 +1148,7 @@
         "ru": "Уже созданные слоты останутся без изменений. Это действие нельзя отменить.",
         "en": "Already created slots remain unchanged. This action cannot be undone."
       },
-      "actionResult": {
+      "actionSuccess": {
         "created": {
           "uk": "Шаблон створено",
           "ru": "Шаблон создан",

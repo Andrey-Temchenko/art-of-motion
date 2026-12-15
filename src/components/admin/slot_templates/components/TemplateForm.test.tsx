@@ -1,3 +1,4 @@
+import {redirect} from 'next/navigation';
 import React from 'react';
 
 import {fireEvent, render, screen, waitFor} from '@testing-library/react';
@@ -16,6 +17,8 @@ import {createSlotTemplateAction, updateSlotTemplateAction} from '@/actions/admi
 import uk from '@/locales/generated/uk.json';
 
 import {TemplateForm} from './TemplateForm';
+
+import {RedirectCatcher} from '@/testing/RedirectCatcher';
 
 vi.mock('@/actions/adminSlotTemplates', () => ({
   createSlotTemplateAction: vi.fn(),
@@ -48,13 +51,15 @@ const onSuccess = vi.fn();
 function submit(templateId?: string) {
   render(
     <DictionaryProvider dict={uk}>
-      <TemplateForm
-        workoutTypes={[]}
-        locationOptions={[]}
-        templateId={templateId}
-        initialData={TEMPLATE}
-        onSuccess={onSuccess}
-      />
+      <RedirectCatcher>
+        <TemplateForm
+          workoutTypes={[]}
+          locationOptions={[]}
+          templateId={templateId}
+          initialData={TEMPLATE}
+          onSuccess={onSuccess}
+        />
+      </RedirectCatcher>
     </DictionaryProvider>
   );
   fireEvent.click(screen.getByRole('button', {name: templateId ? 'Зберегти' : 'Створити шаблон'}));
@@ -112,5 +117,15 @@ describe('TemplateForm', () => {
 
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Щось пішло не так. Спробуйте пізніше'));
     expect(onSuccess).not.toHaveBeenCalled();
+  });
+
+  it('lets the redirect to sign in through without an error message', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.mocked(updateSlotTemplateAction).mockImplementation(async () => redirect('/login'));
+
+    submit(TEMPLATE_ID);
+
+    expect(await screen.findByText('redirected')).toBeInTheDocument();
+    expect(toast.error).not.toHaveBeenCalled();
   });
 });
