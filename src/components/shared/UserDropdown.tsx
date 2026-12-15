@@ -51,7 +51,9 @@ export function UserDropdown({user, role, locale}: UserDropdownProps) {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="focus-visible:ring-ring relative h-10 w-10 cursor-pointer rounded-full border-none bg-transparent p-0 focus:outline-none focus-visible:ring-2">
+      <DropdownMenuTrigger
+        data-testid="user-menu-trigger"
+        className="focus-visible:ring-ring relative h-10 w-10 cursor-pointer rounded-full border-none bg-transparent p-0 focus:outline-none focus-visible:ring-2">
         <Avatar className="h-10 w-10">
           <AvatarImage src={user.user_metadata?.avatar_url} alt={fullName} />
           <AvatarFallback>{getInitials(user.user_metadata?.full_name)}</AvatarFallback>
@@ -71,7 +73,11 @@ export function UserDropdown({user, role, locale}: UserDropdownProps) {
           {role === USER_ROLE.ADMIN ? dict.nav.adminPanel : dict.nav.dashboard}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={() => handleSignOut(locale)} className="cursor-pointer" variant="destructive">
+        <DropdownMenuItem
+          onClick={() => handleSignOut(locale)}
+          className="cursor-pointer"
+          variant="destructive"
+          data-testid="sign-out-btn">
           {dict.auth.logout}
         </DropdownMenuItem>
       </DropdownMenuContent>

@@ -1,16 +1,20 @@
 'use server';
 
-import {revalidatePath} from 'next/cache';
 import {headers} from 'next/headers';
 import {redirect} from 'next/navigation';
 
-import {buildRevalidatePath, ROUTES} from '@/config/navigation';
+import {z} from 'zod';
+
+import {ROUTES} from '@/config/navigation';
 import {siteConfig} from '@/config/site';
 
 import {USER_ROLE, type UserRoleType} from '@/constants/roles';
 
+import {defineAction, ok} from '@/lib/actions/defineAction';
 import {createClient} from '@/lib/supabase/server';
 import {getUserRoleServer} from '@/lib/supabase/session';
+
+import {signOut} from '@/services/authService';
 
 import type {AuthActionResponse} from './types';
 
@@ -114,15 +118,20 @@ export async function resetPassword(data: {email: string}): Promise<AuthActionRe
   return {success: true};
 }
 
-export async function signOut(): Promise<AuthActionResponse> {
-  const supabase = await createClient();
-
-  await supabase.auth.signOut();
-
-  revalidatePath(buildRevalidatePath('/'), 'layout');
-
-  return {success: true};
-}
+/**
+ * Signs the person out on this device only. It is public, so a person whose session has already
+ * expired is signed out as usual instead of being sent to sign in.
+ */
+export const signOutAction = defineAction({
+  access: 'public',
+  input: z.object({}),
+  run: async () => {
+    await signOut();
+    return ok();
+  },
+  // What depends on the session is rendered per request, so the server keeps no stale page; the screen refreshes.
+  invalidates: []
+});
 
 export async function updatePassword(data: {password: string}): Promise<AuthActionResponse> {
   const supabase = await createClient();
