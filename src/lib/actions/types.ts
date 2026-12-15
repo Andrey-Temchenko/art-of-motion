@@ -5,11 +5,14 @@ import type {Profile} from '@/lib/supabase/types';
 
 import type {DomainErrorCode} from '@/services/types';
 
-/** Who may call an action that checks the session: only an admin, or anyone signed in (a client or an admin). */
-export type SessionAccess = 'admin' | 'signedIn';
+/**
+ * Who may call an action: only an admin, anyone signed in (a client or an admin), or everyone. A
+ * `public` action has no session check, so its work gets no caller.
+ */
+export type Access = 'admin' | 'signedIn' | 'public';
 
-/** Who may call an action. `public` is everyone: there is no session check, so the work gets no caller. */
-export type Access = SessionAccess | 'public';
+/** The levels that check the session. */
+export type SessionAccess = Exclude<Access, 'public'>;
 
 /** The person calling an action, as the session check found them. */
 export interface Caller {

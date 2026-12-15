@@ -47,8 +47,9 @@ export async function proxy(request: NextRequest) {
     loc => pathname.startsWith(`/${loc}/dashboard`) || pathname.startsWith(`/${loc}/admin`)
   );
 
-  // A server action posts to the page it is called from. It checks the session itself (defineAction), and a
-  // redirect here would break its answer: a person whose session has expired could not even sign out.
+  // A server action posts to the page it is called from. A redirect here would break its answer: a person
+  // whose session has expired could not even sign out. So actions are not guarded here: each one guards
+  // itself (`access` in defineAction), and so does each page, which may render into the action's answer.
   const isServerAction = request.method === 'POST' && request.headers.has('next-action');
 
   if (isProtectedRoute && !claims && !isServerAction) {
