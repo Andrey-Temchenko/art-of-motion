@@ -78,6 +78,11 @@ export interface IAdminRepository {
  */
 export type RawBookingResult = Database['public']['CompositeTypes']['booking_result'];
 
+export interface IAuthRepository {
+  /** Ends the session on this device only; the person's other sessions stay. */
+  signOut(): Promise<void>;
+}
+
 export interface IBookingRepository {
   bookSlot(slotId: string): Promise<RawBookingResult>;
   cancelBooking(bookingId: string): Promise<RawBookingResult>;

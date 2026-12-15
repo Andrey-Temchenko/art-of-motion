@@ -3,6 +3,7 @@ import type {Mocked} from 'vitest';
 
 import type {
   IAdminRepository,
+  IAuthRepository,
   IBookingRepository,
   IProfileRepository,
   ISlotRepository,
@@ -23,6 +24,9 @@ export function createMockRepositories(): MockRepositoryRegistry {
     admin: {
       getAdminDashboardStats: vi.fn<IAdminRepository['getAdminDashboardStats']>(),
       getAdminClientsList: vi.fn<IAdminRepository['getAdminClientsList']>()
+    },
+    auth: {
+      signOut: vi.fn<IAuthRepository['signOut']>()
     },
     booking: {
       bookSlot: vi.fn<IBookingRepository['bookSlot']>(),

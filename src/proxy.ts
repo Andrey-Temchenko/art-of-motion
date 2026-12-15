@@ -47,7 +47,11 @@ export async function proxy(request: NextRequest) {
     loc => pathname.startsWith(`/${loc}/dashboard`) || pathname.startsWith(`/${loc}/admin`)
   );
 
-  if (isProtectedRoute && !claims) {
+  // A server action posts to the page it is called from. It checks the session itself (defineAction), and a
+  // redirect here would break its answer: a person whose session has expired could not even sign out.
+  const isServerAction = request.method === 'POST' && request.headers.has('next-action');
+
+  if (isProtectedRoute && !claims && !isServerAction) {
     const locale = detectLocale(request);
     const loginUrl = new URL(`/${locale}/login`, request.url);
     loginUrl.searchParams.set('redirect', pathname);
