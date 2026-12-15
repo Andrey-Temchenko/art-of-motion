@@ -89,7 +89,7 @@ test.describe.serial('Admin Slot Management', () => {
     await submitBtn.click();
 
     // Toast error should appear
-    await expect(page.getByText(/Cannot decrease capacity below current confirmed bookings/i)).toBeVisible({
+    await expect(page.getByText(/(capacity cannot be lower than|мест не может быть меньше)/i)).toBeVisible({
       timeout: 10000
     });
   });

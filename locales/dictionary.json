@@ -1022,6 +1022,28 @@
         "ru": "Нет предстоящих слотов",
         "en": "No upcoming slots"
       },
+      "actionResult": {
+        "created": {
+          "uk": "Слот створено",
+          "ru": "Слот создан",
+          "en": "Slot created"
+        },
+        "updated": {
+          "uk": "Слот оновлено",
+          "ru": "Слот обновлён",
+          "en": "Slot updated"
+        },
+        "cancelled": {
+          "uk": "Слот і всі броні на нього скасовано",
+          "ru": "Слот и все брони на него отменены",
+          "en": "The slot and every booking on it are cancelled"
+        },
+        "notFound": {
+          "uk": "Цього слота вже не існує. Оновіть сторінку",
+          "ru": "Этого слота больше не существует. Обновите страницу",
+          "en": "This slot no longer exists. Please refresh the page"
+        }
+      },
       "form": {
         "workoutType": {
           "uk": "Тип тренування",
@@ -1825,6 +1847,16 @@
       "uk": "Не знайдено. Оновіть сторінку",
       "ru": "Не найдено. Обновите страницу",
       "en": "Not found. Please refresh the page"
+    },
+    "OVERLAP": {
+      "uk": "На цей час уже заплановано інше тренування",
+      "ru": "На это время уже запланирована другая тренировка",
+      "en": "Another workout already takes this time"
+    },
+    "CAPACITY_BELOW_BOOKINGS": {
+      "uk": "Місць не може бути менше, ніж підтверджених броней. Спершу скасуйте зайві броні",
+      "ru": "Мест не может быть меньше, чем подтверждённых броней. Сначала отмените лишние брони",
+      "en": "Capacity cannot be lower than the number of confirmed bookings. Cancel some bookings first"
     },
     "VALIDATION": {
       "uk": "Дані не прийнято. Перевірте їх і спробуйте ще раз",

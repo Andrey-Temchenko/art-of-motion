@@ -4,19 +4,22 @@ import type {User} from '@supabase/supabase-js';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
 import {BOOKING_OUTCOME} from '@/constants/bookingOutcome';
+import {CLUB_LOCATION} from '@/constants/locations';
 import {USER_ROLE} from '@/constants/roles';
 
 import {requireRole} from '@/lib/supabase/session';
 import type {Profile} from '@/lib/supabase/types';
 
 import {cancelBooking} from '@/services/bookingService';
+import {cancelAdminSlot, createSlot, updateAdminSlot} from '@/services/slotService';
+import {DomainError} from '@/services/types';
 
-import {cancelBookingAction} from './adminSlots';
+import {cancelBookingAction, cancelSlotAction, createSlotAction, editSlotAction} from './adminSlots';
 
 vi.mock('next/cache', () => ({revalidatePath: vi.fn()}));
 vi.mock('@/lib/supabase/session', () => ({requireRole: vi.fn()}));
 vi.mock('@/services/bookingService', () => ({cancelBooking: vi.fn()}));
-vi.mock('@/services/slotService', () => ({}));
+vi.mock('@/services/slotService', () => ({createSlot: vi.fn(), updateAdminSlot: vi.fn(), cancelAdminSlot: vi.fn()}));
 
 const BOOKING_ID = '22222222-2222-4222-8222-222222222222';
 const STALE_PAGES = [
@@ -84,5 +87,63 @@ describe('cancelBookingAction (the admin cancels a client booking)', () => {
     await cancelBookingAction({bookingId: BOOKING_ID});
 
     expect(requireRole).toHaveBeenCalledWith([USER_ROLE.ADMIN]);
+  });
+});
+
+describe('slot actions', () => {
+  const SLOT_ID = '33333333-3333-4333-8333-333333333333';
+  const SLOT = {
+    workout_type_id: '44444444-4444-4444-8444-444444444444',
+    location: CLUB_LOCATION.ALPHA,
+    start_time: '2026-07-27T18:00:00',
+    end_time: '2026-07-27T19:00:00',
+    max_capacity: 10,
+    price: 500
+  };
+  const create = () => createSlotAction(SLOT);
+  const edit = () => editSlotAction({slotId: SLOT_ID, slot: SLOT});
+  const cancel = () => cancelSlotAction({slotId: SLOT_ID});
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+    const user = {id: 'admin-id'} as User;
+    vi.mocked(requireRole).mockResolvedValue({user, profile: {id: user.id, role: USER_ROLE.ADMIN} as Profile});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it.each([
+    {name: 'create', act: create, service: createSlot, args: [SLOT]},
+    {name: 'edit', act: edit, service: updateAdminSlot, args: [SLOT_ID, SLOT]},
+    {name: 'cancel', act: cancel, service: cancelAdminSlot, args: [SLOT_ID]}
+  ])(
+    '$name: is for admins only, does its work and refreshes every page that shows slots',
+    async ({act, service, args}) => {
+      await expect(act()).resolves.toEqual({success: true, data: undefined});
+
+      expect(requireRole).toHaveBeenCalledWith([USER_ROLE.ADMIN]);
+      expect(service).toHaveBeenCalledExactlyOnceWith(...args);
+      expect(vi.mocked(revalidatePath).mock.calls).toEqual([
+        ['/[locale]/admin/slots', 'page'],
+        ['/[locale]/dashboard/schedule', 'page'],
+        ['/[locale]/dashboard/my-bookings', 'page'],
+        ['/[locale]/admin/slots/[id]', 'page'],
+        ['/[locale]/admin/slot-templates', 'page']
+      ]);
+    }
+  );
+
+  it.each([
+    {name: 'create', act: create, service: createSlot, code: 'OVERLAP' as const},
+    {name: 'edit', act: edit, service: updateAdminSlot, code: 'OVERLAP' as const},
+    {name: 'edit', act: edit, service: updateAdminSlot, code: 'NOT_FOUND' as const},
+    {name: 'edit', act: edit, service: updateAdminSlot, code: 'CAPACITY_BELOW_BOOKINGS' as const},
+    {name: 'cancel', act: cancel, service: cancelAdminSlot, code: 'NOT_FOUND' as const}
+  ])('$name: answers the refusal $code of the slot service with its code', async ({act, service, code}) => {
+    vi.mocked(service).mockRejectedValue(new DomainError(code, 'for the log'));
+
+    await expect(act()).resolves.toEqual({success: false, error: code});
   });
 });

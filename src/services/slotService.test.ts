@@ -8,13 +8,39 @@ import {createMockRepositories} from '@/repositories/mockRepositories';
 import type {MockRepositoryRegistry} from '@/repositories/mockRepositories';
 import type {RawAdminSlotDetails} from '@/repositories/types';
 
-import {createSlot, getAdminSlots, getSlotDetails} from './slotService';
+import {cancelAdminSlot, createSlot, getAdminSlots, getSlotDetails, updateAdminSlot} from './slotService';
 import {DomainError} from './types';
 
 // Mock timezone util
 vi.mock('@/lib/utils/timezone', () => ({
   fromKyivTime: vi.fn((timeStr: string) => new Date(`${timeStr}Z`)) // fake conversion for test
 }));
+
+const START_TIME = '2026-07-27T10:00:00.000Z';
+
+function slotWithBookings(bookings: {id: string; status: RawAdminSlotDetails['bookings'][number]['status']}[]) {
+  return {
+    id: 'slot-1',
+    location: CLUB_LOCATION.ALPHA,
+    start_time: START_TIME,
+    end_time: '2026-07-27T11:00:00.000Z',
+    max_capacity: 10,
+    price: 500,
+    status: SLOT_STATUS.SCHEDULED,
+    workout_type_id: 'wt-1',
+    workout_type: {title: 'mfr'},
+    bookings: bookings.map(b => ({
+      ...b,
+      created_at: '2026-07-20T10:00:00.000Z',
+      profiles: {id: `client-of-${b.id}`, full_name: 'Test User', email: 'user@test.com'}
+    }))
+  } satisfies RawAdminSlotDetails;
+}
+
+/** A failure as the repository throws it: the database's error with its code. */
+function databaseError(code: string) {
+  return Object.assign(new Error('database error'), {code});
+}
 
 describe('slotService', () => {
   let mockRepos: MockRepositoryRegistry;
@@ -50,18 +76,119 @@ describe('slotService', () => {
       expect(mockRepos.slot.insertSlot).not.toHaveBeenCalled();
     });
 
-    it('should throw DomainError(DB_ERROR) if overlap check fails', async () => {
-      mockRepos.slot.findOverlappingSlots.mockRejectedValue(new Error('Network error'));
+    it('refuses with OVERLAP when another slot takes the time between the check and the insert', async () => {
+      mockRepos.slot.findOverlappingSlots.mockResolvedValue([]);
+      mockRepos.slot.insertSlot.mockRejectedValue(databaseError('23P01'));
 
-      await expect(createSlot(validData, mockRepos)).rejects.toMatchObject({code: 'DB_ERROR'});
+      await expect(createSlot(validData, mockRepos)).rejects.toMatchObject({name: 'DomainError', code: 'OVERLAP'});
+    });
+
+    it('lets the database error through unwrapped if overlap check fails', async () => {
+      const error = new Error('Network error');
+      mockRepos.slot.findOverlappingSlots.mockRejectedValue(error);
+
+      await expect(createSlot(validData, mockRepos)).rejects.toBe(error);
       expect(mockRepos.slot.insertSlot).not.toHaveBeenCalled();
     });
 
-    it('should throw DomainError(DB_ERROR) if insert fails', async () => {
+    it('lets the database error through unwrapped if insert fails', async () => {
+      const error = databaseError('23503');
       mockRepos.slot.findOverlappingSlots.mockResolvedValue([]);
-      mockRepos.slot.insertSlot.mockRejectedValue(new Error('Insert error'));
+      mockRepos.slot.insertSlot.mockRejectedValue(error);
 
-      await expect(createSlot(validData, mockRepos)).rejects.toMatchObject({code: 'DB_ERROR'});
+      await expect(createSlot(validData, mockRepos)).rejects.toBe(error);
+    });
+  });
+
+  describe('updateAdminSlot', () => {
+    const updates = {start_time: '2026-07-27T12:00:00', end_time: '2026-07-27T13:00:00', max_capacity: 2};
+
+    beforeEach(() => {
+      mockRepos.slot.getAdminSlotDetails.mockResolvedValue(
+        slotWithBookings([
+          {id: 'b-1', status: BOOKING_STATUS.CONFIRMED},
+          {id: 'b-2', status: BOOKING_STATUS.CONFIRMED},
+          {id: 'b-3', status: BOOKING_STATUS.CANCELLED}
+        ])
+      );
+      mockRepos.slot.findOverlappingSlots.mockResolvedValue([]);
+      mockRepos.slot.updateSlot.mockResolvedValue();
+    });
+
+    it('saves only the given fields, when the capacity still holds the confirmed bookings', async () => {
+      await updateAdminSlot('slot-1', updates, mockRepos);
+
+      expect(mockRepos.slot.updateSlot).toHaveBeenCalledExactlyOnceWith('slot-1', {
+        start_time: '2026-07-27T12:00:00.000Z',
+        end_time: '2026-07-27T13:00:00.000Z',
+        max_capacity: 2
+      });
+    });
+
+    it('refuses with NOT_FOUND when the slot no longer exists', async () => {
+      mockRepos.slot.getAdminSlotDetails.mockResolvedValue(null);
+
+      await expect(updateAdminSlot('slot-1', updates, mockRepos)).rejects.toMatchObject({code: 'NOT_FOUND'});
+      expect(mockRepos.slot.updateSlot).not.toHaveBeenCalled();
+    });
+
+    it('refuses with CAPACITY_BELOW_BOOKINGS when the capacity is below the confirmed bookings', async () => {
+      await expect(updateAdminSlot('slot-1', {...updates, max_capacity: 1}, mockRepos)).rejects.toMatchObject({
+        code: 'CAPACITY_BELOW_BOOKINGS'
+      });
+      expect(mockRepos.slot.updateSlot).not.toHaveBeenCalled();
+    });
+
+    it('refuses with OVERLAP when another slot takes the new time', async () => {
+      mockRepos.slot.findOverlappingSlots.mockResolvedValue([{id: 'slot-2'}]);
+
+      await expect(updateAdminSlot('slot-1', updates, mockRepos)).rejects.toMatchObject({code: 'OVERLAP'});
+      expect(mockRepos.slot.updateSlot).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      {databaseCode: 'P0004', change: 'a booking', code: 'CAPACITY_BELOW_BOOKINGS'},
+      {databaseCode: '23P01', change: 'another slot', code: 'OVERLAP'}
+    ])('refuses with $code when $change gets in between the check and the update', async ({databaseCode, code}) => {
+      mockRepos.slot.updateSlot.mockRejectedValue(databaseError(databaseCode));
+
+      await expect(updateAdminSlot('slot-1', updates, mockRepos)).rejects.toMatchObject({name: 'DomainError', code});
+    });
+
+    it.each(['getAdminSlotDetails', 'findOverlappingSlots', 'updateSlot'] as const)(
+      'lets the database error through unwrapped if %s fails',
+      async method => {
+        const error = new Error('connection reset');
+        mockRepos.slot[method].mockRejectedValue(error);
+
+        await expect(updateAdminSlot('slot-1', updates, mockRepos)).rejects.toBe(error);
+      }
+    );
+  });
+
+  describe('cancelAdminSlot', () => {
+    it('marks the slot cancelled', async () => {
+      mockRepos.slot.getAdminSlotDetails.mockResolvedValue(slotWithBookings([]));
+      mockRepos.slot.updateSlotStatus.mockResolvedValue();
+
+      await cancelAdminSlot('slot-1', mockRepos);
+
+      expect(mockRepos.slot.updateSlotStatus).toHaveBeenCalledExactlyOnceWith('slot-1', SLOT_STATUS.CANCELLED);
+    });
+
+    it('refuses with NOT_FOUND when the slot no longer exists', async () => {
+      mockRepos.slot.getAdminSlotDetails.mockResolvedValue(null);
+
+      await expect(cancelAdminSlot('slot-1', mockRepos)).rejects.toMatchObject({code: 'NOT_FOUND'});
+      expect(mockRepos.slot.updateSlotStatus).not.toHaveBeenCalled();
+    });
+
+    it('lets the database error through unwrapped if the update fails', async () => {
+      const error = new Error('connection reset');
+      mockRepos.slot.getAdminSlotDetails.mockResolvedValue(slotWithBookings([]));
+      mockRepos.slot.updateSlotStatus.mockRejectedValue(error);
+
+      await expect(cancelAdminSlot('slot-1', mockRepos)).rejects.toBe(error);
     });
   });
 
@@ -105,27 +232,6 @@ describe('slotService', () => {
   });
 
   describe('getSlotDetails', () => {
-    const START_TIME = '2026-07-27T10:00:00.000Z';
-
-    function slotWithBookings(bookings: {id: string; status: RawAdminSlotDetails['bookings'][number]['status']}[]) {
-      return {
-        id: 'slot-1',
-        location: CLUB_LOCATION.ALPHA,
-        start_time: START_TIME,
-        end_time: '2026-07-27T11:00:00.000Z',
-        max_capacity: 10,
-        price: 500,
-        status: SLOT_STATUS.SCHEDULED,
-        workout_type_id: 'wt-1',
-        workout_type: {title: 'mfr'},
-        bookings: bookings.map(b => ({
-          ...b,
-          created_at: '2026-07-20T10:00:00.000Z',
-          profiles: {id: `client-of-${b.id}`, full_name: 'Test User', email: 'user@test.com'}
-        }))
-      } satisfies RawAdminSlotDetails;
-    }
-
     it('offers the admin to cancel only confirmed bookings, while the slot has not started', async () => {
       mockRepos.slot.getAdminSlotDetails.mockResolvedValue(
         slotWithBookings([
