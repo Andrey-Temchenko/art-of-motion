@@ -1,10 +1,9 @@
-import type {ReadonlyURLSearchParams} from 'next/navigation';
 import {useSearchParams} from 'next/navigation';
 
-export const useRedirectUrl = (locale: string): string => {
-  const searchParams: ReadonlyURLSearchParams = useSearchParams();
+import {REQUESTED_ADDRESS_PARAM} from '@/config/navigation';
 
-  const redirectUrl = searchParams.get('redirect') || `/${locale}`;
-
-  return redirectUrl;
-};
+/**
+ * The address the person was going to when they were sent to sign in, or null. It comes from a link anyone
+ * can write: pass it to `getSignedInPath` before going there.
+ */
+export const useRedirectUrl = (): string | null => useSearchParams().get(REQUESTED_ADDRESS_PARAM);

@@ -1,4 +1,4 @@
-import type {QueryData, SupabaseClient} from '@supabase/supabase-js';
+import type {QueryData, SupabaseClient, User} from '@supabase/supabase-js';
 
 import type {DayOfWeekType} from '@/constants/dayOfWeek';
 import type {ClubLocationType} from '@/constants/locations';
@@ -78,7 +78,20 @@ export interface IAdminRepository {
  */
 export type RawBookingResult = Database['public']['CompositeTypes']['booking_result'];
 
+export interface EmailCredentials {
+  email: string;
+  password: string;
+}
+
+export interface RegistrationData extends EmailCredentials {
+  fullName: string;
+}
+
+/** Every method throws Supabase's own error. */
 export interface IAuthRepository {
+  signInWithPassword(credentials: EmailCredentials): Promise<User>;
+  /** Creates the account and, as the project asks for no email confirmation, signs the person in. */
+  signUp(registration: RegistrationData): Promise<User>;
   /** Ends the session on this device only; the person's other sessions stay. */
   signOut(): Promise<void>;
 }

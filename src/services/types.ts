@@ -125,7 +125,14 @@ export type UpdateSlotInput = {
 };
 
 /** The expected refusals a service throws. A database failure is not one: it goes through unwrapped. */
-export type DomainErrorCode = 'OVERLAP' | 'NOT_FOUND' | 'CAPACITY_BELOW_BOOKINGS';
+export type DomainErrorCode =
+  | 'OVERLAP'
+  | 'NOT_FOUND'
+  | 'CAPACITY_BELOW_BOOKINGS'
+  | 'INVALID_CREDENTIALS'
+  | 'EMAIL_TAKEN'
+  | 'WEAK_PASSWORD'
+  | 'RATE_LIMITED';
 
 /**
  * An expected refusal from a service. The action pipeline turns it into a failure with its code;

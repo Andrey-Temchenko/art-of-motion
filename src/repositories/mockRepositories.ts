@@ -26,6 +26,8 @@ export function createMockRepositories(): MockRepositoryRegistry {
       getAdminClientsList: vi.fn<IAdminRepository['getAdminClientsList']>()
     },
     auth: {
+      signInWithPassword: vi.fn<IAuthRepository['signInWithPassword']>(),
+      signUp: vi.fn<IAuthRepository['signUp']>(),
       signOut: vi.fn<IAuthRepository['signOut']>()
     },
     booking: {
