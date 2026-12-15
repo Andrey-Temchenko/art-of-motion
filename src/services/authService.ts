@@ -18,25 +18,21 @@ const DOMAIN_ERROR_CODES = new Map<string, DomainErrorCode>([
   ['over_email_send_rate_limit', 'RATE_LIMITED']
 ]);
 
-/** Turns an expected refusal of Supabase into a domain error; any other error stays as it is. */
-function toDomainError(error: unknown): unknown {
+/** Throws an expected refusal of Supabase as a domain error, and any other error as it is. */
+function rethrowAsDomainError(error: unknown): never {
   const code = isAuthError(error) && error.code ? DOMAIN_ERROR_CODES.get(error.code) : undefined;
-  return code ? new DomainError(code, `Supabase refused: ${error}`) : error;
+  throw code ? new DomainError(code, `Supabase refused: ${error}`) : error;
 }
 
 /** Signs the person in with an email and returns their role. */
 export async function signIn(credentials: EmailCredentials, repos = getRepositories()): Promise<UserRoleType> {
-  const user = await repos.auth.signInWithPassword(credentials).catch(error => {
-    throw toDomainError(error);
-  });
+  const user = await repos.auth.signInWithPassword(credentials).catch(rethrowAsDomainError);
   return repos.profile.getProfileRoleById(user.id);
 }
 
 /** Registers a person, which also signs them in, and returns their role. */
 export async function signUp(registration: RegistrationData, repos = getRepositories()): Promise<UserRoleType> {
-  const user = await repos.auth.signUp(registration).catch(error => {
-    throw toDomainError(error);
-  });
+  const user = await repos.auth.signUp(registration).catch(rethrowAsDomainError);
   return repos.profile.getProfileRoleById(user.id);
 }
 
@@ -53,23 +49,19 @@ export async function completeSignIn(code: string, repos = getRepositories()): P
 
 /**
  * Sends an email with a reset link, which leads to the auth callback. An email without an account is not an
- * error: the answer must not tell who has one.
+ * error. It is no secret either: Supabase limits repeated requests only for an email that has an account.
  */
 export async function requestPasswordReset(
   email: string,
   callbackUrl: string,
   repos = getRepositories()
 ): Promise<void> {
-  await repos.auth.sendPasswordResetEmail(email, callbackUrl).catch(error => {
-    throw toDomainError(error);
-  });
+  await repos.auth.sendPasswordResetEmail(email, callbackUrl).catch(rethrowAsDomainError);
 }
 
 /** Sets a new password for the signed-in person. A reset link has signed them in as well. */
 export async function setNewPassword(password: string, repos = getRepositories()): Promise<void> {
-  await repos.auth.updatePassword(password).catch(error => {
-    throw toDomainError(error);
-  });
+  await repos.auth.updatePassword(password).catch(rethrowAsDomainError);
 }
 
 /**

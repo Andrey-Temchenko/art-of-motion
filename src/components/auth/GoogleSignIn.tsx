@@ -1,16 +1,17 @@
 'use client';
 
-import {unstable_rethrow, useSearchParams} from 'next/navigation';
-import React, {useState, useTransition} from 'react';
+import {unstable_rethrow} from 'next/navigation';
+import React, {useTransition} from 'react';
 
 import {getReturnAddress} from '@/config/navigation';
 
-import {AUTH_FAILURE, AUTH_FAILURE_PARAM} from '@/constants/authFailure';
+import {AUTH_FAILURE} from '@/constants/authFailure';
 
 import {useClientDictionary} from '@/lib/i18n/useClientDictionary';
 
 import {signInWithGoogleAction} from '@/actions/auth';
 
+import {useAuthError} from '@/hooks/useAuthError';
 import {useRequestedAddress} from '@/hooks/useRequestedAddress';
 
 import {Button} from '@/components/ui/button';
@@ -19,26 +20,20 @@ import {Button} from '@/components/ui/button';
 export function GoogleSignIn() {
   const {dict, locale} = useClientDictionary();
   const requestedAddress = useRequestedAddress();
-  const failedAtGoogle = useSearchParams().get(AUTH_FAILURE_PARAM) === AUTH_FAILURE.GOOGLE_SIGN_IN_FAILED;
-
-  // The error of a try on this page, empty once a try has begun. Before any try (null), the address may tell
-  // how the last one ended.
-  const [tryError, setTryError] = useState<string | null>(null);
+  const {errorMsg, setErrorMsg} = useAuthError(AUTH_FAILURE.GOOGLE_SIGN_IN_FAILED);
   const [isPending, startTransition] = useTransition();
 
-  const errorMsg = tryError ?? (failedAtGoogle ? dict.actionErrors.GOOGLE_SIGN_IN_FAILED : '');
-
   const handleClick = () => {
-    setTryError('');
+    setErrorMsg('');
     startTransition(async () => {
       try {
         // It returns only failures: a success leaves this site for Google.
         const result = await signInWithGoogleAction({requestedAddress: getReturnAddress(requestedAddress, locale)});
-        if (!result.success) setTryError(dict.actionErrors[result.error]);
+        if (!result.success) setErrorMsg(dict.actionErrors[result.error]);
       } catch (err) {
         unstable_rethrow(err);
         console.error('Google sign in error', err);
-        setTryError(dict.actionErrors.UNEXPECTED);
+        setErrorMsg(dict.actionErrors.UNEXPECTED);
       }
     });
   };

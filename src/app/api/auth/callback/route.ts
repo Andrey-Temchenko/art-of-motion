@@ -29,11 +29,14 @@ export async function GET(request: NextRequest): Promise<Response> {
     return NextResponse.redirect(new URL(path, request.url));
   }
 
-  const [path, failure] = isResetLink
-    ? [buildRoute(locale, ROUTES.AUTH.RESET_PASSWORD), AUTH_FAILURE.RESET_LINK_INVALID]
-    : [withRequestedAddress(buildRoute(locale, ROUTES.AUTH.LOGIN), requested), AUTH_FAILURE.GOOGLE_SIGN_IN_FAILED];
-  const failureUrl = new URL(path, request.url);
-  failureUrl.searchParams.set(AUTH_FAILURE_PARAM, failure);
+  const failure = isResetLink
+    ? {path: buildRoute(locale, ROUTES.AUTH.RESET_PASSWORD), code: AUTH_FAILURE.RESET_LINK_INVALID}
+    : {
+        path: withRequestedAddress(buildRoute(locale, ROUTES.AUTH.LOGIN), requested),
+        code: AUTH_FAILURE.GOOGLE_SIGN_IN_FAILED
+      };
+  const failureUrl = new URL(failure.path, request.url);
+  failureUrl.searchParams.set(AUTH_FAILURE_PARAM, failure.code);
   return NextResponse.redirect(failureUrl);
 }
 

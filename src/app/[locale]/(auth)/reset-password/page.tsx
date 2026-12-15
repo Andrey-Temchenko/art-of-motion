@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import {useSearchParams} from 'next/navigation';
 import React, {useState, useTransition} from 'react';
 
 import {zodResolver} from '@hookform/resolvers/zod';
@@ -9,13 +8,14 @@ import {useForm} from 'react-hook-form';
 
 import {buildRoute, ROUTES} from '@/config/navigation';
 
-import {AUTH_FAILURE, AUTH_FAILURE_PARAM} from '@/constants/authFailure';
+import {AUTH_FAILURE} from '@/constants/authFailure';
 
 import {useClientDictionary} from '@/lib/i18n/useClientDictionary';
 import {resetPasswordSchema, type ResetPasswordInput} from '@/lib/validators/auth';
 
 import {requestPasswordResetAction} from '@/actions/auth';
 
+import {useAuthError} from '@/hooks/useAuthError';
 import {useAuthFormError} from '@/hooks/useAuthFormError';
 
 import {Button} from '@/components/ui/button';
@@ -27,11 +27,8 @@ export default function ResetPasswordPage() {
   const {dict, locale} = useClientDictionary();
   const {getErrorMessage} = useAuthFormError();
 
-  const linkFailed = useSearchParams().get(AUTH_FAILURE_PARAM) === AUTH_FAILURE.RESET_LINK_INVALID;
+  const {errorMsg, setErrorMsg} = useAuthError(AUTH_FAILURE.RESET_LINK_INVALID);
 
-  // The error of a request on this page, empty once a request has begun. Before any request (null), the
-  // address may tell why the person was sent here.
-  const [requestError, setRequestError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string>('');
   const [isPending, startTransition] = useTransition();
 
@@ -43,10 +40,8 @@ export default function ResetPasswordPage() {
     resolver: zodResolver(resetPasswordSchema)
   });
 
-  const errorMsg = requestError ?? (linkFailed ? dict.actionErrors.RESET_LINK_INVALID : '');
-
   const onSubmit = (data: ResetPasswordInput) => {
-    setRequestError('');
+    setErrorMsg('');
     setSuccessMsg('');
     startTransition(async () => {
       try {
@@ -54,11 +49,11 @@ export default function ResetPasswordPage() {
         if (result.success) {
           setSuccessMsg(dict.auth.resetPasswordSuccess);
         } else {
-          setRequestError(dict.actionErrors[result.error]);
+          setErrorMsg(dict.actionErrors[result.error]);
         }
       } catch (err) {
         console.error('Password reset request error', err);
-        setRequestError(dict.actionErrors.UNEXPECTED);
+        setErrorMsg(dict.actionErrors.UNEXPECTED);
       }
     });
   };

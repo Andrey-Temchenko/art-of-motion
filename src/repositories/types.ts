@@ -96,7 +96,7 @@ export interface IAuthRepository {
   getGoogleSignInUrl(returnTo: string): Promise<string>;
   /** Opens the session for a one-time code from Google or a reset link; works only in the browser that asked for it. */
   exchangeCode(code: string): Promise<User>;
-  /** Emails a link that leads to `returnTo` with a one-time code. Answers the same when the email has no account. */
+  /** Emails a link that leads to `returnTo` with a one-time code. An email without an account is not an error. */
   sendPasswordResetEmail(email: string, returnTo: string): Promise<void>;
   /** Changes the password of the person whose session this is. */
   updatePassword(password: string): Promise<void>;
