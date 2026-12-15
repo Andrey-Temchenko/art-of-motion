@@ -87,7 +87,7 @@ export interface RegistrationData extends EmailCredentials {
   fullName: string;
 }
 
-/** Every method throws Supabase's own error. */
+/** When Supabase refuses or fails, every method throws its error unchanged. */
 export interface IAuthRepository {
   signInWithPassword(credentials: EmailCredentials): Promise<User>;
   /** Creates the account and, as the project asks for no email confirmation, signs the person in. */
