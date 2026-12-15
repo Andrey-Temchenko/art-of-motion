@@ -1,3 +1,4 @@
+import {redirect} from 'next/navigation';
 import React from 'react';
 
 import {fireEvent, render, screen, waitFor, within} from '@testing-library/react';
@@ -16,6 +17,8 @@ import {deleteSlotTemplateAction, toggleSlotTemplateActiveAction} from '@/action
 import uk from '@/locales/generated/uk.json';
 
 import {TemplatesTable} from './TemplatesTable';
+
+import {RedirectCatcher} from '@/testing/RedirectCatcher';
 
 vi.mock('@/actions/adminSlotTemplates', () => ({
   createSlotTemplateAction: vi.fn(),
@@ -54,7 +57,9 @@ const FAILURES = [
 function renderTable() {
   render(
     <DictionaryProvider dict={uk}>
-      <TemplatesTable templates={[TEMPLATE]} workoutTypes={[]} locationOptions={[]} />
+      <RedirectCatcher>
+        <TemplatesTable templates={[TEMPLATE]} workoutTypes={[]} locationOptions={[]} />
+      </RedirectCatcher>
     </DictionaryProvider>
   );
 }
@@ -110,6 +115,16 @@ describe('TemplatesTable', () => {
 
       await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Щось пішло не так. Спробуйте пізніше'));
     });
+
+    it('lets the redirect to sign in through without an error message', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      vi.mocked(toggleSlotTemplateActiveAction).mockImplementation(async () => redirect('/login'));
+
+      toggle();
+
+      expect(await screen.findByText('redirected')).toBeInTheDocument();
+      expect(toast.error).not.toHaveBeenCalled();
+    });
   });
 
   describe('deleting a template', () => {
@@ -138,6 +153,16 @@ describe('TemplatesTable', () => {
       await deleteTemplate();
 
       await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Щось пішло не так. Спробуйте пізніше'));
+    });
+
+    it('lets the redirect to sign in through without an error message', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      vi.mocked(deleteSlotTemplateAction).mockImplementation(async () => redirect('/login'));
+
+      await deleteTemplate();
+
+      expect(await screen.findByText('redirected')).toBeInTheDocument();
+      expect(toast.error).not.toHaveBeenCalled();
     });
   });
 });
