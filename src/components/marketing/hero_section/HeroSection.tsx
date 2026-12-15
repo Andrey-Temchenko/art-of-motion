@@ -38,7 +38,7 @@ export function HeroSection({locale}: {locale: Locale}) {
       : `${buildRoute(locale, ROUTES.AUTH.LOGIN)}?redirect=${buildRoute(locale, ROUTES.DASHBOARD.SCHEDULE)}`;
 
   return (
-    <section className="relative mx-auto flex w-full max-w-7xl flex-col items-center gap-12 overflow-hidden px-6 pt-20 pb-12 md:px-10 md:pt-28 md:pb-16 lg:flex-row lg:gap-16">
+    <section className="relative mx-auto flex min-h-svh w-full max-w-7xl flex-col items-center justify-center gap-12 overflow-hidden px-6 pt-20 pb-12 md:px-10 md:pt-28 md:pb-16 lg:flex-row lg:gap-16">
       {/* Background abstract element */}
       <div className="from-primary/10 via-brand-stretch/5 absolute top-0 right-0 -z-10 h-[800px] w-full rounded-bl-[100px] bg-gradient-to-br to-transparent opacity-70 md:w-[60%] md:rounded-bl-[200px]" />
 
@@ -100,7 +100,7 @@ export function HeroSection({locale}: {locale: Locale}) {
       </div>
 
       {/* IMAGE: Constrained vertical photo */}
-      <div className="flex w-full flex-1 items-center justify-center lg:justify-end">
+      <div className="flex w-full items-center justify-center lg:flex-1 lg:justify-end">
         <div className="relative w-full max-w-[420px] xl:max-w-[480px]">
           <div className="group border-border/50 relative aspect-[4/5] overflow-hidden rounded-[2rem] border shadow-2xl">
             <Image
