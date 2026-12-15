@@ -3,7 +3,7 @@
 import {unstable_rethrow, useSearchParams} from 'next/navigation';
 import React, {useState, useTransition} from 'react';
 
-import {localizeAddress} from '@/config/navigation';
+import {getReturnAddress} from '@/config/navigation';
 
 import {AUTH_FAILURE, AUTH_FAILURE_PARAM} from '@/constants/authFailure';
 
@@ -21,7 +21,8 @@ export function GoogleSignIn() {
   const requestedAddress = useRequestedAddress();
   const failedAtGoogle = useSearchParams().get(AUTH_FAILURE_PARAM) === AUTH_FAILURE.GOOGLE_SIGN_IN_FAILED;
 
-  // The result of a try on this page; until there is one, the address may tell how the last one ended.
+  // The error of a try on this page, empty once a try has begun. Before any try (null), the address may tell
+  // how the last one ended.
   const [tryError, setTryError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -32,7 +33,7 @@ export function GoogleSignIn() {
     startTransition(async () => {
       try {
         // It returns only failures: a success leaves this site for Google.
-        const result = await signInWithGoogleAction({requestedAddress: localizeAddress(requestedAddress, locale)});
+        const result = await signInWithGoogleAction({requestedAddress: getReturnAddress(requestedAddress, locale)});
         if (!result.success) setTryError(dict.actionErrors[result.error]);
       } catch (err) {
         unstable_rethrow(err);

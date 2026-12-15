@@ -73,25 +73,23 @@ export const getSignedInPath = (requested: string | null, role: UserRoleType, lo
   const allowedSections =
     role === USER_ROLE.ADMIN ? [ROUTES.DASHBOARD.ROOT, ROUTES.ADMIN.DASHBOARD] : [ROUTES.DASHBOARD.ROOT];
 
-  const address = parseOwnAddress(requested);
-  if (
-    address &&
-    allowedSections.some(section => address.route === section || address.route.startsWith(`${section}/`))
-  ) {
-    return `${buildRoute(locale, address.route)}${address.suffix}`;
-  }
-
-  return buildRoute(locale, getDefaultDashboardRoute(role));
+  return getPathInSections(requested, allowedSections, locale) ?? buildRoute(locale, getDefaultDashboardRoute(role));
 };
 
 /**
- * The requested address in the given language, or the home page in it when there is no address on this site.
- * The trip to Google carries the language this way. It does not check where the address leads:
- * `getSignedInPath` does that when it is used.
+ * The address to take along on the trip to Google: the requested page in the given language, or else the home
+ * page, which carries the language alone. The role is not known yet, so `getSignedInPath` decides at the end.
+ * Any other page is left out, or the auth callback could take the sign-in for a reset link.
  */
-export const localizeAddress = (requested: string | null, locale: Locale): string => {
+export const getReturnAddress = (requested: string | null, locale: Locale): string =>
+  getPathInSections(requested, [ROUTES.DASHBOARD.ROOT, ROUTES.ADMIN.DASHBOARD], locale) ??
+  buildRoute(locale, ROUTES.MARKETING.HOME);
+
+/** The address in the given language when it is on this site and in one of the sections, or null. */
+const getPathInSections = (requested: string | null, sections: string[], locale: Locale): string | null => {
   const address = parseOwnAddress(requested);
-  return address ? `${buildRoute(locale, address.route)}${address.suffix}` : buildRoute(locale, ROUTES.MARKETING.HOME);
+  const isInside = sections.some(section => address?.route === section || address?.route.startsWith(`${section}/`));
+  return address && isInside ? `${buildRoute(locale, address.route)}${address.suffix}` : null;
 };
 
 /** The language in an address on this site, or null when it has none. */

@@ -6,7 +6,7 @@ import {
   getAddressLocale,
   getSignedInPath,
   isNewPasswordAddress,
-  localizeAddress,
+  getReturnAddress,
   withRequestedAddress
 } from './navigation';
 
@@ -81,7 +81,7 @@ describe('withRequestedAddress', () => {
   });
 });
 
-describe('localizeAddress', () => {
+describe('getReturnAddress', () => {
   it.each([
     ['an address without a language', '/dashboard/my-bookings', '/ru/dashboard/my-bookings'],
     ['an address in another language', '/uk/dashboard/my-bookings', '/ru/dashboard/my-bookings'],
@@ -92,15 +92,18 @@ describe('localizeAddress', () => {
     ],
     ['the home page in another language', '/uk', '/ru']
   ])('puts the language into %s', (_, requested, expected) => {
-    expect(localizeAddress(requested, 'ru')).toBe(expected);
+    expect(getReturnAddress(requested, 'ru')).toBe(expected);
   });
 
   it.each([
     ['no address', null],
     ['an address of another site', 'https://evil.com/uk/dashboard'],
+    ['a page outside the signed-in sections', '/ru/login'],
+    ['the new password page, which only a reset link opens', '/ru/reset-password/update'],
+    ['the new password page behind a detour', '/ru/dashboard/../reset-password/update'],
     ['a malformed address', '//[']
   ])('is the home page in the language for %s', (_, requested) => {
-    expect(localizeAddress(requested, 'ru')).toBe('/ru');
+    expect(getReturnAddress(requested, 'ru')).toBe('/ru');
   });
 });
 

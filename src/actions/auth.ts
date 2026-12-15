@@ -16,9 +16,10 @@ import {signIn, signOut, signUp, startGoogleSignIn} from '@/services/authService
 
 import type {AuthActionResponse} from './types';
 
-/** The address of the site the person is on, for the links given to Supabase. */
-async function getSiteOrigin(): Promise<string> {
-  return (await headers()).get('origin') || siteConfig.baseUrl;
+/** The auth callback on the site the person is on, for the links given to Supabase. It leads on to `address`. */
+async function getCallbackUrl(address: string): Promise<string> {
+  const origin = (await headers()).get('origin') || siteConfig.baseUrl;
+  return `${origin}${ROUTES.AUTH.CALLBACK}?${CALLBACK_ADDRESS_PARAM}=${encodeURIComponent(address)}`;
 }
 
 /**
@@ -28,11 +29,7 @@ async function getSiteOrigin(): Promise<string> {
 export const signInWithGoogleAction = defineAction({
   access: 'public',
   input: googleSignInSchema,
-  run: async ({requestedAddress}) => {
-    const callback = `${await getSiteOrigin()}${ROUTES.AUTH.CALLBACK}`;
-    const callbackUrl = `${callback}?${CALLBACK_ADDRESS_PARAM}=${encodeURIComponent(requestedAddress)}`;
-    return redirect(await startGoogleSignIn(callbackUrl));
-  },
+  run: async ({requestedAddress}) => redirect(await startGoogleSignIn(await getCallbackUrl(requestedAddress))),
   invalidates: []
 });
 
@@ -59,7 +56,7 @@ export async function resetPassword(data: {email: string}): Promise<AuthActionRe
   const supabase = await createClient();
 
   const {error} = await supabase.auth.resetPasswordForEmail(data.email, {
-    redirectTo: `${await getSiteOrigin()}${ROUTES.AUTH.CALLBACK}?${CALLBACK_ADDRESS_PARAM}=${ROUTES.AUTH.NEW_PASSWORD}`
+    redirectTo: await getCallbackUrl(ROUTES.AUTH.NEW_PASSWORD)
   });
 
   if (error) {
