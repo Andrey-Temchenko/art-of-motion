@@ -27,7 +27,7 @@ test.describe.serial('Admin Slot Templates', () => {
     await submitBtn.click();
 
     // 5. Check success toast
-    await expect(page.getByText(/successfully|успешно/i).first()).toBeVisible({timeout: 10000});
+    await expect(page.getByText(/^(template created|шаблон создан)$/i)).toBeVisible({timeout: 10000});
 
     // 6. Confirm occurrence
     const confirmBtn = page.getByRole('button', {name: /confirm|подтвердить/i}).first();
