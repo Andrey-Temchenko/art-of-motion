@@ -2,7 +2,13 @@ import {describe, expect, it} from 'vitest';
 
 import {USER_ROLE} from '@/constants/roles';
 
-import {getSignedInPath, withRequestedAddress} from './navigation';
+import {
+  getAddressLocale,
+  getSignedInPath,
+  isNewPasswordAddress,
+  localizeAddress,
+  withRequestedAddress
+} from './navigation';
 
 const {CLIENT, ADMIN} = USER_ROLE;
 
@@ -72,5 +78,63 @@ describe('withRequestedAddress', () => {
 
   it('leaves the link alone when no address was requested', () => {
     expect(withRequestedAddress('/en/register', null)).toBe('/en/register');
+  });
+});
+
+describe('localizeAddress', () => {
+  it.each([
+    ['an address without a language', '/dashboard/my-bookings', '/ru/dashboard/my-bookings'],
+    ['an address in another language', '/uk/dashboard/my-bookings', '/ru/dashboard/my-bookings'],
+    [
+      'an address with a query and a hash',
+      '/ru/dashboard/schedule?week=2#friday',
+      '/ru/dashboard/schedule?week=2#friday'
+    ],
+    ['the home page in another language', '/uk', '/ru']
+  ])('puts the language into %s', (_, requested, expected) => {
+    expect(localizeAddress(requested, 'ru')).toBe(expected);
+  });
+
+  it.each([
+    ['no address', null],
+    ['an address of another site', 'https://evil.com/uk/dashboard'],
+    ['a malformed address', '//[']
+  ])('is the home page in the language for %s', (_, requested) => {
+    expect(localizeAddress(requested, 'ru')).toBe('/ru');
+  });
+});
+
+describe('getAddressLocale', () => {
+  it.each([
+    ['/ru', 'ru'],
+    ['/en/dashboard/schedule?week=2', 'en'],
+    ['/uk/', 'uk']
+  ])('reads the language of %s', (address, locale) => {
+    expect(getAddressLocale(address)).toBe(locale);
+  });
+
+  it.each([null, '', '/', '/dashboard', '/rush', '/de/dashboard', 'https://evil.com/ru', '//['])(
+    'finds no language in %s',
+    address => {
+      expect(getAddressLocale(address)).toBeNull();
+    }
+  );
+});
+
+describe('isNewPasswordAddress', () => {
+  it.each(['/reset-password/update', '/ru/reset-password/update'])('recognises %s', address => {
+    expect(isNewPasswordAddress(address)).toBe(true);
+  });
+
+  it.each([
+    null,
+    '/reset-password',
+    '/reset-password/update/more',
+    '/reset-password/update?next=https://evil.com',
+    '/de/reset-password/update',
+    'https://evil.com/reset-password/update',
+    '//evil.com/reset-password/update'
+  ])('does not take %s for it', address => {
+    expect(isNewPasswordAddress(address)).toBe(false);
   });
 });

@@ -39,6 +39,17 @@ export async function signUp(registration: RegistrationData, repos = getReposito
   return repos.profile.getProfileRoleById(user.id);
 }
 
+/** Returns Google's address, where the person signs in. From there they come back to the auth callback. */
+export async function startGoogleSignIn(callbackUrl: string, repos = getRepositories()): Promise<string> {
+  return repos.auth.getGoogleSignInUrl(callbackUrl);
+}
+
+/** Opens the session for the code that Google or a reset link brought back, and returns the person's role. */
+export async function completeSignIn(code: string, repos = getRepositories()): Promise<UserRoleType> {
+  const user = await repos.auth.exchangeCode(code);
+  return repos.profile.getProfileRoleById(user.id);
+}
+
 /**
  * Signs the person out on this device only. Having no session is not an error (the proxy has already
  * removed an expired one). Any failure throws, and the session on this device may still be gone.
