@@ -1,9 +1,11 @@
 import dynamic from 'next/dynamic';
 import React from 'react';
 
+import {USER_ROLE} from '@/constants/roles';
+
 import type {Locale} from '@/lib/i18n/config';
 import {getDictionary} from '@/lib/i18n/getDictionary';
-import {getUserProfile} from '@/lib/supabase/session';
+import {requireRole} from '@/lib/supabase/session';
 
 import {getAdminDashboardStats} from '@/services/adminService';
 
@@ -11,7 +13,7 @@ const OverviewCharts = dynamic(() => import('@/components/admin/OverviewCharts')
 
 export default async function AdminPage(props: {params: Promise<{locale: Locale}>}) {
   const {locale} = await props.params;
-  const {profile} = await getUserProfile();
+  const {profile} = await requireRole([USER_ROLE.ADMIN]);
 
   const stats = await getAdminDashboardStats();
 
@@ -20,7 +22,7 @@ export default async function AdminPage(props: {params: Promise<{locale: Locale}
   // Replace {name} placeholder
   const welcomeText = dict.admin.overviewPage.welcome.replace(
     '{name}',
-    `<span class="text-foreground font-bold">${profile?.full_name || ''}</span>`
+    `<span class="text-foreground font-bold">${profile.full_name || ''}</span>`
   );
 
   return (
