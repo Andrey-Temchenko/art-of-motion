@@ -1,19 +1,19 @@
 'use client';
 
 import Link from 'next/link';
-import {useRouter} from 'next/navigation';
+import {unstable_rethrow, useRouter} from 'next/navigation';
 import React, {useState, useTransition} from 'react';
 
 import {zodResolver} from '@hookform/resolvers/zod';
 import {Eye, EyeOff} from 'lucide-react';
 import {useForm} from 'react-hook-form';
 
-import {buildRoute, ROUTES} from '@/config/navigation';
+import {buildRoute, getDefaultDashboardRoute, ROUTES} from '@/config/navigation';
 
 import {useClientDictionary} from '@/lib/i18n/useClientDictionary';
 import {updatePasswordSchema, type UpdatePasswordInput} from '@/lib/validators/auth';
 
-import {updatePassword} from '@/actions/auth';
+import {setNewPasswordAction} from '@/actions/auth';
 
 import {useAuthFormError} from '@/hooks/useAuthFormError';
 
@@ -28,7 +28,6 @@ export default function UpdatePasswordPage() {
   const {getErrorMessage} = useAuthFormError();
 
   const [errorMsg, setErrorMsg] = useState<string>('');
-  const [successMsg, setSuccessMsg] = useState<string>('');
   const [isPending, startTransition] = useTransition();
   const [showPassword, setShowPassword] = useState<boolean>(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState<boolean>(false);
@@ -43,16 +42,18 @@ export default function UpdatePasswordPage() {
 
   const onSubmit = (data: UpdatePasswordInput) => {
     setErrorMsg('');
-    setSuccessMsg('');
     startTransition(async () => {
-      const res = await updatePassword(data);
-      if (res?.error) {
-        setErrorMsg(res.error);
-      } else {
-        setSuccessMsg(dict.auth.updatePasswordSuccess);
-        setTimeout(() => {
-          router.push(buildRoute(locale, ROUTES.AUTH.LOGIN));
-        }, 2000);
+      try {
+        const result = await setNewPasswordAction(data);
+        if (result.success) {
+          router.push(buildRoute(locale, getDefaultDashboardRoute(result.data)));
+        } else {
+          setErrorMsg(dict.actionErrors[result.error]);
+        }
+      } catch (err) {
+        unstable_rethrow(err);
+        console.error('New password error', err);
+        setErrorMsg(dict.actionErrors.UNEXPECTED);
       }
     });
   };
@@ -118,7 +119,6 @@ export default function UpdatePasswordPage() {
             )}
           </div>
           {errorMsg && <p className="text-destructive text-center text-sm font-medium">{errorMsg}</p>}
-          {successMsg && <p className="text-center text-sm font-medium text-green-500">{successMsg}</p>}
           <div className="pt-2">
             <Button
               type="submit"

@@ -24,21 +24,17 @@ export async function GET(request: NextRequest): Promise<Response> {
   const isResetLink = isNewPasswordAddress(requested);
 
   const role = await openSession(request.nextUrl.searchParams);
-  const redirectTo = (path: string) => NextResponse.redirect(new URL(path, request.url));
-
   if (role) {
-    return redirectTo(
-      isResetLink ? buildRoute(locale, ROUTES.AUTH.NEW_PASSWORD) : getSignedInPath(requested, role, locale)
-    );
+    const path = isResetLink ? buildRoute(locale, ROUTES.AUTH.NEW_PASSWORD) : getSignedInPath(requested, role, locale);
+    return NextResponse.redirect(new URL(path, request.url));
   }
 
-  const signInPath = buildRoute(locale, ROUTES.AUTH.LOGIN);
-  // A failed reset link gets its own page and code in #63; until then it names no reason, as before.
-  if (isResetLink) return redirectTo(signInPath);
-
-  const signInUrl = new URL(withRequestedAddress(signInPath, requested), request.url);
-  signInUrl.searchParams.set(AUTH_FAILURE_PARAM, AUTH_FAILURE.GOOGLE_SIGN_IN_FAILED);
-  return NextResponse.redirect(signInUrl);
+  const [path, failure] = isResetLink
+    ? [buildRoute(locale, ROUTES.AUTH.RESET_PASSWORD), AUTH_FAILURE.RESET_LINK_INVALID]
+    : [withRequestedAddress(buildRoute(locale, ROUTES.AUTH.LOGIN), requested), AUTH_FAILURE.GOOGLE_SIGN_IN_FAILED];
+  const failureUrl = new URL(path, request.url);
+  failureUrl.searchParams.set(AUTH_FAILURE_PARAM, failure);
+  return NextResponse.redirect(failureUrl);
 }
 
 /** Opens the session and returns the person's role, or logs why it could not and returns null. */

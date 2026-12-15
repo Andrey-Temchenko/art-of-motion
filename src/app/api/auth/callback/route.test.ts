@@ -99,13 +99,26 @@ describe('auth callback', () => {
       expect(address.href).toBe(`${SITE}/ru/reset-password/update`);
     });
 
-    it('does not blame Google when it fails', async () => {
-      vi.mocked(completeSignIn).mockRejectedValue(new AuthApiError('Any text', 404, 'flow_state_not_found'));
+    it('leads to the page for a new link with the code when it fails, and logs the cause', async () => {
+      const cause = new AuthApiError('Any text', 404, 'flow_state_not_found');
+      vi.mocked(completeSignIn).mockRejectedValue(cause);
 
-      const address = await open({code: 'code-1', next: '/reset-password/update'});
+      const address = await open({code: 'code-1', next: '/reset-password/update'}, {'accept-language': 'en'});
 
-      expect(address.origin).toBe(SITE);
-      expect(address.href).not.toContain('GOOGLE_SIGN_IN_FAILED');
+      expect(address.href).toBe(`${SITE}/en/reset-password?error=RESET_LINK_INVALID`);
+      expect(console.error).toHaveBeenCalledWith(expect.any(String), cause);
+    });
+
+    it('does the same when Supabase says it is out of date, and passes none of the text in the address on', async () => {
+      const address = await open({
+        next: '/ru/reset-password/update',
+        error: 'access_denied',
+        error_code: 'otp_expired',
+        error_description: 'Words of a stranger'
+      });
+
+      expect(address.href).toBe(`${SITE}/ru/reset-password?error=RESET_LINK_INVALID`);
+      expect(completeSignIn).not.toHaveBeenCalled();
     });
   });
 

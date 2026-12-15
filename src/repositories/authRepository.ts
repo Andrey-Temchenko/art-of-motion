@@ -37,6 +37,20 @@ export async function exchangeCode(code: string): Promise<User> {
   return data.user;
 }
 
+export async function sendPasswordResetEmail(email: string, returnTo: string): Promise<void> {
+  const supabase = await createClient();
+  const {error} = await supabase.auth.resetPasswordForEmail(email, {redirectTo: returnTo});
+
+  if (error) throw error;
+}
+
+export async function updatePassword(password: string): Promise<void> {
+  const supabase = await createClient();
+  const {error} = await supabase.auth.updateUser({password});
+
+  if (error) throw error;
+}
+
 export async function signOut(): Promise<void> {
   const supabase = await createClient();
   const {error} = await supabase.auth.signOut({scope: 'local'});
