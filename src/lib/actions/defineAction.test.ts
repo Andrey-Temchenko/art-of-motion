@@ -3,7 +3,7 @@ import {isRedirectError} from 'next/dist/client/components/redirect-error';
 import {redirect} from 'next/navigation';
 
 import type {User} from '@supabase/supabase-js';
-import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {beforeEach, describe, expect, expectTypeOf, it, vi} from 'vitest';
 import {z} from 'zod';
 
 import {USER_ROLE, type UserRoleType} from '@/constants/roles';
@@ -14,6 +14,7 @@ import type {Profile} from '@/lib/supabase/types';
 import {DomainError} from '@/services/types';
 
 import {defineAction, fail, ok} from './defineAction';
+import type {ActionDefinition, Caller, SessionAccess} from './types';
 
 vi.mock('next/cache', () => ({revalidatePath: vi.fn()}));
 vi.mock('@/lib/supabase/session', () => ({requireRole: vi.fn()}));
@@ -142,4 +143,42 @@ describe('defineAction', () => {
       expect(run).toHaveBeenCalledWith({name: 'Yoga'}, {user: {id: `${role}-id`}, profile: {id: `${role}-id`, role}});
     }
   );
+
+  describe('with public access', () => {
+    const publicAction = defineAction({
+      access: 'public',
+      input: z.object({name: z.string().trim().min(1)}),
+      run,
+      invalidates: []
+    });
+
+    it('does the work without asking for a session, with the validated input and no caller', async () => {
+      signIn(null);
+      run.mockResolvedValue(ok('done'));
+
+      await expect(publicAction({name: '  Yoga '})).resolves.toEqual({success: true, data: 'done'});
+      expect(requireRole).not.toHaveBeenCalled();
+      expect(run).toHaveBeenCalledExactlyOnceWith({name: 'Yoga'});
+    });
+
+    it('answers VALIDATION to input the schema rejects, and does no work', async () => {
+      await expect(publicAction({name: ' '})).resolves.toEqual({success: false, error: 'VALIDATION'});
+      expect(run).not.toHaveBeenCalled();
+    });
+
+    it('lets a redirect from the work through', async () => {
+      run.mockImplementation(async () => redirect('https://accounts.google.com'));
+
+      await expect(publicAction({name: 'Yoga'})).rejects.toSatisfy(isRedirectError);
+    });
+
+    it('has no caller in the type of its work, unlike the levels that check the session', () => {
+      type Definition = ActionDefinition<z.ZodString, void, never, never>;
+      type PublicWork = Extract<Definition, {access: 'public'}>['run'];
+      type SessionWork = Extract<Definition, {access: SessionAccess}>['run'];
+
+      expectTypeOf<Parameters<PublicWork>>().toEqualTypeOf<[input: string]>();
+      expectTypeOf<Parameters<SessionWork>>().toEqualTypeOf<[input: string, caller: Caller]>();
+    });
+  });
 });

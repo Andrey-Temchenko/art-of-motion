@@ -16,18 +16,8 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/en/dashboard'
 }));
 
-vi.mock('@/lib/supabase/client', () => ({
-  createClient: () => ({
-    auth: {
-      getUser: vi.fn().mockResolvedValue({data: {user: null}}),
-      onAuthStateChange: vi.fn().mockReturnValue({data: {subscription: {unsubscribe: vi.fn()}}}),
-      signOut: vi.fn()
-    }
-  })
-}));
-
 vi.mock('@/actions/auth', () => ({
-  signOut: vi.fn()
+  signOutAction: vi.fn()
 }));
 
 const mockDict = {

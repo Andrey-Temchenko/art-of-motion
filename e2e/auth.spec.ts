@@ -1,5 +1,8 @@
 import {test, expect} from '@playwright/test';
 
+// From supabase/seed.sql: a slot that both test people have booked.
+const BOOKED_SLOT_PATH = '/en/admin/slots/aaaa0000-0000-0000-0000-000000000006';
+
 test.describe('Authentication and Route Protection', () => {
   test.describe('Unauthenticated user', () => {
     // Clear storage state so the user is completely unauthenticated
@@ -38,6 +41,40 @@ test.describe('Authentication and Route Protection', () => {
       // the user might see a 403 or be redirected back to the dashboard.
       // toHaveURL automatically waits for the redirect to complete.
       await expect(page).toHaveURL(/.*\/dashboard/);
+    });
+  });
+
+  // A layout's redirect does not stop its page from rendering, so the response itself is checked, not the screen.
+  test.describe('Slot details never reach anyone but an admin', () => {
+    test.use({storageState: 'playwright/.auth/user.json', locale: 'en-US'});
+
+    test('in the answer to a client opening the page', async ({page}) => {
+      const response = await page.request.get(BOOKED_SLOT_PATH);
+
+      expect(await response.text()).not.toContain('admin@test.com');
+    });
+
+    test('in the answer to an action request without a session', async ({page, playwright, baseURL}) => {
+      // The proxy lets action requests through, so the request needs the id of a real action: sign-out's.
+      await page.goto('/en/dashboard/schedule');
+      await page.route('**/*', route => (route.request().method() === 'POST' ? route.abort() : route.continue()));
+      const signOutRequest = page.waitForRequest(request => 'next-action' in request.headers());
+      await page.getByTestId('user-menu-trigger').click();
+      await page.getByTestId('sign-out-btn').click();
+      const actionId = (await signOutRequest).headers()['next-action'];
+
+      const anonymous = await playwright.request.newContext({baseURL, storageState: {cookies: [], origins: []}});
+      const response = await anonymous.post(BOOKED_SLOT_PATH, {
+        headers: {
+          'next-action': actionId,
+          'content-type': 'text/plain;charset=UTF-8',
+          cookie: 'sb-127-auth-token=junk'
+        },
+        data: '[{}]'
+      });
+
+      expect(await response.text()).not.toContain('admin@test.com');
+      await anonymous.dispose();
     });
   });
 
