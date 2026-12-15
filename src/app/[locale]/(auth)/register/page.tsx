@@ -13,11 +13,12 @@ import {ROUTES, buildRoute, getSignedInPath, withRequestedAddress} from '@/confi
 import {useClientDictionary} from '@/lib/i18n/useClientDictionary';
 import {registerSchema, type RegisterInput} from '@/lib/validators/auth';
 
-import {signUpAction, signInWithGoogle} from '@/actions/auth';
+import {signUpAction} from '@/actions/auth';
 
 import {useAuthFormError} from '@/hooks/useAuthFormError';
 import {useRequestedAddress} from '@/hooks/useRequestedAddress';
 
+import {GoogleSignIn} from '@/components/auth/GoogleSignIn';
 import {Button} from '@/components/ui/button';
 import {Card, CardContent, CardDescription, CardHeader, CardTitle} from '@/components/ui/card';
 import {Input} from '@/components/ui/input';
@@ -136,37 +137,7 @@ export default function RegisterPage() {
           </div>
         </form>
 
-        <div className="relative mt-2 mb-6">
-          <div className="absolute inset-0 flex items-center">
-            <span className="border-border w-full border-t" />
-          </div>
-          <div className="relative flex justify-center text-xs font-medium tracking-wider uppercase">
-            <span className="bg-card text-muted-foreground px-4">Or</span>
-          </div>
-        </div>
-
-        <form action={signInWithGoogle}>
-          <input type="hidden" name="redirectUrl" value={requestedAddress || `/${locale}`} />
-          <Button
-            type="submit"
-            variant="outline"
-            className="text-foreground border-border/80 bg-background hover:bg-secondary hover:border-primary/50 h-14 w-full rounded-full border font-bold shadow-sm transition-all duration-300">
-            <svg
-              className="mr-3 h-5 w-5"
-              aria-hidden="true"
-              focusable="false"
-              data-prefix="fab"
-              data-icon="google"
-              role="img"
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 488 512">
-              <path
-                fill="currentColor"
-                d="M488 261.8C488 403.3 391.1 504 248 504 110.8 504 0 393.2 0 256S110.8 8 248 8c66.8 0 123 24.5 166.3 64.9l-67.5 64.9C258.5 52.6 94.3 116.6 94.3 256c0 86.5 69.1 156.6 153.7 156.6 98.2 0 135-70.4 140.8-106.9H248v-85.3h236.1c2.3 12.7 3.9 24.9 3.9 41.4z"></path>
-            </svg>
-            Continue with Google
-          </Button>
-        </form>
+        <GoogleSignIn />
 
         <div className="text-muted-foreground mt-8 pb-4 text-center text-sm font-medium">
           {dict.auth.haveAccount}{' '}

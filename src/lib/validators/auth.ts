@@ -11,6 +11,11 @@ export const registerSchema = z.object({
   password: z.string().min(6, 'shortPassword')
 });
 
+export const googleSignInSchema = z.object({
+  /** Where to go afterwards; the auth callback checks it when the person comes back. */
+  requestedAddress: z.string()
+});
+
 export const resetPasswordSchema = z.object({
   email: z.email('invalidEmail')
 });

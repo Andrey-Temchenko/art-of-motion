@@ -21,6 +21,22 @@ export async function signUp({fullName, email, password}: RegistrationData): Pro
   return data.user;
 }
 
+export async function getGoogleSignInUrl(returnTo: string): Promise<string> {
+  const supabase = await createClient();
+  const {data, error} = await supabase.auth.signInWithOAuth({provider: 'google', options: {redirectTo: returnTo}});
+
+  if (error) throw error;
+  return data.url;
+}
+
+export async function exchangeCode(code: string): Promise<User> {
+  const supabase = await createClient();
+  const {data, error} = await supabase.auth.exchangeCodeForSession(code);
+
+  if (error) throw error;
+  return data.user;
+}
+
 export async function signOut(): Promise<void> {
   const supabase = await createClient();
   const {error} = await supabase.auth.signOut({scope: 'local'});

@@ -5,50 +5,36 @@ import {redirect} from 'next/navigation';
 
 import {z} from 'zod';
 
-import {ROUTES} from '@/config/navigation';
+import {CALLBACK_ADDRESS_PARAM, ROUTES} from '@/config/navigation';
 import {siteConfig} from '@/config/site';
 
 import {defineAction, ok} from '@/lib/actions/defineAction';
 import {createClient} from '@/lib/supabase/server';
-import {loginSchema, registerSchema} from '@/lib/validators/auth';
+import {googleSignInSchema, loginSchema, registerSchema} from '@/lib/validators/auth';
 
-import {signIn, signOut, signUp} from '@/services/authService';
+import {signIn, signOut, signUp, startGoogleSignIn} from '@/services/authService';
 
 import type {AuthActionResponse} from './types';
 
-export async function signInWithGoogle(formData?: FormData): Promise<void> {
-  const supabase = await createClient();
-  const headersList = await headers();
-  const origin = headersList.get('origin') || siteConfig.baseUrl;
-
-  let localePrefix = '';
-  const referer = headersList.get('referer');
-  if (referer) {
-    try {
-      const match = new URL(referer).pathname.match(/^\/([a-z]{2})(?:\/|$)/);
-      if (match) localePrefix = match[0].replace(/\/$/, '');
-    } catch {}
-  }
-
-  const redirectUrl = formData?.get('redirectUrl') as string | undefined;
-  const nextParam = redirectUrl ? `?next=${encodeURIComponent(redirectUrl)}` : '';
-
-  const {data, error} = await supabase.auth.signInWithOAuth({
-    provider: 'google',
-    options: {
-      redirectTo: `${origin}/api/auth/callback${nextParam}`
-    }
-  });
-
-  if (error) {
-    console.error('Google OAuth error:', error.message);
-    return redirect(`${localePrefix}/login?error=Could not authenticate+with+Google`);
-  }
-
-  if (data.url) {
-    redirect(data.url);
-  }
+/** The address of the site the person is on, for the links given to Supabase. */
+async function getSiteOrigin(): Promise<string> {
+  return (await headers()).get('origin') || siteConfig.baseUrl;
 }
+
+/**
+ * Starts a sign-in with Google by redirecting there, so it returns only failures. From Google the person
+ * comes to the auth callback, which leads them to the requested address, in the language it has.
+ */
+export const signInWithGoogleAction = defineAction({
+  access: 'public',
+  input: googleSignInSchema,
+  run: async ({requestedAddress}) => {
+    const callback = `${await getSiteOrigin()}${ROUTES.AUTH.CALLBACK}`;
+    const callbackUrl = `${callback}?${CALLBACK_ADDRESS_PARAM}=${encodeURIComponent(requestedAddress)}`;
+    return redirect(await startGoogleSignIn(callbackUrl));
+  },
+  invalidates: []
+});
 
 /** Signs a person in with an email and a password. Success data is their role. */
 export const signInAction = defineAction({
@@ -72,11 +58,8 @@ export const signUpAction = defineAction({
 export async function resetPassword(data: {email: string}): Promise<AuthActionResponse> {
   const supabase = await createClient();
 
-  const headersList = await headers();
-  const origin = headersList.get('origin') || siteConfig.baseUrl;
-
   const {error} = await supabase.auth.resetPasswordForEmail(data.email, {
-    redirectTo: `${origin}/api/auth/callback?next=${ROUTES.AUTH.RESET_PASSWORD}/update`
+    redirectTo: `${await getSiteOrigin()}${ROUTES.AUTH.CALLBACK}?${CALLBACK_ADDRESS_PARAM}=${ROUTES.AUTH.NEW_PASSWORD}`
   });
 
   if (error) {

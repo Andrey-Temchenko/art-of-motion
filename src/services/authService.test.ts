@@ -6,7 +6,7 @@ import {USER_ROLE} from '@/constants/roles';
 import {createMockRepositories} from '@/repositories/mockRepositories';
 import type {MockRepositoryRegistry} from '@/repositories/mockRepositories';
 
-import {signIn, signOut, signUp} from './authService';
+import {completeSignIn, signIn, signOut, signUp, startGoogleSignIn} from './authService';
 import {DomainError} from './types';
 
 function person(id: string): User {
@@ -98,6 +98,50 @@ describe('authService', () => {
       mockRepos.auth.signUp.mockRejectedValue(error);
 
       await expect(signUp(registration, mockRepos)).rejects.toBe(error);
+    });
+  });
+
+  describe('startGoogleSignIn', () => {
+    const callbackUrl = 'https://site.example/api/auth/callback?next=%2Fru';
+
+    it("returns Google's address, which leads back to the callback", async () => {
+      mockRepos.auth.getGoogleSignInUrl.mockImplementation(
+        async returnTo => `https://google.example/?back=${returnTo}`
+      );
+
+      await expect(startGoogleSignIn(callbackUrl, mockRepos)).resolves.toBe(
+        `https://google.example/?back=${callbackUrl}`
+      );
+    });
+
+    it("lets Supabase's error through unchanged, so that its real cause is logged", async () => {
+      const error = new AuthApiError('Any text', 500, 'unexpected_failure');
+      mockRepos.auth.getGoogleSignInUrl.mockRejectedValue(error);
+
+      await expect(startGoogleSignIn(callbackUrl, mockRepos)).rejects.toBe(error);
+    });
+  });
+
+  describe('completeSignIn', () => {
+    it.each([USER_ROLE.CLIENT, USER_ROLE.ADMIN])(
+      'returns the role of the person the code belongs to: %s',
+      async role => {
+        mockRepos.auth.exchangeCode.mockImplementation(async code => person(`owner-of-${code}`));
+        mockRepos.profile.getProfileRoleById.mockImplementation(async id => {
+          if (id !== 'owner-of-code-1') throw new Error(`Asked for the role of ${id}`);
+          return role;
+        });
+
+        await expect(completeSignIn('code-1', mockRepos)).resolves.toBe(role);
+      }
+    );
+
+    it('lets the refusal of a code through unchanged, and asks for no role', async () => {
+      const error = new AuthApiError('Any text', 404, 'flow_state_not_found');
+      mockRepos.auth.exchangeCode.mockRejectedValue(error);
+
+      await expect(completeSignIn('code-1', mockRepos)).rejects.toBe(error);
+      expect(mockRepos.profile.getProfileRoleById).not.toHaveBeenCalled();
     });
   });
 

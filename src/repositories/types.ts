@@ -92,6 +92,10 @@ export interface IAuthRepository {
   signInWithPassword(credentials: EmailCredentials): Promise<User>;
   /** Creates the account and, as the project asks for no email confirmation, signs the person in. */
   signUp(registration: RegistrationData): Promise<User>;
+  /** Google's address, where the person signs in; from there they come back to `returnTo`. */
+  getGoogleSignInUrl(returnTo: string): Promise<string>;
+  /** Opens the session for a one-time code from Google or a reset link; works only in the browser that asked for it. */
+  exchangeCode(code: string): Promise<User>;
   /** Ends the session on this device only; the person's other sessions stay. */
   signOut(): Promise<void>;
 }

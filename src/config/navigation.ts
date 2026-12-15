@@ -19,7 +19,11 @@ export const ROUTES = {
   AUTH: {
     LOGIN: '/login',
     REGISTER: '/register',
-    RESET_PASSWORD: '/reset-password'
+    RESET_PASSWORD: '/reset-password',
+    /** Where a person sets a new password; a reset link leads here. */
+    NEW_PASSWORD: '/reset-password/update',
+    /** The route handler that Google and the reset link return to. It has no language in its address. */
+    CALLBACK: '/api/auth/callback'
   },
   MARKETING: {
     HOME: '/'
@@ -50,6 +54,9 @@ export const buildRoute = (locale: string, route: string): string => {
 /** The query parameter that carries the address a person was going to when they were sent to sign in. */
 export const REQUESTED_ADDRESS_PARAM = 'redirect';
 
+/** The query parameter that carries the requested address to the auth callback and back. */
+export const CALLBACK_ADDRESS_PARAM = 'next';
+
 /**
  * Adds the requested address to a link to an auth page, so that it survives the way there. The address
  * is passed on as it came: `getSignedInPath` checks it when it is used.
@@ -66,31 +73,67 @@ export const getSignedInPath = (requested: string | null, role: UserRoleType, lo
   const allowedSections =
     role === USER_ROLE.ADMIN ? [ROUTES.DASHBOARD.ROOT, ROUTES.ADMIN.DASHBOARD] : [ROUTES.DASHBOARD.ROOT];
 
-  const address = requested ? parseOwnAddress(requested) : null;
-  if (address) {
-    const language = locales.find(candidate => address.pathname.startsWith(`/${candidate}/`));
-    const route = language ? address.pathname.slice(`/${language}`.length) : address.pathname;
-
-    if (allowedSections.some(section => route === section || route.startsWith(`${section}/`))) {
-      return `${buildRoute(locale, route)}${address.search}${address.hash}`;
-    }
+  const address = parseOwnAddress(requested);
+  if (
+    address &&
+    allowedSections.some(section => address.route === section || address.route.startsWith(`${section}/`))
+  ) {
+    return `${buildRoute(locale, address.route)}${address.suffix}`;
   }
 
   return buildRoute(locale, getDefaultDashboardRoute(role));
 };
 
 /**
+ * The requested address in the given language, or the home page in it when there is no address on this site.
+ * The trip to Google carries the language this way. It does not check where the address leads:
+ * `getSignedInPath` does that when it is used.
+ */
+export const localizeAddress = (requested: string | null, locale: Locale): string => {
+  const address = parseOwnAddress(requested);
+  return address ? `${buildRoute(locale, address.route)}${address.suffix}` : buildRoute(locale, ROUTES.MARKETING.HOME);
+};
+
+/** The language in an address on this site, or null when it has none. */
+export const getAddressLocale = (address: string | null): Locale | null => parseOwnAddress(address)?.locale ?? null;
+
+/** Whether the address is exactly the new password page, with or without a language. */
+export const isNewPasswordAddress = (address: string | null): boolean =>
+  address === ROUTES.AUTH.NEW_PASSWORD ||
+  locales.some(locale => address === buildRoute(locale, ROUTES.AUTH.NEW_PASSWORD));
+
+interface OwnAddress {
+  /** The language the path starts with, or null. */
+  locale: Locale | null;
+  /** The path without the language. */
+  route: string;
+  /** The query and the hash. */
+  suffix: string;
+}
+
+/**
  * Reads an address the way a browser does (`..`, backslashes and tabs included). Returns null unless it
  * stays on the site it is opened from.
  */
-const parseOwnAddress = (address: string): URL | null => {
+const parseOwnAddress = (address: string | null): OwnAddress | null => {
+  if (!address) return null;
+
   const ownSite = 'http://own-site.invalid';
+  let url: URL;
   try {
-    const url = new URL(address, ownSite);
-    return url.origin === ownSite ? url : null;
+    url = new URL(address, ownSite);
   } catch {
     return null;
   }
+  if (url.origin !== ownSite) return null;
+
+  const {pathname, search, hash} = url;
+  const locale = locales.find(candidate => pathname === `/${candidate}` || pathname.startsWith(`/${candidate}/`));
+  return {
+    locale: locale ?? null,
+    route: locale ? pathname.slice(`/${locale}`.length) || ROUTES.MARKETING.HOME : pathname,
+    suffix: `${search}${hash}`
+  };
 };
 
 /**
