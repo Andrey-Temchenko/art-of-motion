@@ -1,7 +1,10 @@
 import React from 'react';
 
+import {USER_ROLE} from '@/constants/roles';
+
 import type {Locale} from '@/lib/i18n/config';
 import {getDictionary} from '@/lib/i18n/getDictionary';
+import {requireRole} from '@/lib/supabase/session';
 
 import {getAdminClientsList} from '@/services/adminService';
 
@@ -9,6 +12,8 @@ import {ClientsTable} from '@/components/admin/clients/ClientsTable';
 
 export default async function AdminClientsPage(props: {params: Promise<{locale: Locale}>}) {
   const {locale} = await props.params;
+  await requireRole([USER_ROLE.ADMIN]);
+
   const dict = await getDictionary(locale);
   const clients = await getAdminClientsList();
 

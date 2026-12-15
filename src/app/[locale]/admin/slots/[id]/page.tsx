@@ -4,10 +4,12 @@ import React from 'react';
 import {BOOKING_STATUS} from '@/constants/bookingStatus';
 import {DATE_FORMATS} from '@/constants/dateFormats';
 import {CLUB_LOCATION_VALUES} from '@/constants/locations';
+import {USER_ROLE} from '@/constants/roles';
 import {SLOT_STATUS} from '@/constants/slotStatus';
 
 import type {Locale} from '@/lib/i18n/config';
 import {getDictionary} from '@/lib/i18n/getDictionary';
+import {requireRole} from '@/lib/supabase/session';
 import {getDateFnsLocale} from '@/lib/utils/date';
 import {getLocationLabel} from '@/lib/utils/locations';
 import {formatKyivTime} from '@/lib/utils/timezone';
@@ -29,6 +31,8 @@ interface SlotDetailsPageProps {
 export default async function SlotDetailsPage({params}: SlotDetailsPageProps) {
   const resolvedParams = await params;
   const {locale, id} = resolvedParams;
+  // The layout's check is not enough: the page renders alongside it, and these reads bypass RLS.
+  await requireRole([USER_ROLE.ADMIN]);
 
   const dict = await getDictionary(locale);
   const t = dict.admin.slotDetailsPage;
