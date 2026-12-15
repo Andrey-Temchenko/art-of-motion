@@ -36,7 +36,7 @@ const ALLOWED_ROLES = {
 export function defineAction<
   Schema extends z.ZodType,
   Data,
-  Code extends string,
+  Code extends string = never,
   DeclaredDomainError extends DomainErrorCode = never
 >(
   definition: ActionDefinition<Schema, Data, Code, DeclaredDomainError>
