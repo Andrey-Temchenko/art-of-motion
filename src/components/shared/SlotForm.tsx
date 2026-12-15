@@ -1,5 +1,6 @@
 'use client';
 
+import {unstable_rethrow} from 'next/navigation';
 import React, {useState, useEffect, useCallback, useTransition} from 'react';
 
 import {zodResolver} from '@hookform/resolvers/zod';
@@ -46,6 +47,8 @@ interface SlotFormProps {
 export function SlotForm({workoutTypes, locationOptions, slotId, initialData, onSuccess}: SlotFormProps) {
   const dictionary = useDictionary();
   const dict = dictionary.admin.slotsPage.form;
+  const resultTexts = dictionary.admin.slotsPage.actionResult;
+  const errorTexts = {...dictionary.actionErrors, NOT_FOUND: resultTexts.notFound};
   const [isPending, startTransition] = useTransition();
 
   const defaultLocation = locationOptions[0]?.value || CLUB_LOCATION_VALUES[0];
@@ -113,30 +116,25 @@ export function SlotForm({workoutTypes, locationOptions, slotId, initialData, on
     updateStartAndEndTimes(date, startHour, startMinute, duration);
   }, [date, startHour, startMinute, duration, updateStartAndEndTimes]);
 
-  const onSubmit = (data: CreateSlotInput) => {
+  const onSubmit = (slot: CreateSlotInput) => {
     startTransition(async () => {
-      // Need FormData to match the server action signature
-      const formData = new FormData();
-      Object.entries(data).forEach(([key, value]) => {
-        formData.append(key, value.toString());
-      });
+      try {
+        const result = slotId ? await editSlotAction({slotId, slot}) : await createSlotAction(slot);
 
-      let result;
-      if (slotId) {
-        result = await editSlotAction(slotId, {success: false}, formData);
-      } else {
-        result = await createSlotAction({success: false}, formData);
-      }
-
-      if (result.success) {
-        toast.success(result.message);
-        if (!slotId) {
-          form.reset();
-          setDate(undefined);
+        if (result.success) {
+          toast.success(slotId ? resultTexts.updated : resultTexts.created);
+          if (!slotId) {
+            form.reset();
+            setDate(undefined);
+          }
+          if (onSuccess) onSuccess();
+        } else {
+          toast.error(errorTexts[result.error]);
         }
-        if (onSuccess) onSuccess();
-      } else {
-        toast.error(result.message || (slotId ? 'Error updating slot' : 'Error creating slot'));
+      } catch (err) {
+        unstable_rethrow(err);
+        console.error('Save slot error', err);
+        toast.error(errorTexts.UNEXPECTED);
       }
     });
   };

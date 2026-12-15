@@ -108,10 +108,11 @@ describe('slotTemplateService', () => {
       });
     });
 
-    it('should throw DomainError(DB_ERROR) if insert fails', async () => {
-      mockRepos.slotTemplate.insertSlotTemplate.mockRejectedValue(new Error('Insert error'));
+    it('lets the database error through unwrapped if insert fails', async () => {
+      const databaseError = new Error('Insert error');
+      mockRepos.slotTemplate.insertSlotTemplate.mockRejectedValue(databaseError);
 
-      await expect(createSlotTemplate(validData, mockRepos)).rejects.toMatchObject({code: 'DB_ERROR'});
+      await expect(createSlotTemplate(validData, mockRepos)).rejects.toBe(databaseError);
     });
   });
 
@@ -136,10 +137,11 @@ describe('slotTemplateService', () => {
       expect(mockRepos.slotTemplate.updateSlotTemplate).toHaveBeenCalledWith('t-1', validData);
     });
 
-    it('should throw DomainError(DB_ERROR) if update fails', async () => {
-      mockRepos.slotTemplate.updateSlotTemplate.mockRejectedValue(new Error('Update error'));
+    it('lets the database error through unwrapped if update fails', async () => {
+      const databaseError = new Error('Update error');
+      mockRepos.slotTemplate.updateSlotTemplate.mockRejectedValue(databaseError);
 
-      await expect(updateSlotTemplate('t-1', validData, mockRepos)).rejects.toMatchObject({code: 'DB_ERROR'});
+      await expect(updateSlotTemplate('t-1', validData, mockRepos)).rejects.toBe(databaseError);
     });
   });
 
@@ -153,10 +155,11 @@ describe('slotTemplateService', () => {
       expect(result).toBe(true);
     });
 
-    it('should throw DomainError(DB_ERROR) if toggle fails', async () => {
-      mockRepos.slotTemplate.toggleSlotTemplateActive.mockRejectedValue(new Error('Toggle error'));
+    it('lets the database error through unwrapped if toggle fails', async () => {
+      const databaseError = new Error('Toggle error');
+      mockRepos.slotTemplate.toggleSlotTemplateActive.mockRejectedValue(databaseError);
 
-      await expect(toggleSlotTemplateActive('t-1', mockRepos)).rejects.toMatchObject({code: 'DB_ERROR'});
+      await expect(toggleSlotTemplateActive('t-1', mockRepos)).rejects.toBe(databaseError);
     });
   });
 
@@ -168,10 +171,11 @@ describe('slotTemplateService', () => {
       expect(mockRepos.slotTemplate.deleteSlotTemplate).toHaveBeenCalledWith('t-1');
     });
 
-    it('should throw DomainError(DB_ERROR) if delete fails', async () => {
-      mockRepos.slotTemplate.deleteSlotTemplate.mockRejectedValue(new Error('Delete error'));
+    it('lets the database error through unwrapped if delete fails', async () => {
+      const databaseError = new Error('Delete error');
+      mockRepos.slotTemplate.deleteSlotTemplate.mockRejectedValue(databaseError);
 
-      await expect(deleteSlotTemplate('t-1', mockRepos)).rejects.toMatchObject({code: 'DB_ERROR'});
+      await expect(deleteSlotTemplate('t-1', mockRepos)).rejects.toBe(databaseError);
     });
   });
 

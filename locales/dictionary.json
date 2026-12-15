@@ -1022,6 +1022,28 @@
         "ru": "Нет предстоящих слотов",
         "en": "No upcoming slots"
       },
+      "actionResult": {
+        "created": {
+          "uk": "Слот створено",
+          "ru": "Слот создан",
+          "en": "Slot created"
+        },
+        "updated": {
+          "uk": "Слот оновлено",
+          "ru": "Слот обновлён",
+          "en": "Slot updated"
+        },
+        "cancelled": {
+          "uk": "Слот і всі броні на нього скасовано",
+          "ru": "Слот и все брони на него отменены",
+          "en": "The slot and every booking on it are cancelled"
+        },
+        "notFound": {
+          "uk": "Цього слоту вже не існує. Оновіть сторінку",
+          "ru": "Этого слота больше не существует. Обновите страницу",
+          "en": "This slot no longer exists. Please refresh the page"
+        }
+      },
       "form": {
         "workoutType": {
           "uk": "Тип тренування",
@@ -1077,11 +1099,6 @@
           "uk": "Створити слот",
           "ru": "Создать слот",
           "en": "Create Slot"
-        },
-        "overlapError": {
-          "uk": "Тренер уже зайнятий у цей час! Перевірте розклад.",
-          "ru": "Тренер уже занят в это время! Проверьте расписание.",
-          "en": "The trainer is already busy at this time! Check the schedule."
         }
       },
       "table": {
@@ -1147,6 +1164,33 @@
         "uk": "Вже створені слоти залишаться без змін. Цю дію не можна скасувати.",
         "ru": "Уже созданные слоты останутся без изменений. Это действие нельзя отменить.",
         "en": "Already created slots remain unchanged. This action cannot be undone."
+      },
+      "actionSuccess": {
+        "created": {
+          "uk": "Шаблон створено",
+          "ru": "Шаблон создан",
+          "en": "Template created"
+        },
+        "updated": {
+          "uk": "Шаблон оновлено",
+          "ru": "Шаблон обновлён",
+          "en": "Template updated"
+        },
+        "activated": {
+          "uk": "Шаблон активовано",
+          "ru": "Шаблон активирован",
+          "en": "Template activated"
+        },
+        "deactivated": {
+          "uk": "Шаблон деактивовано",
+          "ru": "Шаблон деактивирован",
+          "en": "Template deactivated"
+        },
+        "deleted": {
+          "uk": "Шаблон видалено",
+          "ru": "Шаблон удалён",
+          "en": "Template deleted"
+        }
       },
       "cancel": {
         "uk": "Скасувати",
@@ -1544,16 +1588,6 @@
           "uk": "Бронь не знайдено",
           "ru": "Бронь не найдена",
           "en": "Booking not found"
-        },
-        "failed": {
-          "uk": "Не вдалося скасувати бронь",
-          "ru": "Не удалось отменить бронь",
-          "en": "Failed to cancel the booking"
-        },
-        "unauthorized": {
-          "uk": "Неавторизований доступ",
-          "ru": "Неавторизованный доступ",
-          "en": "Unauthorized access"
         }
       },
       "noBookings": {
@@ -1766,66 +1800,68 @@
         "ru": "Отменить эту бронь потом не получится: время для отмены уже прошло",
         "en": "You will not be able to cancel this booking: the cancellation deadline has passed"
       },
-      "errorGeneric": {
-        "uk": "Помилка бронювання",
-        "ru": "Ошибка бронирования",
-        "en": "Error booking slot"
-      },
-      "errorUnauthorized": {
-        "uk": "Неавторизований доступ",
-        "ru": "Неавторизованный доступ",
-        "en": "Unauthorized access"
-      },
-      "errorInvalidSlot": {
-        "uk": "Некоректний ID слоту",
-        "ru": "Некорректный ID слота",
-        "en": "Invalid slot ID"
-      },
-      "errorSlotFull": {
-        "uk": "Вибачте, це тренування щойно заповнилось!",
-        "ru": "Извините, эта тренировка только что заполнилась!",
-        "en": "Sorry, this slot just filled up!"
-      },
-      "errorSlotNotBookable": {
-        "uk": "Це тренування вже недоступне для бронювання",
-        "ru": "Эта тренировка уже недоступна для бронирования",
-        "en": "This slot is no longer available for booking"
-      },
-      "errorAlreadyBooked": {
-        "uk": "Ви вже забронювали це тренування",
-        "ru": "Вы уже забронировали эту тренировку",
-        "en": "You have already booked this slot"
-      },
-      "errorDatabase": {
-        "uk": "Помилка бази даних під час бронювання",
-        "ru": "Ошибка базы данных при бронировании",
-        "en": "Database error occurred while booking"
-      },
       "successBooked": {
         "uk": "Тренування успішно заброньовано!",
         "ru": "Тренировка успешно забронирована!",
         "en": "Slot booked successfully!"
       },
-      "errorCancelPastDeadline": {
-        "uk": "Час для скасування цієї броні вже минув",
-        "ru": "Время для отмены этой брони уже прошло",
-        "en": "The cancellation deadline for this booking has passed"
-      },
-      "errorBookingNotFound": {
-        "uk": "Бронь не знайдено",
-        "ru": "Бронь не найдена",
-        "en": "Booking not found"
-      },
       "successCancelled": {
         "uk": "Бронь успішно скасовано!",
         "ru": "Бронь успешно отменена!",
         "en": "Booking successfully cancelled!"
-      },
-      "errorCancelFailed": {
-        "uk": "Не вдалося скасувати бронь.",
-        "ru": "Не удалось отменить бронь.",
-        "en": "Failed to cancel booking."
       }
+    }
+  },
+  "actionErrors": {
+    "SLOT_FULL": {
+      "uk": "Вибачте, це тренування щойно заповнилось!",
+      "ru": "Извините, эта тренировка только что заполнилась!",
+      "en": "Sorry, this slot just filled up!"
+    },
+    "SLOT_NOT_BOOKABLE": {
+      "uk": "Це тренування вже недоступне для бронювання",
+      "ru": "Эта тренировка уже недоступна для бронирования",
+      "en": "This slot is no longer available for booking"
+    },
+    "ALREADY_BOOKED": {
+      "uk": "Ви вже забронювали це тренування",
+      "ru": "Вы уже забронировали эту тренировку",
+      "en": "You have already booked this slot"
+    },
+    "PAST_DEADLINE": {
+      "uk": "Час для скасування цієї броні вже минув",
+      "ru": "Время для отмены этой брони уже прошло",
+      "en": "The cancellation deadline for this booking has passed"
+    },
+    "STARTED": {
+      "uk": "Тренування вже почалося",
+      "ru": "Тренировка уже началась",
+      "en": "This workout has already started"
+    },
+    "NOT_FOUND": {
+      "uk": "Не знайдено. Оновіть сторінку",
+      "ru": "Не найдено. Обновите страницу",
+      "en": "Not found. Please refresh the page"
+    },
+    "OVERLAP": {
+      "uk": "На цей час уже заплановано інше тренування",
+      "ru": "На это время уже запланирована другая тренировка",
+      "en": "Another workout already takes this time"
+    },
+    "CAPACITY_BELOW_BOOKINGS": {
+      "uk": "Місць не може бути менше, ніж підтверджених броней. Спершу скасуйте зайві броні",
+      "ru": "Мест не может быть меньше, чем подтверждённых броней. Сначала отмените лишние брони",
+      "en": "Capacity cannot be lower than the number of confirmed bookings. Cancel some bookings first"
+    },
+    "VALIDATION": {
+      "uk": "Дані не прийнято. Перевірте їх і спробуйте ще раз",
+      "ru": "Данные не приняты. Проверьте их и попробуйте ещё раз",
+      "en": "The data was not accepted. Check it and try again"
+    },
+    "UNEXPECTED": {
+      "uk": "Щось пішло не так. Спробуйте пізніше",
+      "ru": "Что-то пошло не так. Попробуйте позже",
+      "en": "Something went wrong. Please try again later"
     }
   }
 }

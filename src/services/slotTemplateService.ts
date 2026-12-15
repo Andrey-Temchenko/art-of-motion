@@ -8,7 +8,6 @@ import {getRepositories} from '@/repositories';
 import type {CreateSlotTemplateData, UpdateSlotTemplateData} from '@/repositories/types';
 
 import type {ProcessedSlotTemplate, ProcessedUpcomingOccurrence} from './types';
-import {DomainError} from './types';
 
 interface SlotTemplateInput {
   workout_type_id: string;
@@ -52,25 +51,21 @@ export async function getAllSlotTemplates(repos = getRepositories()): Promise<Pr
 }
 
 export async function createSlotTemplate(data: SlotTemplateInput, repos = getRepositories()): Promise<void> {
-  try {
-    const insertData: CreateSlotTemplateData = {
-      workout_type_id: data.workout_type_id,
-      location: data.location as ClubLocationType,
-      day_of_week: data.day_of_week as DayOfWeekType,
-      start_time_local: data.start_time_local,
-      duration_minutes: data.duration_minutes,
-      max_capacity: data.max_capacity,
-      price: data.price,
-      cancellation_deadline_hours: data.cancellation_deadline_hours,
-      is_active: true,
-      recurrence_start_date: data.recurrence_start_date,
-      recurrence_end_date: data.recurrence_end_date
-    };
+  const insertData: CreateSlotTemplateData = {
+    workout_type_id: data.workout_type_id,
+    location: data.location as ClubLocationType,
+    day_of_week: data.day_of_week as DayOfWeekType,
+    start_time_local: data.start_time_local,
+    duration_minutes: data.duration_minutes,
+    max_capacity: data.max_capacity,
+    price: data.price,
+    cancellation_deadline_hours: data.cancellation_deadline_hours,
+    is_active: true,
+    recurrence_start_date: data.recurrence_start_date,
+    recurrence_end_date: data.recurrence_end_date
+  };
 
-    await repos.slotTemplate.insertSlotTemplate(insertData);
-  } catch {
-    throw new DomainError('DB_ERROR', 'Database error occurred while creating template.');
-  }
+  await repos.slotTemplate.insertSlotTemplate(insertData);
 }
 
 export async function updateSlotTemplate(
@@ -78,40 +73,28 @@ export async function updateSlotTemplate(
   data: SlotTemplateInput,
   repos = getRepositories()
 ): Promise<void> {
-  try {
-    const updateData: UpdateSlotTemplateData = {
-      workout_type_id: data.workout_type_id,
-      location: data.location as ClubLocationType,
-      day_of_week: data.day_of_week as DayOfWeekType,
-      start_time_local: data.start_time_local,
-      duration_minutes: data.duration_minutes,
-      max_capacity: data.max_capacity,
-      price: data.price,
-      cancellation_deadline_hours: data.cancellation_deadline_hours,
-      recurrence_start_date: data.recurrence_start_date,
-      recurrence_end_date: data.recurrence_end_date
-    };
+  const updateData: UpdateSlotTemplateData = {
+    workout_type_id: data.workout_type_id,
+    location: data.location as ClubLocationType,
+    day_of_week: data.day_of_week as DayOfWeekType,
+    start_time_local: data.start_time_local,
+    duration_minutes: data.duration_minutes,
+    max_capacity: data.max_capacity,
+    price: data.price,
+    cancellation_deadline_hours: data.cancellation_deadline_hours,
+    recurrence_start_date: data.recurrence_start_date,
+    recurrence_end_date: data.recurrence_end_date
+  };
 
-    await repos.slotTemplate.updateSlotTemplate(id, updateData);
-  } catch {
-    throw new DomainError('DB_ERROR', 'Database error occurred while updating template.');
-  }
+  await repos.slotTemplate.updateSlotTemplate(id, updateData);
 }
 
 export async function toggleSlotTemplateActive(id: string, repos = getRepositories()): Promise<boolean> {
-  try {
-    return await repos.slotTemplate.toggleSlotTemplateActive(id);
-  } catch {
-    throw new DomainError('DB_ERROR', 'Database error occurred while toggling template state.');
-  }
+  return await repos.slotTemplate.toggleSlotTemplateActive(id);
 }
 
 export async function deleteSlotTemplate(id: string, repos = getRepositories()): Promise<void> {
-  try {
-    await repos.slotTemplate.deleteSlotTemplate(id);
-  } catch {
-    throw new DomainError('DB_ERROR', 'Database error occurred while deleting template.');
-  }
+  await repos.slotTemplate.deleteSlotTemplate(id);
 }
 
 export async function getUpcomingOccurrences(

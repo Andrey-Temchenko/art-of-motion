@@ -10,6 +10,11 @@ import type {CreateSlotData, UpdateSlotData} from '@/repositories/types';
 import type {ProcessedAdminSlot, ProcessedAdminSlotDetails, UpdateSlotInput} from './types';
 import {DomainError} from './types';
 
+/** Postgres's exclusion_violation; on slots it is the constraint `no_overlapping_active_slots`. */
+const EXCLUSION_VIOLATION = '23P01';
+/** Raised by the trigger function `check_slot_capacity_update`. */
+const CAPACITY_CHECK_VIOLATION = 'P0004';
+
 interface CreateSlotInput {
   workout_type_id: string;
   location: string;
@@ -25,18 +30,8 @@ export async function createSlot(validData: CreateSlotInput, repos = getReposito
   const utcStartTime = fromKyivTime(validData.start_time).toISOString();
   const utcEndTime = fromKyivTime(validData.end_time).toISOString();
 
-  const STATUS_SCHEDULED = SLOT_STATUS.SCHEDULED;
-
-  try {
-    const overlappingSlots = await repos.slot.findOverlappingSlots(utcStartTime, utcEndTime);
-    const isOverlapping = overlappingSlots && overlappingSlots.length > 0;
-    if (isOverlapping) {
-      throw new DomainError('OVERLAP', 'Trainer is already booked at this time!');
-    }
-  } catch (error) {
-    if (error instanceof DomainError) throw error;
-    throw new DomainError('DB_ERROR', 'Error checking time availability.');
-  }
+  const overlappingSlots = await repos.slot.findOverlappingSlots(utcStartTime, utcEndTime);
+  if (overlappingSlots.length > 0) throw overlapRefusal();
 
   try {
     await repos.slot.insertSlot({
@@ -46,16 +41,12 @@ export async function createSlot(validData: CreateSlotInput, repos = getReposito
       end_time: utcEndTime,
       max_capacity: validData.max_capacity,
       price: validData.price,
-      status: STATUS_SCHEDULED,
+      status: SLOT_STATUS.SCHEDULED,
       cancellation_deadline_hours: validData.cancellation_deadline_hours,
       slot_template_id: validData.slot_template_id
     });
   } catch (error) {
-    // Handle DB exclusion_violation from the EXCLUDE constraint (code 23P01)
-    if (error && typeof error === 'object' && 'code' in error && (error as {code: string}).code === '23P01') {
-      throw new DomainError('OVERLAP', 'Trainer is already booked at this time!');
-    }
-    throw new DomainError('DB_ERROR', 'Database error occurred while creating slot.');
+    throw translateWriteError(error);
   }
 }
 
@@ -126,15 +117,10 @@ export async function getSlotDetails(
 }
 
 export async function cancelAdminSlot(slotId: string, repos = getRepositories()): Promise<void> {
-  try {
-    const slot = await repos.slot.getAdminSlotDetails(slotId);
-    if (!slot) throw new DomainError('NOT_FOUND', 'Slot not found');
+  const slot = await repos.slot.getAdminSlotDetails(slotId);
+  if (!slot) throw notFoundRefusal();
 
-    await repos.slot.updateSlotStatus(slotId, SLOT_STATUS.CANCELLED);
-  } catch (error) {
-    if (error instanceof DomainError) throw error;
-    throw new DomainError('DB_ERROR', 'Database error occurred while cancelling slot.');
-  }
+  await repos.slot.updateSlotStatus(slotId, SLOT_STATUS.CANCELLED);
 }
 
 export async function updateAdminSlot(
@@ -142,55 +128,78 @@ export async function updateAdminSlot(
   updates: UpdateSlotInput,
   repos = getRepositories()
 ): Promise<void> {
+  const slot = await repos.slot.getAdminSlotDetails(slotId);
+  if (!slot) throw notFoundRefusal();
+
+  const confirmedCount = (slot.bookings || []).filter(b => b.status === BOOKING_STATUS.CONFIRMED).length;
+
+  // Defense-in-depth: the DB trigger `check_slot_capacity_update` also enforces
+  // this constraint (ERRCODE P0004) to guard against race conditions where two
+  // concurrent requests pass this app-level check. Do NOT remove this check
+  // thinking it's redundant with the trigger - the trigger is the safety net,
+  // this check refuses before the write is attempted.
+  if (updates.max_capacity !== undefined && updates.max_capacity < confirmedCount) {
+    throw capacityRefusal();
+  }
+
+  let utcStartTime = slot.start_time;
+  let utcEndTime = slot.end_time;
+
+  if (updates.start_time || updates.end_time) {
+    utcStartTime = updates.start_time ? fromKyivTime(updates.start_time).toISOString() : slot.start_time;
+    utcEndTime = updates.end_time ? fromKyivTime(updates.end_time).toISOString() : slot.end_time;
+
+    const overlappingSlots = await repos.slot.findOverlappingSlots(utcStartTime, utcEndTime, slotId);
+    if (overlappingSlots.length > 0) throw overlapRefusal();
+  }
+
+  const dbUpdates: UpdateSlotData = {
+    workout_type_id: updates.workout_type_id,
+    location: updates.location as ClubLocationType | undefined,
+    start_time: updates.start_time ? utcStartTime : undefined,
+    end_time: updates.end_time ? utcEndTime : undefined,
+    max_capacity: updates.max_capacity,
+    price: updates.price
+  };
+
+  // Clean up undefined values so Supabase doesn't overwrite columns with null
+  const cleanedUpdates = Object.fromEntries(
+    Object.entries(dbUpdates).filter(([, v]) => v !== undefined)
+  ) as UpdateSlotData;
+
   try {
-    const slot = await repos.slot.getAdminSlotDetails(slotId);
-    if (!slot) throw new DomainError('NOT_FOUND', 'Slot not found');
-
-    const confirmedCount = (slot.bookings || []).filter(b => b.status === BOOKING_STATUS.CONFIRMED).length;
-
-    // Defense-in-depth: the DB trigger `check_slot_capacity_update` also enforces
-    // this constraint (ERRCODE P0004) to guard against race conditions where two
-    // concurrent requests pass this app-level check. Do NOT remove this check
-    // thinking it's redundant with the trigger - the trigger is the safety net,
-    // this check provides a clean user-facing error without a DB round-trip.
-    if (updates.max_capacity !== undefined && updates.max_capacity < confirmedCount) {
-      throw new DomainError('CAPACITY_ERROR', 'Cannot decrease capacity below current confirmed bookings.');
-    }
-
-    let utcStartTime = slot.start_time;
-    let utcEndTime = slot.end_time;
-
-    if (updates.start_time || updates.end_time) {
-      utcStartTime = updates.start_time ? fromKyivTime(updates.start_time).toISOString() : slot.start_time;
-      utcEndTime = updates.end_time ? fromKyivTime(updates.end_time).toISOString() : slot.end_time;
-
-      const overlappingSlots = await repos.slot.findOverlappingSlots(utcStartTime, utcEndTime, slotId);
-      if (overlappingSlots && overlappingSlots.length > 0) {
-        throw new DomainError('OVERLAP', 'Trainer is already booked at this time!');
-      }
-    }
-
-    const dbUpdates: UpdateSlotData = {
-      workout_type_id: updates.workout_type_id,
-      location: updates.location as ClubLocationType | undefined,
-      start_time: updates.start_time ? utcStartTime : undefined,
-      end_time: updates.end_time ? utcEndTime : undefined,
-      max_capacity: updates.max_capacity,
-      price: updates.price
-    };
-
-    // Clean up undefined values so Supabase doesn't overwrite columns with null
-    const cleanedUpdates = Object.fromEntries(
-      Object.entries(dbUpdates).filter(([, v]) => v !== undefined)
-    ) as UpdateSlotData;
-
     await repos.slot.updateSlot(slotId, cleanedUpdates);
   } catch (error) {
-    if (error instanceof DomainError) throw error;
+    throw translateWriteError(error);
+  }
+}
 
-    if (error && typeof error === 'object' && 'code' in error && (error as {code: string}).code === 'P0004') {
-      throw new DomainError('CAPACITY_ERROR', 'Cannot decrease capacity below current confirmed bookings.');
-    }
-    throw new DomainError('DB_ERROR', 'Database error occurred while updating slot.');
+// helper methods
+
+function notFoundRefusal() {
+  return new DomainError('NOT_FOUND', 'Slot not found');
+}
+
+function overlapRefusal() {
+  return new DomainError('OVERLAP', 'Another slot that is not cancelled shares this time');
+}
+
+function capacityRefusal() {
+  return new DomainError('CAPACITY_BELOW_BOOKINGS', 'The capacity is below the confirmed bookings');
+}
+
+/**
+ * A write can still break a rule checked just before it, when another request gets in between; the
+ * database then refuses it. Turns that into the same refusal, and leaves any other error as it is.
+ */
+function translateWriteError(error: unknown): unknown {
+  const code = error && typeof error === 'object' && 'code' in error ? error.code : undefined;
+  switch (code) {
+    case EXCLUSION_VIOLATION:
+      return overlapRefusal();
+    case CAPACITY_CHECK_VIOLATION:
+      return capacityRefusal();
+    default:
+      return error;
   }
 }

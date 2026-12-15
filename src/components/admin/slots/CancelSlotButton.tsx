@@ -1,5 +1,6 @@
 'use client';
 
+import {unstable_rethrow} from 'next/navigation';
 import React, {useState, useTransition} from 'react';
 
 import {TrashIcon} from 'lucide-react';
@@ -27,19 +28,27 @@ interface CancelSlotButtonProps {
 export function CancelSlotButton({slotId}: CancelSlotButtonProps) {
   const dictionary = useDictionary();
   const dict = dictionary.admin.slotDetailsPage;
+  const resultTexts = dictionary.admin.slotsPage.actionResult;
+  const errorTexts = {...dictionary.actionErrors, NOT_FOUND: resultTexts.notFound};
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   const handleCancel = () => {
     startTransition(async () => {
-      const result = await cancelSlotAction(slotId);
-      if (result.success) {
-        toast.success(result.message);
-        setOpen(false);
-        // After cancelling, it's good to redirect back to slots page or just refresh.
-        // It's already revalidated in the action, but a client-side navigation might be nice.
-      } else {
-        toast.error(result.message);
+      try {
+        const result = await cancelSlotAction({slotId});
+        if (result.success) {
+          toast.success(resultTexts.cancelled);
+          setOpen(false);
+          // After cancelling, it's good to redirect back to slots page or just refresh.
+          // It's already revalidated in the action, but a client-side navigation might be nice.
+        } else {
+          toast.error(errorTexts[result.error]);
+        }
+      } catch (err) {
+        unstable_rethrow(err);
+        console.error('Cancel slot error', err);
+        toast.error(errorTexts.UNEXPECTED);
       }
     });
   };

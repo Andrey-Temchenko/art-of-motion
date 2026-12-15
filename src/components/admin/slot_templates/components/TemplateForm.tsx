@@ -1,5 +1,6 @@
 'use client';
 
+import {unstable_rethrow} from 'next/navigation';
 import React, {useState, useTransition} from 'react';
 
 import {zodResolver} from '@hookform/resolvers/zod';
@@ -46,6 +47,7 @@ interface TemplateFormProps {
 export function TemplateForm({workoutTypes, locationOptions, templateId, initialData, onSuccess}: TemplateFormProps) {
   const dictionary = useDictionary();
   const dict = dictionary.admin.slotTemplatesPage.form;
+  const successTexts = dictionary.admin.slotTemplatesPage.actionSuccess;
   const daysOfWeek = dictionary.admin.slotTemplatesPage.daysOfWeek as Record<string, string>;
   const [isPending, startTransition] = useTransition();
 
@@ -93,21 +95,24 @@ export function TemplateForm({workoutTypes, locationOptions, templateId, initial
     }
   };
 
-  const onSubmit = (data: SlotTemplateInput) => {
+  const onSubmit = (template: SlotTemplateInput) => {
     startTransition(async () => {
-      let result;
-      if (templateId) {
-        result = await updateSlotTemplateAction(templateId, data);
-      } else {
-        result = await createSlotTemplateAction(data);
-      }
+      try {
+        const result = templateId
+          ? await updateSlotTemplateAction({templateId, template})
+          : await createSlotTemplateAction(template);
 
-      if (result.success) {
-        toast.success(result.message);
-        if (!templateId) form.reset();
-        if (onSuccess) onSuccess();
-      } else {
-        toast.error(result.message || 'Error');
+        if (result.success) {
+          toast.success(templateId ? successTexts.updated : successTexts.created);
+          if (!templateId) form.reset();
+          if (onSuccess) onSuccess();
+        } else {
+          toast.error(dictionary.actionErrors[result.error]);
+        }
+      } catch (err) {
+        unstable_rethrow(err);
+        console.error('Save template error', err);
+        toast.error(dictionary.actionErrors.UNEXPECTED);
       }
     });
   };

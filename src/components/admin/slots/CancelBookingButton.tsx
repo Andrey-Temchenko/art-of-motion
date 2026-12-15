@@ -4,7 +4,7 @@ import React, {useState, useTransition} from 'react';
 
 import {toast} from 'sonner';
 
-import type {Locale} from '@/lib/i18n/config';
+import {BOOKING_OUTCOME} from '@/constants/bookingOutcome';
 
 import {useDictionary} from '@/providers/dictionaryProvider';
 
@@ -25,43 +25,52 @@ import {Button} from '@/components/ui/button';
 
 interface CancelBookingButtonProps {
   bookingId: string;
-  locale: Locale;
 }
 
-export function CancelBookingButton({bookingId, locale}: CancelBookingButtonProps) {
-  const dictionary = useDictionary();
-  const dict = dictionary.admin.slotDetailsPage;
+export function CancelBookingButton({bookingId}: CancelBookingButtonProps) {
+  const dict = useDictionary();
+  const texts = dict.admin.slotDetailsPage;
+  const resultTexts = texts.cancelBookingResult;
+  const successTexts = {
+    [BOOKING_OUTCOME.CANCELLED]: resultTexts.cancelled,
+    [BOOKING_OUTCOME.ALREADY_CANCELLED]: resultTexts.alreadyCancelled
+  };
+  const errorTexts = {
+    ...dict.actionErrors,
+    [BOOKING_OUTCOME.STARTED]: resultTexts.started,
+    [BOOKING_OUTCOME.NOT_FOUND]: resultTexts.notFound
+  };
   const [isPending, startTransition] = useTransition();
   const [isOpen, setIsOpen] = useState(false);
 
   const handleCancel = () => {
     startTransition(async () => {
       try {
-        const result = await cancelBookingAction(bookingId, locale);
+        const result = await cancelBookingAction({bookingId});
         if (result.success) {
-          toast.success(result.message);
+          toast.success(successTexts[result.data]);
           setIsOpen(false);
         } else {
-          toast.error(result.message);
+          toast.error(errorTexts[result.error]);
         }
       } catch (err) {
         console.error('Cancel booking error', err);
-        toast.error(dict.cancelBookingResult.failed);
+        toast.error(dict.actionErrors.UNEXPECTED);
       }
     });
   };
 
   return (
     <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
-      <AlertDialogTrigger render={<Button variant="destructive" size="sm" />}>{dict.cancelBooking}</AlertDialogTrigger>
+      <AlertDialogTrigger render={<Button variant="destructive" size="sm" />}>{texts.cancelBooking}</AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{dict.cancelDialog.title}</AlertDialogTitle>
-          <AlertDialogDescription>{dict.cancelDialog.desc}</AlertDialogDescription>
+          <AlertDialogTitle>{texts.cancelDialog.title}</AlertDialogTitle>
+          <AlertDialogDescription>{texts.cancelDialog.desc}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel onClick={() => setIsOpen(false)} disabled={isPending}>
-            {dict.cancelDialog.back}
+            {texts.cancelDialog.back}
           </AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
@@ -70,7 +79,7 @@ export function CancelBookingButton({bookingId, locale}: CancelBookingButtonProp
               e.preventDefault();
               handleCancel();
             }}>
-            {isPending ? '...' : dict.cancelDialog.confirm}
+            {isPending ? '...' : texts.cancelDialog.confirm}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

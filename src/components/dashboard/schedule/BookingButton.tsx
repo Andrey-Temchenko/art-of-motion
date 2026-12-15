@@ -19,7 +19,7 @@ interface BookingButtonProps {
 
 export function BookingButton({slotId, bookability}: BookingButtonProps) {
   const [isPending, startTransition] = useTransition();
-  const {dict, locale} = useClientDictionary();
+  const {dict} = useClientDictionary();
   const texts = dict.dashboardArea.booking;
 
   switch (bookability.kind) {
@@ -47,15 +47,16 @@ export function BookingButton({slotId, bookability}: BookingButtonProps) {
 
   const handleBook = () => {
     startTransition(async () => {
-      const formData = new FormData();
-      formData.append('slot_id', slotId);
-      formData.append('locale', locale);
-
-      const result = await bookSlotAction({success: false}, formData);
-      if (result.success) {
-        toast.success(result.message);
-      } else {
-        toast.error(result.message || texts.errorGeneric);
+      try {
+        const result = await bookSlotAction({slotId});
+        if (result.success) {
+          toast.success(texts.successBooked);
+        } else {
+          toast.error(dict.actionErrors[result.error]);
+        }
+      } catch (err) {
+        console.error('Book slot error', err);
+        toast.error(dict.actionErrors.UNEXPECTED);
       }
     });
   };

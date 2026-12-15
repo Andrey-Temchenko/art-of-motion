@@ -1,15 +1,10 @@
 'use server';
 
-import {revalidatePath} from 'next/cache';
-import {isRedirectError} from 'next/dist/client/components/redirect-error';
+import {z} from 'zod';
 
-import {flattenError} from 'zod';
+import {ROUTES} from '@/config/navigation';
 
-import {buildRevalidatePath, ROUTES} from '@/config/navigation';
-
-import {USER_ROLE} from '@/constants/roles';
-
-import {requireRole} from '@/lib/supabase/session';
+import {defineAction, ok} from '@/lib/actions/defineAction';
 import {uuidSchema} from '@/lib/validators/common';
 import {slotTemplateSchema} from '@/lib/validators/slotTemplates';
 
@@ -19,130 +14,41 @@ import {
   toggleSlotTemplateActive,
   deleteSlotTemplate
 } from '@/services/slotTemplateService';
-import {DomainError} from '@/services/types';
 
-import type {ActionState} from './types';
+export const createSlotTemplateAction = defineAction({
+  access: 'admin',
+  input: slotTemplateSchema,
+  run: async template => {
+    await createSlotTemplate(template);
+    return ok();
+  },
+  invalidates: [ROUTES.ADMIN.TEMPLATES]
+});
 
-export async function createSlotTemplateAction(input: unknown): Promise<ActionState> {
-  try {
-    await requireRole([USER_ROLE.ADMIN]);
-  } catch (error) {
-    if (isRedirectError(error)) throw error;
-    return {success: false, message: 'Unauthorized access'};
-  }
+export const updateSlotTemplateAction = defineAction({
+  access: 'admin',
+  input: z.object({templateId: uuidSchema, template: slotTemplateSchema}),
+  run: async ({templateId, template}) => {
+    await updateSlotTemplate(templateId, template);
+    return ok();
+  },
+  invalidates: [ROUTES.ADMIN.TEMPLATES]
+});
 
-  const validationResult = slotTemplateSchema.safeParse(input);
+/** Activates an inactive template and deactivates an active one. Success data says whether it is now active. */
+export const toggleSlotTemplateActiveAction = defineAction({
+  access: 'admin',
+  input: z.object({templateId: uuidSchema}),
+  run: async ({templateId}) => ok(await toggleSlotTemplateActive(templateId)),
+  invalidates: [ROUTES.ADMIN.TEMPLATES]
+});
 
-  if (!validationResult.success) {
-    return {
-      success: false,
-      message: 'Validation failed',
-      errors: flattenError(validationResult.error).fieldErrors
-    };
-  }
-
-  try {
-    await createSlotTemplate(validationResult.data);
-  } catch (error) {
-    if (error instanceof DomainError) {
-      return {success: false, message: error.message};
-    }
-    return {success: false, message: 'An unexpected error occurred.'};
-  }
-
-  revalidateTemplatePaths();
-
-  return {success: true, message: 'Template created successfully!'};
-}
-
-export async function updateSlotTemplateAction(templateId: string, input: unknown): Promise<ActionState> {
-  try {
-    await requireRole([USER_ROLE.ADMIN]);
-  } catch (error) {
-    if (isRedirectError(error)) throw error;
-    return {success: false, message: 'Unauthorized access'};
-  }
-
-  if (!uuidSchema.safeParse(templateId).success) {
-    return {success: false, message: 'Invalid template ID'};
-  }
-
-  const validationResult = slotTemplateSchema.safeParse(input);
-
-  if (!validationResult.success) {
-    return {
-      success: false,
-      message: 'Validation failed',
-      errors: flattenError(validationResult.error).fieldErrors
-    };
-  }
-
-  try {
-    await updateSlotTemplate(templateId, validationResult.data);
-  } catch (error) {
-    if (error instanceof DomainError) {
-      return {success: false, message: error.message};
-    }
-    return {success: false, message: 'An unexpected error occurred.'};
-  }
-
-  revalidateTemplatePaths();
-
-  return {success: true, message: 'Template updated successfully!'};
-}
-
-export async function toggleSlotTemplateActiveAction(templateId: string): Promise<ActionState> {
-  try {
-    await requireRole([USER_ROLE.ADMIN]);
-  } catch (error) {
-    if (isRedirectError(error)) throw error;
-    return {success: false, message: 'Unauthorized access'};
-  }
-
-  if (!uuidSchema.safeParse(templateId).success) {
-    return {success: false, message: 'Invalid template ID'};
-  }
-
-  try {
-    const newState = await toggleSlotTemplateActive(templateId);
-    revalidateTemplatePaths();
-    return {success: true, message: newState ? 'Template activated' : 'Template deactivated'};
-  } catch (error) {
-    if (error instanceof DomainError) {
-      return {success: false, message: error.message};
-    }
-    return {success: false, message: 'An unexpected error occurred.'};
-  }
-}
-
-export async function deleteSlotTemplateAction(templateId: string): Promise<ActionState> {
-  try {
-    await requireRole([USER_ROLE.ADMIN]);
-  } catch (error) {
-    if (isRedirectError(error)) throw error;
-    return {success: false, message: 'Unauthorized access'};
-  }
-
-  if (!uuidSchema.safeParse(templateId).success) {
-    return {success: false, message: 'Invalid template ID'};
-  }
-
-  try {
+export const deleteSlotTemplateAction = defineAction({
+  access: 'admin',
+  input: z.object({templateId: uuidSchema}),
+  run: async ({templateId}) => {
     await deleteSlotTemplate(templateId);
-  } catch (error) {
-    if (error instanceof DomainError) {
-      return {success: false, message: error.message};
-    }
-    return {success: false, message: 'An unexpected error occurred.'};
-  }
-
-  revalidateTemplatePaths();
-
-  return {success: true, message: 'Template deleted successfully!'};
-}
-
-// Helper methods
-
-function revalidateTemplatePaths() {
-  revalidatePath(buildRevalidatePath(ROUTES.ADMIN.TEMPLATES), 'page');
-}
+    return ok();
+  },
+  invalidates: [ROUTES.ADMIN.TEMPLATES]
+});
