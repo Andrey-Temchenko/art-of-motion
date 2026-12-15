@@ -141,9 +141,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - **Strict Layering**: Server Actions/Components call Services. Services call Repositories. Do not put database calls directly in Server Actions or UI components.
 - **Server Actions (Entry Points)**:
   - **Location**: MUST be placed in `src/actions/` (never adjacent to page or component files).
-  - **Authorization**: MUST independently verify the caller's session and permissions.
-  - **Validation**: MUST validate input with a `zod` schema before touching the database.
-  - **Return Values**: Should return a strictly typed result object (e.g. `{ success: true; data: X } | { success: false; error: string }`) rather than throwing raw errors across the server/client boundary.
+  - **Pipeline**: MUST be declared with `defineAction` (`src/lib/actions/defineAction.ts`), never as a hand-written `async function`. The reasons are in `docs/adr/0002-server-actions-return-codes.md`. The pipeline checks the session and role, validates the input, logs unexpected failures and refreshes the stale pages, so do none of that by hand in an action. The exception is `src/actions/auth.ts`, which moves to the pipeline in issue #44; do not copy its form.
+  - **Authorization**: `access` names who may call the action: `'admin'` or `'signedIn'`.
+  - **Validation**: `input` is the `zod` schema of one typed object (not `FormData`), including the ids the action works on.
+  - **Return Values**: `run` returns `ok(data)` or `fail(code)`; never return message text. Expected domain errors that a service throws are listed in `domainErrors`; any other error becomes `UNEXPECTED`. The screen turns the code into text through `actionErrors` in `locales/dictionary.json`.
+  - **Stale Pages**: `invalidates` lists the `ROUTES` whose pages the action makes stale. Do not call `revalidatePath` in an action.
 - **Service Layer (Domain Logic)**: All business logic, complex data transformations (e.g., grouping dates, calculating capacity), and domain error translation MUST reside in `src/services/`.
 - **Repository Layer (Data Access)**: `src/repositories/` must ONLY execute queries and return raw data. No domain logic, no complex data mapping. Throw raw database errors for the service to intercept.
 - **Dependency Injection (Testing Seam)**: Services must accept a repository registry as a default argument to allow easy mocking in unit tests (e.g., `export async function bookSlot(slotId, repos = getRepositories())`).
