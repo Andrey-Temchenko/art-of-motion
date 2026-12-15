@@ -57,7 +57,7 @@ describe('CancelSlotButton', () => {
   });
 
   it.each([
-    {code: 'NOT_FOUND' as const, text: 'Цього слота вже не існує. Оновіть сторінку'},
+    {code: 'NOT_FOUND' as const, text: 'Цього слоту вже не існує. Оновіть сторінку'},
     {code: 'VALIDATION' as const, text: 'Дані не прийнято. Перевірте їх і спробуйте ще раз'},
     {code: 'UNEXPECTED' as const, text: 'Щось пішло не так. Спробуйте пізніше'}
   ])('tells the admin why the cancellation failed with $code, and keeps the dialog open', async ({code, text}) => {

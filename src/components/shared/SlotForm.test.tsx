@@ -91,7 +91,7 @@ describe('SlotForm', () => {
       code: 'CAPACITY_BELOW_BOOKINGS' as const,
       text: 'Місць не може бути менше, ніж підтверджених броней. Спершу скасуйте зайві броні'
     },
-    {code: 'NOT_FOUND' as const, text: 'Цього слота вже не існує. Оновіть сторінку'},
+    {code: 'NOT_FOUND' as const, text: 'Цього слоту вже не існує. Оновіть сторінку'},
     {code: 'VALIDATION' as const, text: 'Дані не прийнято. Перевірте їх і спробуйте ще раз'},
     {code: 'UNEXPECTED' as const, text: 'Щось пішло не так. Спробуйте пізніше'}
   ])('shows the $code text when saving fails, and does not report success', async ({code, text}) => {

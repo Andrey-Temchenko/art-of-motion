@@ -1039,7 +1039,7 @@
           "en": "The slot and every booking on it are cancelled"
         },
         "notFound": {
-          "uk": "Цього слота вже не існує. Оновіть сторінку",
+          "uk": "Цього слоту вже не існує. Оновіть сторінку",
           "ru": "Этого слота больше не существует. Обновите страницу",
           "en": "This slot no longer exists. Please refresh the page"
         }

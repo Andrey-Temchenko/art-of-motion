@@ -39,7 +39,7 @@ test.describe.serial('Admin Slot Templates', () => {
     await slotSubmitBtn.click();
 
     // 8. Ensure success and it vanishes
-    await expect(page.getByText(/successfully|успешно/i).first()).toBeVisible({timeout: 10000});
+    await expect(page.getByText(/^(slot created|слот создан)$/i).first()).toBeVisible({timeout: 10000});
   });
 
   test('Admin sees overlap error when confirming conflicting occurrence', async ({page}) => {

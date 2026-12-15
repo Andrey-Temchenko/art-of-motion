@@ -28,17 +28,17 @@ const STALE_PAGES = [
   ['/[locale]/dashboard/schedule', 'page']
 ];
 
+beforeEach(() => {
+  vi.resetAllMocks();
+  const user = {id: 'admin-id'} as User;
+  vi.mocked(requireRole).mockResolvedValue({user, profile: {id: user.id, role: USER_ROLE.ADMIN} as Profile});
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 describe('cancelBookingAction (the admin cancels a client booking)', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    const user = {id: 'admin-id'} as User;
-    vi.mocked(requireRole).mockResolvedValue({user, profile: {id: user.id, role: USER_ROLE.ADMIN} as Profile});
-  });
-
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
   it.each([BOOKING_OUTCOME.CANCELLED, BOOKING_OUTCOME.ALREADY_CANCELLED])(
     'answers %s as success data, and refreshes the slot details, my-bookings and schedule pages',
     async outcome => {
@@ -104,16 +104,6 @@ describe('slot actions', () => {
   const edit = () => editSlotAction({slotId: SLOT_ID, slot: SLOT});
   const cancel = () => cancelSlotAction({slotId: SLOT_ID});
 
-  beforeEach(() => {
-    vi.resetAllMocks();
-    const user = {id: 'admin-id'} as User;
-    vi.mocked(requireRole).mockResolvedValue({user, profile: {id: user.id, role: USER_ROLE.ADMIN} as Profile});
-  });
-
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
   it.each([
     {name: 'create', act: create, service: createSlot, args: [SLOT]},
     {name: 'edit', act: edit, service: updateAdminSlot, args: [SLOT_ID, SLOT]},
@@ -145,5 +135,13 @@ describe('slot actions', () => {
     vi.mocked(service).mockRejectedValue(new DomainError(code, 'for the log'));
 
     await expect(act()).resolves.toEqual({success: false, error: code});
+  });
+
+  it.each([
+    {name: 'edit', act: () => editSlotAction({slotId: '42', slot: SLOT}), service: updateAdminSlot},
+    {name: 'cancel', act: () => cancelSlotAction({slotId: '42'}), service: cancelAdminSlot}
+  ])('$name: answers VALIDATION to a slot id that is not a uuid, and does no work', async ({act, service}) => {
+    await expect(act()).resolves.toEqual({success: false, error: 'VALIDATION'});
+    expect(service).not.toHaveBeenCalled();
   });
 });

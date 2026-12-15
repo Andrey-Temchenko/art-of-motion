@@ -13,7 +13,7 @@ import {DomainError} from './types';
 /** Postgres's exclusion_violation; on slots it is the constraint `no_overlapping_active_slots`. */
 const EXCLUSION_VIOLATION = '23P01';
 /** Raised by the trigger function `check_slot_capacity_update`. */
-const CAPACITY_BELOW_CONFIRMED = 'P0004';
+const CAPACITY_CHECK_VIOLATION = 'P0004';
 
 interface CreateSlotInput {
   workout_type_id: string;
@@ -46,7 +46,7 @@ export async function createSlot(validData: CreateSlotInput, repos = getReposito
       slot_template_id: validData.slot_template_id
     });
   } catch (error) {
-    throw asRefusal(error);
+    throw translateWriteError(error);
   }
 }
 
@@ -137,7 +137,7 @@ export async function updateAdminSlot(
   // this constraint (ERRCODE P0004) to guard against race conditions where two
   // concurrent requests pass this app-level check. Do NOT remove this check
   // thinking it's redundant with the trigger - the trigger is the safety net,
-  // this check provides a clean user-facing error without a DB round-trip.
+  // this check refuses before the write is attempted.
   if (updates.max_capacity !== undefined && updates.max_capacity < confirmedCount) {
     throw capacityRefusal();
   }
@@ -170,7 +170,7 @@ export async function updateAdminSlot(
   try {
     await repos.slot.updateSlot(slotId, cleanedUpdates);
   } catch (error) {
-    throw asRefusal(error);
+    throw translateWriteError(error);
   }
 }
 
@@ -192,12 +192,12 @@ function capacityRefusal() {
  * A write can still break a rule checked just before it, when another request gets in between; the
  * database then refuses it. Turns that into the same refusal, and leaves any other error as it is.
  */
-function asRefusal(error: unknown): unknown {
+function translateWriteError(error: unknown): unknown {
   const code = error && typeof error === 'object' && 'code' in error ? error.code : undefined;
   switch (code) {
     case EXCLUSION_VIOLATION:
       return overlapRefusal();
-    case CAPACITY_BELOW_CONFIRMED:
+    case CAPACITY_CHECK_VIOLATION:
       return capacityRefusal();
     default:
       return error;
