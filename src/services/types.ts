@@ -124,8 +124,8 @@ export type UpdateSlotInput = {
   price?: number;
 };
 
-/** The expected refusals a service throws. DB_ERROR goes once services stop wrapping database failures. */
-export type DomainErrorCode = 'OVERLAP' | 'NOT_FOUND' | 'CAPACITY_ERROR' | 'DB_ERROR';
+/** The expected refusals a service throws. A database failure is not one: it goes through unwrapped. */
+export type DomainErrorCode = 'OVERLAP' | 'NOT_FOUND' | 'CAPACITY_BELOW_BOOKINGS';
 
 /**
  * An expected refusal from a service. The action pipeline turns it into a failure with its code;
