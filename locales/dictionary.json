@@ -1148,6 +1148,33 @@
         "ru": "Уже созданные слоты останутся без изменений. Это действие нельзя отменить.",
         "en": "Already created slots remain unchanged. This action cannot be undone."
       },
+      "actionResult": {
+        "created": {
+          "uk": "Шаблон створено",
+          "ru": "Шаблон создан",
+          "en": "Template created"
+        },
+        "updated": {
+          "uk": "Шаблон оновлено",
+          "ru": "Шаблон обновлён",
+          "en": "Template updated"
+        },
+        "activated": {
+          "uk": "Шаблон активовано",
+          "ru": "Шаблон активирован",
+          "en": "Template activated"
+        },
+        "deactivated": {
+          "uk": "Шаблон деактивовано",
+          "ru": "Шаблон деактивирован",
+          "en": "Template deactivated"
+        },
+        "deleted": {
+          "uk": "Шаблон видалено",
+          "ru": "Шаблон удалён",
+          "en": "Template deleted"
+        }
+      },
       "cancel": {
         "uk": "Скасувати",
         "ru": "Отменить",

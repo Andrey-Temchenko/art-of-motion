@@ -46,6 +46,7 @@ interface TemplateFormProps {
 export function TemplateForm({workoutTypes, locationOptions, templateId, initialData, onSuccess}: TemplateFormProps) {
   const dictionary = useDictionary();
   const dict = dictionary.admin.slotTemplatesPage.form;
+  const resultTexts = dictionary.admin.slotTemplatesPage.actionResult;
   const daysOfWeek = dictionary.admin.slotTemplatesPage.daysOfWeek as Record<string, string>;
   const [isPending, startTransition] = useTransition();
 
@@ -93,21 +94,23 @@ export function TemplateForm({workoutTypes, locationOptions, templateId, initial
     }
   };
 
-  const onSubmit = (data: SlotTemplateInput) => {
+  const onSubmit = (template: SlotTemplateInput) => {
     startTransition(async () => {
-      let result;
-      if (templateId) {
-        result = await updateSlotTemplateAction(templateId, data);
-      } else {
-        result = await createSlotTemplateAction(data);
-      }
+      try {
+        const result = templateId
+          ? await updateSlotTemplateAction({templateId, template})
+          : await createSlotTemplateAction(template);
 
-      if (result.success) {
-        toast.success(result.message);
-        if (!templateId) form.reset();
-        if (onSuccess) onSuccess();
-      } else {
-        toast.error(result.message || 'Error');
+        if (result.success) {
+          toast.success(templateId ? resultTexts.updated : resultTexts.created);
+          if (!templateId) form.reset();
+          if (onSuccess) onSuccess();
+        } else {
+          toast.error(dictionary.actionErrors[result.error]);
+        }
+      } catch (err) {
+        console.error('Save template error', err);
+        toast.error(dictionary.actionErrors.UNEXPECTED);
       }
     });
   };

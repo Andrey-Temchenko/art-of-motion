@@ -45,24 +45,34 @@ export function TemplatesTable({templates, workoutTypes, locationOptions}: Templ
   const daysOfWeek = dict.daysOfWeek as Record<string, string>;
   const [isPending, startTransition] = useTransition();
 
-  const handleToggleActive = (id: string) => {
+  const handleToggleActive = (templateId: string) => {
     startTransition(async () => {
-      const result = await toggleSlotTemplateActiveAction(id);
-      if (result.success) {
-        toast.success(result.message);
-      } else {
-        toast.error(result.message || 'Error');
+      try {
+        const result = await toggleSlotTemplateActiveAction({templateId});
+        if (result.success) {
+          toast.success(result.data ? dict.actionResult.activated : dict.actionResult.deactivated);
+        } else {
+          toast.error(dictionary.actionErrors[result.error]);
+        }
+      } catch (err) {
+        console.error('Toggle template error', err);
+        toast.error(dictionary.actionErrors.UNEXPECTED);
       }
     });
   };
 
-  const handleDelete = (id: string) => {
+  const handleDelete = (templateId: string) => {
     startTransition(async () => {
-      const result = await deleteSlotTemplateAction(id);
-      if (result.success) {
-        toast.success(result.message);
-      } else {
-        toast.error(result.message || 'Error');
+      try {
+        const result = await deleteSlotTemplateAction({templateId});
+        if (result.success) {
+          toast.success(dict.actionResult.deleted);
+        } else {
+          toast.error(dictionary.actionErrors[result.error]);
+        }
+      } catch (err) {
+        console.error('Delete template error', err);
+        toast.error(dictionary.actionErrors.UNEXPECTED);
       }
     });
   };
