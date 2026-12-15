@@ -8,14 +8,12 @@ import {zodResolver} from '@hookform/resolvers/zod';
 import {Eye, EyeOff} from 'lucide-react';
 import {useForm} from 'react-hook-form';
 
-import {ROUTES, buildRoute, getDefaultDashboardRoute} from '@/config/navigation';
-
-import {USER_ROLE} from '@/constants/roles';
+import {ROUTES, buildRoute, getSignedInPath, withRequestedAddress} from '@/config/navigation';
 
 import {useClientDictionary} from '@/lib/i18n/useClientDictionary';
 import {registerSchema, type RegisterInput} from '@/lib/validators/auth';
 
-import {signInWithGoogle, signUpWithEmail} from '@/actions/auth';
+import {signUpAction, signInWithGoogle} from '@/actions/auth';
 
 import {useAuthFormError} from '@/hooks/useAuthFormError';
 import {useRedirectUrl} from '@/hooks/useRedirectUrl';
@@ -28,7 +26,7 @@ import {Label} from '@/components/ui/label';
 export default function RegisterPage() {
   const router = useRouter();
   const {dict, locale} = useClientDictionary();
-  const redirectUrl = useRedirectUrl(locale);
+  const redirectUrl = useRedirectUrl();
   const {getErrorMessage} = useAuthFormError();
 
   const [errorMsg, setErrorMsg] = useState<string>('');
@@ -45,18 +43,17 @@ export default function RegisterPage() {
 
   const onSubmit = (data: RegisterInput) => {
     setErrorMsg('');
-
     startTransition(async () => {
-      const res = await signUpWithEmail(data);
-
-      if (res?.error) {
-        setErrorMsg(dict.auth.errors.registerFailed || res.error);
-      } else {
-        if (redirectUrl === `/${locale}`) {
-          router.push(buildRoute(locale, getDefaultDashboardRoute(res.role || USER_ROLE.CLIENT)));
+      try {
+        const result = await signUpAction(data);
+        if (result.success) {
+          router.push(getSignedInPath(redirectUrl, result.data, locale));
         } else {
-          router.push(redirectUrl);
+          setErrorMsg(dict.actionErrors[result.error]);
         }
+      } catch (err) {
+        console.error('Registration error', err);
+        setErrorMsg(dict.actionErrors.UNEXPECTED);
       }
     });
   };
@@ -149,7 +146,7 @@ export default function RegisterPage() {
         </div>
 
         <form action={signInWithGoogle}>
-          <input type="hidden" name="redirectUrl" value={redirectUrl} />
+          <input type="hidden" name="redirectUrl" value={redirectUrl || `/${locale}`} />
           <Button
             type="submit"
             variant="outline"
@@ -174,7 +171,7 @@ export default function RegisterPage() {
         <div className="text-muted-foreground mt-8 pb-4 text-center text-sm font-medium">
           {dict.auth.haveAccount}{' '}
           <Link
-            href={buildRoute(locale, ROUTES.AUTH.LOGIN)}
+            href={withRequestedAddress(buildRoute(locale, ROUTES.AUTH.LOGIN), redirectUrl)}
             className="text-primary font-bold transition-colors hover:underline">
             {dict.auth.login}
           </Link>

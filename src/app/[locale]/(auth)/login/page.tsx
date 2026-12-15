@@ -8,14 +8,12 @@ import {zodResolver} from '@hookform/resolvers/zod';
 import {Eye, EyeOff} from 'lucide-react';
 import {useForm} from 'react-hook-form';
 
-import {ROUTES, buildRoute, getDefaultDashboardRoute} from '@/config/navigation';
-
-import {USER_ROLE} from '@/constants/roles';
+import {ROUTES, buildRoute, getSignedInPath, withRequestedAddress} from '@/config/navigation';
 
 import {useClientDictionary} from '@/lib/i18n/useClientDictionary';
 import {loginSchema, type LoginInput} from '@/lib/validators/auth';
 
-import {signInWithGoogle, signInWithEmail} from '@/actions/auth';
+import {signInAction, signInWithGoogle} from '@/actions/auth';
 
 import {useAuthFormError} from '@/hooks/useAuthFormError';
 import {useRedirectUrl} from '@/hooks/useRedirectUrl';
@@ -29,7 +27,7 @@ export default function LoginPage() {
   const {dict, locale} = useClientDictionary();
   const {getErrorMessage} = useAuthFormError();
   const router = useRouter();
-  const redirectUrl = useRedirectUrl(locale);
+  const redirectUrl = useRedirectUrl();
 
   const [errorMsg, setErrorMsg] = useState<string>('');
   const [isPending, startTransition] = useTransition();
@@ -46,15 +44,16 @@ export default function LoginPage() {
   const onSubmit = (data: LoginInput) => {
     setErrorMsg('');
     startTransition(async () => {
-      const res = await signInWithEmail(data);
-      if (res?.error) {
-        setErrorMsg(dict.auth.errors.loginFailed || res.error);
-      } else {
-        if (redirectUrl === `/${locale}`) {
-          router.push(buildRoute(locale, getDefaultDashboardRoute(res.role || USER_ROLE.CLIENT)));
+      try {
+        const result = await signInAction(data);
+        if (result.success) {
+          router.push(getSignedInPath(redirectUrl, result.data, locale));
         } else {
-          router.push(redirectUrl);
+          setErrorMsg(dict.actionErrors[result.error]);
         }
+      } catch (err) {
+        console.error('Sign in error', err);
+        setErrorMsg(dict.actionErrors.UNEXPECTED);
       }
     });
   };
@@ -141,7 +140,7 @@ export default function LoginPage() {
         </div>
 
         <form action={signInWithGoogle}>
-          <input type="hidden" name="redirectUrl" value={redirectUrl} />
+          <input type="hidden" name="redirectUrl" value={redirectUrl || `/${locale}`} />
           <Button
             type="submit"
             variant="outline"
@@ -166,7 +165,7 @@ export default function LoginPage() {
         <div className="text-muted-foreground mt-8 pb-4 text-center text-sm font-medium">
           {dict.auth.noAccount}{' '}
           <Link
-            href={buildRoute(locale, ROUTES.AUTH.REGISTER)}
+            href={withRequestedAddress(buildRoute(locale, ROUTES.AUTH.REGISTER), redirectUrl)}
             className="text-primary font-bold transition-colors hover:underline">
             {dict.auth.register}
           </Link>

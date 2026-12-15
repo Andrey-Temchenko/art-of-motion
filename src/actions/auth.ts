@@ -8,13 +8,11 @@ import {z} from 'zod';
 import {ROUTES} from '@/config/navigation';
 import {siteConfig} from '@/config/site';
 
-import {USER_ROLE, type UserRoleType} from '@/constants/roles';
-
 import {defineAction, ok} from '@/lib/actions/defineAction';
 import {createClient} from '@/lib/supabase/server';
-import {getUserRoleServer} from '@/lib/supabase/session';
+import {loginSchema, registerSchema} from '@/lib/validators/auth';
 
-import {signOut} from '@/services/authService';
+import {signIn, signOut, signUp} from '@/services/authService';
 
 import type {AuthActionResponse} from './types';
 
@@ -52,54 +50,24 @@ export async function signInWithGoogle(formData?: FormData): Promise<void> {
   }
 }
 
-export async function signInWithEmail(data: {email: string; password: string}): Promise<AuthActionResponse> {
-  const supabase = await createClient();
+/** Signs a person in with an email and a password. Success data is their role. */
+export const signInAction = defineAction({
+  access: 'public',
+  input: loginSchema,
+  run: async credentials => ok(await signIn(credentials)),
+  domainErrors: ['INVALID_CREDENTIALS', 'RATE_LIMITED'],
+  // As for signing out: what depends on the session is rendered per request.
+  invalidates: []
+});
 
-  const {data: authData, error} = await supabase.auth.signInWithPassword({
-    email: data.email,
-    password: data.password
-  });
-
-  if (error) {
-    return {error: error.message};
-  }
-
-  let role: UserRoleType = USER_ROLE.CLIENT;
-  if (authData.user) {
-    role = await getUserRoleServer(authData.user.id);
-  }
-
-  return {success: true, role};
-}
-
-export async function signUpWithEmail(data: {
-  fullName: string;
-  email: string;
-  password: string;
-}): Promise<AuthActionResponse> {
-  const supabase = await createClient();
-
-  const {data: authData, error} = await supabase.auth.signUp({
-    email: data.email,
-    password: data.password,
-    options: {
-      data: {
-        full_name: data.fullName
-      }
-    }
-  });
-
-  if (error) {
-    return {error: error.message};
-  }
-
-  let role: UserRoleType = USER_ROLE.CLIENT;
-  if (authData.user) {
-    role = await getUserRoleServer(authData.user.id);
-  }
-
-  return {success: true, role};
-}
+/** Registers a person and signs them in. Success data is their role. */
+export const signUpAction = defineAction({
+  access: 'public',
+  input: registerSchema,
+  run: async registration => ok(await signUp(registration)),
+  domainErrors: ['EMAIL_TAKEN', 'WEAK_PASSWORD', 'RATE_LIMITED'],
+  invalidates: []
+});
 
 export async function resetPassword(data: {email: string}): Promise<AuthActionResponse> {
   const supabase = await createClient();

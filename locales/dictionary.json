@@ -840,16 +840,6 @@
         "ru": "Это поле обязательно",
         "en": "This field is required"
       },
-      "loginFailed": {
-        "uk": "Невірний email або пароль",
-        "ru": "Неверный email или пароль",
-        "en": "Invalid email or password"
-      },
-      "registerFailed": {
-        "uk": "Помилка реєстрації. Можливо, email вже використовується.",
-        "ru": "Ошибка регистрации. Возможно, email уже используется.",
-        "en": "Registration failed. Email might already be in use."
-      },
       "passwordsDoNotMatch": {
         "uk": "Паролі не співпадають",
         "ru": "Пароли не совпадают",
@@ -1852,6 +1842,26 @@
       "uk": "Місць не може бути менше, ніж підтверджених броней. Спершу скасуйте зайві броні",
       "ru": "Мест не может быть меньше, чем подтверждённых броней. Сначала отмените лишние брони",
       "en": "Capacity cannot be lower than the number of confirmed bookings. Cancel some bookings first"
+    },
+    "INVALID_CREDENTIALS": {
+      "uk": "Невірний email або пароль",
+      "ru": "Неверный email или пароль",
+      "en": "Invalid email or password"
+    },
+    "EMAIL_TAKEN": {
+      "uk": "Акаунт із цим email уже існує. Увійдіть у нього",
+      "ru": "Аккаунт с этим email уже существует. Войдите в него",
+      "en": "An account with this email already exists. Sign in instead"
+    },
+    "WEAK_PASSWORD": {
+      "uk": "Пароль занадто слабкий. Придумайте надійніший",
+      "ru": "Пароль слишком слабый. Придумайте более надёжный",
+      "en": "This password is too weak. Choose a stronger one"
+    },
+    "RATE_LIMITED": {
+      "uk": "Забагато спроб. Зачекайте кілька хвилин і спробуйте ще раз",
+      "ru": "Слишком много попыток. Подождите несколько минут и попробуйте ещё раз",
+      "en": "Too many attempts. Wait a few minutes and try again"
     },
     "VALIDATION": {
       "uk": "Дані не прийнято. Перевірте їх і спробуйте ще раз",
