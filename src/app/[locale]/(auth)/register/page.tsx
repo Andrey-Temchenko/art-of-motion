@@ -16,7 +16,7 @@ import {registerSchema, type RegisterInput} from '@/lib/validators/auth';
 import {signUpAction, signInWithGoogle} from '@/actions/auth';
 
 import {useAuthFormError} from '@/hooks/useAuthFormError';
-import {useRedirectUrl} from '@/hooks/useRedirectUrl';
+import {useRequestedAddress} from '@/hooks/useRequestedAddress';
 
 import {Button} from '@/components/ui/button';
 import {Card, CardContent, CardDescription, CardHeader, CardTitle} from '@/components/ui/card';
@@ -26,7 +26,7 @@ import {Label} from '@/components/ui/label';
 export default function RegisterPage() {
   const router = useRouter();
   const {dict, locale} = useClientDictionary();
-  const redirectUrl = useRedirectUrl();
+  const requestedAddress = useRequestedAddress();
   const {getErrorMessage} = useAuthFormError();
 
   const [errorMsg, setErrorMsg] = useState<string>('');
@@ -47,7 +47,7 @@ export default function RegisterPage() {
       try {
         const result = await signUpAction(data);
         if (result.success) {
-          router.push(getSignedInPath(redirectUrl, result.data, locale));
+          router.push(getSignedInPath(requestedAddress, result.data, locale));
         } else {
           setErrorMsg(dict.actionErrors[result.error]);
         }
@@ -146,7 +146,7 @@ export default function RegisterPage() {
         </div>
 
         <form action={signInWithGoogle}>
-          <input type="hidden" name="redirectUrl" value={redirectUrl || `/${locale}`} />
+          <input type="hidden" name="redirectUrl" value={requestedAddress || `/${locale}`} />
           <Button
             type="submit"
             variant="outline"
@@ -171,7 +171,7 @@ export default function RegisterPage() {
         <div className="text-muted-foreground mt-8 pb-4 text-center text-sm font-medium">
           {dict.auth.haveAccount}{' '}
           <Link
-            href={withRequestedAddress(buildRoute(locale, ROUTES.AUTH.LOGIN), redirectUrl)}
+            href={withRequestedAddress(buildRoute(locale, ROUTES.AUTH.LOGIN), requestedAddress)}
             className="text-primary font-bold transition-colors hover:underline">
             {dict.auth.login}
           </Link>

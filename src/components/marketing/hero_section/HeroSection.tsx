@@ -6,7 +6,7 @@ import {useEffect, useState} from 'react';
 
 import {ArrowRight, HeartPulse, Play} from 'lucide-react';
 
-import {ROUTES, buildRoute} from '@/config/navigation';
+import {ROUTES, buildRoute, withRequestedAddress} from '@/config/navigation';
 import {siteConfig} from '@/config/site';
 
 import {analytics} from '@/lib/analytics';
@@ -35,7 +35,7 @@ export function HeroSection({locale}: {locale: Locale}) {
     ? `#`
     : isAuthenticated
       ? buildRoute(locale, ROUTES.DASHBOARD.SCHEDULE)
-      : `${buildRoute(locale, ROUTES.AUTH.LOGIN)}?redirect=${buildRoute(locale, ROUTES.DASHBOARD.SCHEDULE)}`;
+      : withRequestedAddress(buildRoute(locale, ROUTES.AUTH.LOGIN), buildRoute(locale, ROUTES.DASHBOARD.SCHEDULE));
 
   return (
     <section className="relative mx-auto flex min-h-svh w-full max-w-7xl flex-col items-center justify-center gap-12 overflow-hidden px-6 pt-20 pb-12 md:px-10 md:pt-28 md:pb-16 lg:flex-row lg:gap-16">

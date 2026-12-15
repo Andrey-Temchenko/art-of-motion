@@ -1,5 +1,7 @@
 import {NextResponse, type NextRequest} from 'next/server';
 
+import {REQUESTED_ADDRESS_PARAM} from '@/config/navigation';
+
 import {defaultLocale, locales, LOCALE_COOKIE, type Locale} from '@/lib/i18n/config';
 import {updateSession} from '@/lib/supabase/proxy';
 
@@ -55,7 +57,7 @@ export async function proxy(request: NextRequest) {
   if (isProtectedRoute && !claims && !isServerAction) {
     const locale = detectLocale(request);
     const loginUrl = new URL(`/${locale}/login`, request.url);
-    loginUrl.searchParams.set('redirect', pathname);
+    loginUrl.searchParams.set(REQUESTED_ADDRESS_PARAM, pathname);
     return withAuthCookies(NextResponse.redirect(loginUrl));
   }
 
