@@ -5,7 +5,7 @@ import React, {useState, useMemo} from 'react';
 import {DATE_FORMATS} from '@/constants/dateFormats';
 
 import {useClientDictionary} from '@/lib/i18n/useClientDictionary';
-import {formatDate} from '@/lib/utils/date';
+import {formatKyivMoment} from '@/lib/utils/kyivTime';
 
 import type {AdminClientData} from '@/services/types';
 
@@ -128,9 +128,7 @@ export function ClientsTable({data}: ClientsTableProps) {
                   <TableCell className="text-center font-medium">{client.upcomingBookings}</TableCell>
                   <TableCell className="text-center font-medium text-red-600">{client.cancelledBookings}</TableCell>
                   <TableCell>
-                    {client.lastBookingAt
-                      ? formatDate(new Date(client.lastBookingAt), DATE_FORMATS.DATETIME_SHORT)
-                      : '-'}
+                    {client.lastBookingAt ? formatKyivMoment(client.lastBookingAt, DATE_FORMATS.DATETIME_SHORT) : '-'}
                   </TableCell>
                 </TableRow>
               ))

@@ -7,8 +7,7 @@ import {toast} from 'sonner';
 import {DATE_FORMATS} from '@/constants/dateFormats';
 
 import {useClientDictionary} from '@/lib/i18n/useClientDictionary';
-import {getDateFnsLocale} from '@/lib/utils/date';
-import {formatKyivTime} from '@/lib/utils/timezone';
+import {formatKyivMoment} from '@/lib/utils/kyivTime';
 
 import type {Cancelability} from '@/services/types';
 
@@ -63,7 +62,7 @@ export function MyBookingAction({bookingId, cancelability}: MyBookingActionProps
       break;
   }
 
-  const until = formatKyivTime(cancelability.until, DATE_FORMATS.DAY_MONTH_TIME, {locale: getDateFnsLocale(locale)});
+  const until = formatKyivMoment(cancelability.until, DATE_FORMATS.DAY_MONTH_TIME, locale);
 
   const handleCancel = () => {
     startTransition(async () => {

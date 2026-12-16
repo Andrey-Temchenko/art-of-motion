@@ -4,17 +4,14 @@ import {unstable_rethrow} from 'next/navigation';
 import React, {useState, useTransition} from 'react';
 
 import {zodResolver} from '@hookform/resolvers/zod';
-import {CalendarIcon} from 'lucide-react';
 import {useForm, useWatch} from 'react-hook-form';
 import {toast} from 'sonner';
 
-import {DATE_FORMATS} from '@/constants/dateFormats';
 import {DAY_OF_WEEK_VALUES} from '@/constants/dayOfWeek';
 import type {ClubLocationType} from '@/constants/locations';
 import {CLUB_LOCATION_VALUES} from '@/constants/locations';
 
-import {cn} from '@/lib/utils';
-import {parseLocalDate, formatDate} from '@/lib/utils/date';
+import {toKyivDate} from '@/lib/utils/kyivTime';
 import type {SlotTemplateInput} from '@/lib/validators/slotTemplates';
 import {slotTemplateSchema} from '@/lib/validators/slotTemplates';
 
@@ -22,11 +19,10 @@ import {useDictionary} from '@/providers/dictionaryProvider';
 
 import {createSlotTemplateAction, updateSlotTemplateAction} from '@/actions/adminSlotTemplates';
 
-import {Button, buttonVariants} from '@/components/ui/button';
-import {Calendar} from '@/components/ui/calendar';
+import {KyivDatePicker} from '@/components/shared/KyivDatePicker';
+import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {Label} from '@/components/ui/label';
-import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover';
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select';
 
 export type WorkoutTypeOption = {
@@ -53,8 +49,6 @@ export function TemplateForm({workoutTypes, locationOptions, templateId, initial
 
   const defaultLocation = locationOptions[0]?.value || CLUB_LOCATION_VALUES[0];
 
-  const todayStr = formatDate(new Date(), DATE_FORMATS.ISO_DATE);
-
   const form = useForm<SlotTemplateInput>({
     resolver: zodResolver(slotTemplateSchema),
     defaultValues: initialData || {
@@ -66,7 +60,7 @@ export function TemplateForm({workoutTypes, locationOptions, templateId, initial
       max_capacity: 1,
       price: 0,
       cancellation_deadline_hours: 24,
-      recurrence_start_date: todayStr,
+      recurrence_start_date: toKyivDate(new Date()),
       recurrence_end_date: null
     }
   });
@@ -74,17 +68,14 @@ export function TemplateForm({workoutTypes, locationOptions, templateId, initial
   const watchWorkoutTypeId = useWatch({control: form.control, name: 'workout_type_id'});
   const watchLocation = useWatch({control: form.control, name: 'location'});
   const watchDayOfWeek = useWatch({control: form.control, name: 'day_of_week'});
+  const watchStartDate = useWatch({control: form.control, name: 'recurrence_start_date'});
 
   const [startHour, setStartHour] = useState(initialData ? initialData.start_time_local.split(':')[0] : '18');
   const [startMinute, setStartMinute] = useState(initialData ? initialData.start_time_local.split(':')[1] : '00');
   const [isIndefinite, setIsIndefinite] = useState(initialData ? initialData.recurrence_end_date === null : true);
 
-  const [recStartDate, setRecStartDate] = useState<Date | undefined>(
-    initialData ? parseLocalDate(initialData.recurrence_start_date) : new Date()
-  );
-  const [recEndDate, setRecEndDate] = useState<Date | undefined>(
-    initialData?.recurrence_end_date ? parseLocalDate(initialData.recurrence_end_date) : undefined
-  );
+  // Kept apart from the form, so that it survives the indefinite checkbox.
+  const [endDate, setEndDate] = useState(initialData?.recurrence_end_date ?? '');
 
   const handleWorkoutTypeChange = (id: string) => {
     form.setValue('workout_type_id', id, {shouldValidate: true});
@@ -264,31 +255,12 @@ export function TemplateForm({workoutTypes, locationOptions, templateId, initial
         {/* Recurrence Start Date */}
         <div className="space-y-2">
           <Label>{dict.recurrenceStart}</Label>
-          <Popover>
-            <PopoverTrigger
-              className={cn(
-                buttonVariants({variant: 'outline'}),
-                'w-full justify-start text-left font-normal',
-                !recStartDate && 'text-muted-foreground'
-              )}>
-              <CalendarIcon className="mr-2 h-4 w-4" />
-              {recStartDate ? formatDate(recStartDate, DATE_FORMATS.DISPLAY_DATE_LONG) : <span>{dict.pickDate}</span>}
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="start">
-              <Calendar
-                mode="single"
-                selected={recStartDate}
-                onSelect={d => {
-                  setRecStartDate(d);
-                  if (d) {
-                    form.setValue('recurrence_start_date', formatDate(d, DATE_FORMATS.ISO_DATE), {
-                      shouldValidate: true
-                    });
-                  }
-                }}
-              />
-            </PopoverContent>
-          </Popover>
+          <KyivDatePicker
+            data-testid="template-form-start-date"
+            value={watchStartDate}
+            onChange={date => form.setValue('recurrence_start_date', date, {shouldValidate: true})}
+            placeholder={dict.pickDate}
+          />
         </div>
 
         {/* Recurrence End Date */}
@@ -304,10 +276,8 @@ export function TemplateForm({workoutTypes, locationOptions, templateId, initial
                 setIsIndefinite(checked);
                 if (checked) {
                   form.setValue('recurrence_end_date', null, {shouldValidate: true});
-                } else if (recEndDate) {
-                  form.setValue('recurrence_end_date', formatDate(recEndDate, DATE_FORMATS.ISO_DATE), {
-                    shouldValidate: true
-                  });
+                } else if (endDate) {
+                  form.setValue('recurrence_end_date', endDate, {shouldValidate: true});
                 }
               }}
               className="h-4 w-4"
@@ -317,31 +287,15 @@ export function TemplateForm({workoutTypes, locationOptions, templateId, initial
             </label>
           </div>
           {!isIndefinite && (
-            <Popover>
-              <PopoverTrigger
-                className={cn(
-                  buttonVariants({variant: 'outline'}),
-                  'w-full justify-start text-left font-normal',
-                  !recEndDate && 'text-muted-foreground'
-                )}>
-                <CalendarIcon className="mr-2 h-4 w-4" />
-                {recEndDate ? formatDate(recEndDate, DATE_FORMATS.DISPLAY_DATE_LONG) : <span>{dict.pickDate}</span>}
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0" align="start">
-                <Calendar
-                  mode="single"
-                  selected={recEndDate}
-                  onSelect={d => {
-                    setRecEndDate(d);
-                    if (d && !isIndefinite) {
-                      form.setValue('recurrence_end_date', formatDate(d, DATE_FORMATS.ISO_DATE), {
-                        shouldValidate: true
-                      });
-                    }
-                  }}
-                />
-              </PopoverContent>
-            </Popover>
+            <KyivDatePicker
+              data-testid="template-form-end-date"
+              value={endDate}
+              onChange={date => {
+                setEndDate(date);
+                form.setValue('recurrence_end_date', date, {shouldValidate: true});
+              }}
+              placeholder={dict.pickDate}
+            />
           )}
         </div>
       </div>

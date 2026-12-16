@@ -54,11 +54,11 @@ const FAILURES = [
   {code: 'UNEXPECTED' as const, text: 'Щось пішло не так. Спробуйте пізніше'}
 ];
 
-function renderTable() {
+function renderTable(template = TEMPLATE) {
   render(
     <DictionaryProvider dict={uk}>
       <RedirectCatcher>
-        <TemplatesTable templates={[TEMPLATE]} workoutTypes={[]} locationOptions={[]} />
+        <TemplatesTable templates={[template]} workoutTypes={[]} locationOptions={[]} />
       </RedirectCatcher>
     </DictionaryProvider>
   );
@@ -83,6 +83,17 @@ describe('TemplatesTable', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  // These tests run in America/New_York, where midnight in UTC is still the day before.
+  it.each([
+    {what: 'both its dates', start: '2026-08-01', end: '2026-12-31', period: '01.08.2026- 31.12.2026'},
+    {what: 'no end date', start: '2027-01-01', end: null, period: '01.01.2027- Безстроково'}
+  ])('shows the period of a template with $what as it is stored', ({start, end, period}) => {
+    renderTable({...TEMPLATE, recurrence_start_date: start, recurrence_end_date: end});
+
+    const column = screen.getAllByRole('columnheader').findIndex(header => header.textContent === 'Період');
+    expect(screen.getAllByRole('cell')[column]).toHaveTextContent(period);
   });
 
   describe('activating and deactivating a template', () => {

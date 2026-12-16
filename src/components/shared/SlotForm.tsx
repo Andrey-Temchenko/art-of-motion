@@ -4,16 +4,12 @@ import {unstable_rethrow} from 'next/navigation';
 import React, {useState, useTransition} from 'react';
 
 import {zodResolver} from '@hookform/resolvers/zod';
-import {CalendarIcon} from 'lucide-react';
 import {useForm, useWatch} from 'react-hook-form';
 import {toast} from 'sonner';
 
-import {DATE_FORMATS} from '@/constants/dateFormats';
 import type {ClubLocationType} from '@/constants/locations';
 import {CLUB_LOCATION_VALUES} from '@/constants/locations';
 
-import {cn} from '@/lib/utils';
-import {formatDate, parseLocalDate} from '@/lib/utils/date';
 import type {CreateSlotInput} from '@/lib/validators/slots';
 import {createSlotSchema} from '@/lib/validators/slots';
 
@@ -21,12 +17,12 @@ import {useDictionary} from '@/providers/dictionaryProvider';
 
 import {createSlotAction, editSlotAction} from '@/actions/adminSlots';
 
-import {Button, buttonVariants} from '@/components/ui/button';
-import {Calendar} from '@/components/ui/calendar';
+import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {Label} from '@/components/ui/label';
-import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover';
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select';
+
+import {KyivDatePicker} from './KyivDatePicker';
 
 export type WorkoutType = {
   id: string;
@@ -79,8 +75,6 @@ export function SlotForm({workoutTypes, locationOptions, slotId, initialData, on
   const [hour, minute] = time.split(':');
   // A start off the quarter of an hour keeps its minute among the options.
   const minutes = [...new Set([...QUARTERS, initialTime.slice(-2)])].sort();
-  // The calendar takes and gives a Date; everything else here works with the string.
-  const calendarDate = date ? parseLocalDate(date) : undefined;
 
   const changeStart = (newDate: string, newTime: string) => {
     setDate(newDate);
@@ -180,27 +174,13 @@ export function SlotForm({workoutTypes, locationOptions, slotId, initialData, on
         <div className="space-y-2">
           <Label>{dict.dateTime}</Label>
           <div className="flex flex-col gap-2 sm:flex-row">
-            <Popover>
-              <PopoverTrigger
-                data-testid="slot-form-date"
-                className={cn(
-                  buttonVariants({variant: 'outline'}),
-                  'w-full justify-start text-left font-normal sm:w-auto sm:flex-1',
-                  !date && 'text-muted-foreground'
-                )}>
-                <CalendarIcon className="mr-2 h-4 w-4" />
-                {calendarDate ? formatDate(calendarDate, DATE_FORMATS.DISPLAY_DATE_LONG) : <span>{dict.pickDate}</span>}
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0" align="start">
-                <Calendar
-                  mode="single"
-                  required
-                  selected={calendarDate}
-                  defaultMonth={calendarDate}
-                  onSelect={d => changeStart(formatDate(d, DATE_FORMATS.ISO_DATE), time)}
-                />
-              </PopoverContent>
-            </Popover>
+            <KyivDatePicker
+              data-testid="slot-form-date"
+              value={date}
+              onChange={newDate => changeStart(newDate, time)}
+              placeholder={dict.pickDate}
+              className="sm:w-auto sm:flex-1"
+            />
 
             <div className="flex items-center gap-2">
               <Select value={hour} onValueChange={v => v && changeStart(date, `${v}:${minute}`)}>

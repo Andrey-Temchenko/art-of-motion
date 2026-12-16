@@ -2,13 +2,12 @@
 
 import React from 'react';
 
-import {parseISO} from 'date-fns';
 import {Bar, BarChart, CartesianGrid, XAxis, YAxis, Pie, PieChart, Cell, Label} from 'recharts';
 
 import {DATE_FORMATS} from '@/constants/dateFormats';
 
 import {useClientDictionary} from '@/lib/i18n/useClientDictionary';
-import {formatDate} from '@/lib/utils/date';
+import {formatKyivDate, isKyivDate} from '@/lib/utils/kyivTime';
 
 import type {DashboardStats} from '@/services/types';
 
@@ -45,19 +44,11 @@ export function OverviewCharts({bookingsByDay, workoutTypePopularity}: OverviewC
   } satisfies ChartConfig;
 
   // Format dates for display
-  const formattedData = bookingsByDay.map(d => {
-    let formattedDate = d.date;
-    try {
-      const parsed = typeof d.date === 'string' ? parseISO(d.date) : new Date(d.date);
-      formattedDate = formatDate(parsed, DATE_FORMATS.MONTH_DAY);
-    } catch {
-      // keep original if parse fails
-    }
-    return {
-      ...d,
-      formattedDate
-    };
-  });
+  const formattedData = bookingsByDay.map(d => ({
+    ...d,
+    // The service gives an empty string for a row without a date.
+    formattedDate: isKyivDate(d.date) ? formatKyivDate(d.date, DATE_FORMATS.MONTH_DAY) : d.date
+  }));
 
   const totalWorkouts = workoutTypePopularity.reduce((sum, entry) => sum + entry.value, 0);
   const hasBookingData = bookingsByDay.length > 0;

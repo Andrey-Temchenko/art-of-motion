@@ -1,8 +1,21 @@
 import {describe, expect, it} from 'vitest';
 
+import {DATE_FORMATS} from '@/constants/dateFormats';
 import {DAY_OF_WEEK} from '@/constants/dayOfWeek';
 
-import {isKyivDate, isKyivStart, kyivStartToUtc, shiftDate, toKyivDate, toKyivStart, weekdayOf} from './kyivTime';
+import {APP_LOCALES} from '@/lib/i18n/config';
+
+import {
+  formatKyivDate,
+  formatKyivMoment,
+  isKyivDate,
+  isKyivStart,
+  kyivStartToUtc,
+  shiftDate,
+  toKyivDate,
+  toKyivStart,
+  weekdayOf
+} from './kyivTime';
 
 it('runs in a zone far from Kyiv, or these tests would pass by accident', () => {
   expect(Intl.DateTimeFormat().resolvedOptions().timeZone).toBe('America/New_York');
@@ -118,5 +131,51 @@ describe('shiftDate', () => {
     {what: 'backwards', date: '2026-03-01', days: -1, result: '2026-02-28'}
   ])('shifts a date $what', ({date, days, result}) => {
     expect(shiftDate(date, days)).toBe(result);
+  });
+});
+
+describe('formatKyivMoment', () => {
+  it.each(SAME_MOMENT)('writes the Kyiv date and time $when', ({kyiv, utc}) => {
+    expect(formatKyivMoment(new Date(utc), "yyyy-MM-dd'T'HH:mm")).toBe(kyiv);
+  });
+
+  it('writes the repeated hour the second time too', () => {
+    expect(formatKyivMoment('2026-10-25T01:30:00.000Z', DATE_FORMATS.TIME_ONLY)).toBe('03:30');
+  });
+
+  it('reads a timestamp as the database sends it', () => {
+    expect(formatKyivMoment('2026-07-29T22:07:42.123456+00:00', DATE_FORMATS.DATETIME_SHORT)).toBe('30.07.2026 01:07');
+  });
+
+  it.each([
+    {locale: APP_LOCALES.UK, text: '30 липня, 01:00'},
+    {locale: APP_LOCALES.RU, text: '30 июля, 01:00'},
+    {locale: APP_LOCALES.EN, text: '30 July, 01:00'},
+    {locale: undefined, text: '30 July, 01:00'}
+  ])('names the month in the language $locale', ({locale, text}) => {
+    expect(formatKyivMoment('2026-07-29T22:00:00Z', DATE_FORMATS.DAY_MONTH_TIME, locale)).toBe(text);
+  });
+});
+
+describe('formatKyivDate', () => {
+  it.each([
+    {date: '2026-07-29', text: '29.07.2026'},
+    {date: '2027-01-01', text: '01.01.2027'},
+    {date: '2028-02-29', text: '29.02.2028'},
+    // The days the clock changes in Kyiv and in New York.
+    {date: '2026-03-29', text: '29.03.2026'},
+    {date: '2026-10-25', text: '25.10.2026'},
+    {date: '2026-03-08', text: '08.03.2026'},
+    {date: '2026-11-01', text: '01.11.2026'}
+  ])('writes $date as the same day', ({date, text}) => {
+    expect(formatKyivDate(date, DATE_FORMATS.DISPLAY_DATE_SHORT)).toBe(text);
+  });
+
+  it.each([
+    {locale: APP_LOCALES.UK, text: 'середа, 29 липня'},
+    {locale: APP_LOCALES.RU, text: 'среда, 29 июля'},
+    {locale: APP_LOCALES.EN, text: 'Wednesday, 29 July'}
+  ])('names the weekday and the month in the language $locale', ({locale, text}) => {
+    expect(formatKyivDate('2026-07-29', DATE_FORMATS.WEEKDAY_DAY_MONTH, locale)).toBe(text);
   });
 });

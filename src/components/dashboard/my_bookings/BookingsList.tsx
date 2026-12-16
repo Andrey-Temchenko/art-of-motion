@@ -2,10 +2,10 @@ import React from 'react';
 
 import {DATE_FORMATS} from '@/constants/dateFormats';
 
+import type {Locale} from '@/lib/i18n/config';
 import type {getDictionary} from '@/lib/i18n/getDictionary';
-import type {getDateFnsLocale} from '@/lib/utils/date';
+import {formatKyivMoment} from '@/lib/utils/kyivTime';
 import {getLocationLabel} from '@/lib/utils/locations';
-import {formatKyivTime} from '@/lib/utils/timezone';
 
 import type {ProcessedClientBooking} from '@/services/types';
 
@@ -15,10 +15,10 @@ import {BookingCard} from '@/components/shared/BookingCard';
 export interface BookingsListProps {
   bookings: ProcessedClientBooking[];
   dict: Awaited<ReturnType<typeof getDictionary>>;
-  dateFnsLocale: ReturnType<typeof getDateFnsLocale>;
+  locale: Locale;
 }
 
-export function BookingsList({bookings, dict, dateFnsLocale}: BookingsListProps) {
+export function BookingsList({bookings, dict, locale}: BookingsListProps) {
   return (
     <>
       {bookings.map(booking => {
@@ -34,7 +34,7 @@ export function BookingsList({bookings, dict, dateFnsLocale}: BookingsListProps)
             locationLabel={locationLabel}
             price={booking.slot.price}
             currencyLabel={dict.dashboardArea.schedulePage.currency}
-            dateLabel={formatKyivTime(booking.slot.start_time, DATE_FORMATS.DAY_MONTH, {locale: dateFnsLocale})}>
+            dateLabel={formatKyivMoment(booking.slot.start_time, DATE_FORMATS.DAY_MONTH, locale)}>
             <div className="mt-4">
               <MyBookingAction bookingId={booking.id} cancelability={booking.cancelability} />
             </div>
