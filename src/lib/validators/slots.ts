@@ -12,7 +12,7 @@ export const slotSchema = z.object({
   duration_minutes: z.number().int().min(1, {message: 'Duration must be at least 1 minute'}),
   max_capacity: z.number().int().min(1, {message: 'Capacity must be at least 1'}),
   price: z.number().min(0, {message: 'Price cannot be negative'}),
-  cancellation_deadline_hours: z.number().int().min(0).optional(),
+  cancellation_deadline_hours: z.number().int().min(0, {message: 'Deadline cannot be negative'}),
   slot_template_id: z.uuid().optional()
 });
 

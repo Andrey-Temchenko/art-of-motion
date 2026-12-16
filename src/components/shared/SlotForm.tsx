@@ -64,7 +64,8 @@ export function SlotForm({workoutTypes, locationOptions, slotId, initialData, on
       max_capacity: 1,
       price: 0,
       kyiv_start: '',
-      duration_minutes: 60
+      duration_minutes: 60,
+      cancellation_deadline_hours: 24
     }
   });
 
@@ -262,6 +263,20 @@ export function SlotForm({workoutTypes, locationOptions, slotId, initialData, on
           <Label>{dict.price}</Label>
           <Input type="number" min={0} step="0.01" {...form.register('price', {valueAsNumber: true})} />
           {form.formState.errors.price && <p className="text-sm text-red-500">{form.formState.errors.price.message}</p>}
+        </div>
+
+        {/* Cancellation Deadline */}
+        <div className="space-y-2">
+          <Label htmlFor="slot-form-cancellation-deadline">{dict.cancellationDeadline}</Label>
+          <Input
+            id="slot-form-cancellation-deadline"
+            type="number"
+            min={0}
+            {...form.register('cancellation_deadline_hours', {valueAsNumber: true})}
+          />
+          {form.formState.errors.cancellation_deadline_hours && (
+            <p className="text-sm text-red-500">{dict.cancellationDeadlineInvalid}</p>
+          )}
         </div>
       </div>
 

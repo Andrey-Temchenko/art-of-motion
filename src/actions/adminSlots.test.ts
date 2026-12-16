@@ -98,7 +98,8 @@ describe('slot actions', () => {
     kyiv_start: '2026-07-27T18:00',
     duration_minutes: 60,
     max_capacity: 10,
-    price: 500
+    price: 500,
+    cancellation_deadline_hours: 12
   };
   const create = () => createSlotAction(SLOT);
   const edit = () => editSlotAction({slotId: SLOT_ID, slot: SLOT});

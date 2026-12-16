@@ -23,7 +23,7 @@ interface CreateSlotInput {
   duration_minutes: number;
   max_capacity: number;
   price: number;
-  cancellation_deadline_hours?: number;
+  cancellation_deadline_hours: number;
   slot_template_id?: string;
 }
 
@@ -97,6 +97,7 @@ export async function getSlotDetails(
       duration_minutes: Math.round((Date.parse(rawSlot.end_time) - Date.parse(rawSlot.start_time)) / MINUTE_MS),
       max_capacity: rawSlot.max_capacity,
       price: rawSlot.price,
+      cancellation_deadline_hours: rawSlot.cancellation_deadline_hours,
       status: rawSlot.status,
       workout_type_id: rawSlot.workout_type_id,
       workout_title_key: wt?.title || '',
@@ -157,7 +158,8 @@ export async function updateAdminSlot(
     location: updates.location as ClubLocationType | undefined,
     ...times,
     max_capacity: updates.max_capacity,
-    price: updates.price
+    price: updates.price,
+    cancellation_deadline_hours: updates.cancellation_deadline_hours
   };
 
   // Clean up undefined values so Supabase doesn't overwrite columns with null

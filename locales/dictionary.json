@@ -1095,6 +1095,16 @@
           "ru": "Цена",
           "en": "Price"
         },
+        "cancellationDeadline": {
+          "uk": "Дедлайн скасування (годин)",
+          "ru": "Дедлайн отмены (часов)",
+          "en": "Cancellation Deadline (hours)"
+        },
+        "cancellationDeadlineInvalid": {
+          "uk": "Вкажіть цілу кількість годин, не менше 0",
+          "ru": "Укажите целое число часов, не меньше 0",
+          "en": "Enter a whole number of hours, at least 0"
+        },
         "buttonCreating": {
           "uk": "Створення...",
           "ru": "Создание...",
@@ -1517,6 +1527,11 @@
           "uk": "Увага: зміна ціни для слоту з існуючими записами змінить історичні показники доходу.",
           "ru": "Внимание: изменение цены для слота с существующими записями изменит исторические показатели дохода.",
           "en": "Warning: changing the price for a slot with existing bookings will alter historical revenue metrics."
+        },
+        "deadlineWarning": {
+          "uk": "Увага: новий дедлайн скасування одразу діятиме для наявних записів. Довший дедлайн може позбавити клієнтів можливості скасувати бронь.",
+          "ru": "Внимание: новый дедлайн отмены сразу начнёт действовать для существующих записей. Более длинный дедлайн может лишить клиентов возможности отменить бронь.",
+          "en": "Warning: a new cancellation deadline applies to the existing bookings at once. A longer deadline may leave clients unable to cancel."
         },
         "save": {
           "uk": "Зберегти зміни",
