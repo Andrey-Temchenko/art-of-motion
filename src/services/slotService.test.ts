@@ -1,4 +1,4 @@
-import {describe, it, expect, vi, beforeEach} from 'vitest';
+import {describe, it, expect, beforeEach} from 'vitest';
 
 import {BOOKING_STATUS} from '@/constants/bookingStatus';
 import {CLUB_LOCATION} from '@/constants/locations';
@@ -10,11 +10,6 @@ import type {RawAdminSlotDetails} from '@/repositories/types';
 
 import {cancelAdminSlot, createSlot, getAdminSlots, getSlotDetails, updateAdminSlot} from './slotService';
 import {DomainError} from './types';
-
-// Mock timezone util
-vi.mock('@/lib/utils/timezone', () => ({
-  fromKyivTime: vi.fn((timeStr: string) => new Date(`${timeStr}Z`)) // fake conversion for test
-}));
 
 const START_TIME = '2026-07-27T10:00:00.000Z';
 
@@ -53,8 +48,8 @@ describe('slotService', () => {
     const validData = {
       workout_type_id: 'wt-1',
       location: CLUB_LOCATION.ALPHA,
-      start_time: '2026-07-27T10:00:00',
-      end_time: '2026-07-27T11:00:00',
+      kyiv_start: '2026-07-27T10:00',
+      duration_minutes: 60,
       max_capacity: 10,
       price: 500
     };
@@ -101,7 +96,7 @@ describe('slotService', () => {
   });
 
   describe('updateAdminSlot', () => {
-    const updates = {start_time: '2026-07-27T12:00:00', end_time: '2026-07-27T13:00:00', max_capacity: 2};
+    const updates = {kyiv_start: '2026-07-27T15:00', duration_minutes: 60, max_capacity: 2};
 
     beforeEach(() => {
       mockRepos.slot.getAdminSlotDetails.mockResolvedValue(

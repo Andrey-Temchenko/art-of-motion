@@ -46,6 +46,8 @@ npm test             # Run once and exit
 npm run test:watch   # Re-run on file changes (for humans; never exits)
 ```
 
+Unit and database tests run in the `America/New_York` time zone on every machine (`env.TZ` in the Vitest configs). It is far from Kyiv and west of UTC, so code that uses the machine's zone instead of Kyiv time fails.
+
 ### Database Tests
 
 Run against the local Supabase stack (`supabase/tests/`). **Requires the local Supabase instance to be running.**

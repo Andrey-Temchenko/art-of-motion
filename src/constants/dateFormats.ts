@@ -8,7 +8,5 @@ export const DATE_FORMATS = {
   DAY_MONTH: 'd MMMM',
   DAY_MONTH_TIME: 'd MMMM, HH:mm',
   TIME_ONLY: 'HH:mm',
-  HOUR_ONLY: 'HH',
-  MINUTE_ONLY: 'mm',
   MONTH_DAY: 'MMM dd'
 } as const;

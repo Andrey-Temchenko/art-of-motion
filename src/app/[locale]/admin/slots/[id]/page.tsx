@@ -107,7 +107,7 @@ export default async function SlotDetailsPage({params}: SlotDetailsPageProps) {
           </div>
           <div className="text-muted-foreground grid gap-1 text-sm">
             <p>
-              <strong>{formattedDate}</strong>
+              <strong data-testid="slot-start">{formattedDate}</strong>
             </p>
             <p>{locationLabel}</p>
             <p>{slotDetails.price} ₴</p>

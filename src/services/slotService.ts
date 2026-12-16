@@ -2,7 +2,7 @@ import {BOOKING_STATUS} from '@/constants/bookingStatus';
 import type {ClubLocationType} from '@/constants/locations';
 import {SLOT_STATUS} from '@/constants/slotStatus';
 
-import {fromKyivTime} from '@/lib/utils/timezone';
+import {kyivStartToUtc, toKyivStart} from '@/lib/utils/kyivTime';
 
 import {getRepositories} from '@/repositories';
 import type {CreateSlotData, UpdateSlotData} from '@/repositories/types';
@@ -14,12 +14,13 @@ import {DomainError} from './types';
 const EXCLUSION_VIOLATION = '23P01';
 /** Raised by the trigger function `check_slot_capacity_update`. */
 const CAPACITY_CHECK_VIOLATION = 'P0004';
+const MINUTE_MS = 60 * 1000;
 
 interface CreateSlotInput {
   workout_type_id: string;
   location: string;
-  start_time: string;
-  end_time: string;
+  kyiv_start: string;
+  duration_minutes: number;
   max_capacity: number;
   price: number;
   cancellation_deadline_hours?: number;
@@ -27,18 +28,16 @@ interface CreateSlotInput {
 }
 
 export async function createSlot(validData: CreateSlotInput, repos = getRepositories()): Promise<void> {
-  const utcStartTime = fromKyivTime(validData.start_time).toISOString();
-  const utcEndTime = fromKyivTime(validData.end_time).toISOString();
+  const period = slotPeriod(kyivStartToUtc(validData.kyiv_start), validData.duration_minutes);
 
-  const overlappingSlots = await repos.slot.findOverlappingSlots(utcStartTime, utcEndTime);
+  const overlappingSlots = await repos.slot.findOverlappingSlots(period.start_time, period.end_time);
   if (overlappingSlots.length > 0) throw overlapRefusal();
 
   try {
     await repos.slot.insertSlot({
       workout_type_id: validData.workout_type_id,
       location: validData.location as CreateSlotData['location'],
-      start_time: utcStartTime,
-      end_time: utcEndTime,
+      ...period,
       max_capacity: validData.max_capacity,
       price: validData.price,
       status: SLOT_STATUS.SCHEDULED,
@@ -94,6 +93,8 @@ export async function getSlotDetails(
       location: rawSlot.location,
       start_time: rawSlot.start_time,
       end_time: rawSlot.end_time,
+      kyiv_start: toKyivStart(rawSlot.start_time),
+      duration_minutes: Math.round((Date.parse(rawSlot.end_time) - Date.parse(rawSlot.start_time)) / MINUTE_MS),
       max_capacity: rawSlot.max_capacity,
       price: rawSlot.price,
       status: rawSlot.status,
@@ -142,22 +143,19 @@ export async function updateAdminSlot(
     throw capacityRefusal();
   }
 
-  let utcStartTime = slot.start_time;
-  let utcEndTime = slot.end_time;
+  // A Kyiv start has no seconds and cannot tell the repeated hour in autumn apart, so a start the
+  // admin did not change stays the moment it is, not the one computed from what the form showed.
+  const isStartUnchanged = updates.kyiv_start === toKyivStart(slot.start_time);
+  const start = isStartUnchanged ? new Date(slot.start_time) : kyivStartToUtc(updates.kyiv_start);
+  const period = slotPeriod(start, updates.duration_minutes);
 
-  if (updates.start_time || updates.end_time) {
-    utcStartTime = updates.start_time ? fromKyivTime(updates.start_time).toISOString() : slot.start_time;
-    utcEndTime = updates.end_time ? fromKyivTime(updates.end_time).toISOString() : slot.end_time;
-
-    const overlappingSlots = await repos.slot.findOverlappingSlots(utcStartTime, utcEndTime, slotId);
-    if (overlappingSlots.length > 0) throw overlapRefusal();
-  }
+  const overlappingSlots = await repos.slot.findOverlappingSlots(period.start_time, period.end_time, slotId);
+  if (overlappingSlots.length > 0) throw overlapRefusal();
 
   const dbUpdates: UpdateSlotData = {
     workout_type_id: updates.workout_type_id,
     location: updates.location as ClubLocationType | undefined,
-    start_time: updates.start_time ? utcStartTime : undefined,
-    end_time: updates.end_time ? utcEndTime : undefined,
+    ...period,
     max_capacity: updates.max_capacity,
     price: updates.price
   };
@@ -175,6 +173,14 @@ export async function updateAdminSlot(
 }
 
 // helper methods
+
+/** The start and the end of a slot as the database stores them. */
+function slotPeriod(start: Date, durationMinutes: number): Pick<CreateSlotData, 'start_time' | 'end_time'> {
+  return {
+    start_time: start.toISOString(),
+    end_time: new Date(start.getTime() + durationMinutes * MINUTE_MS).toISOString()
+  };
+}
 
 function notFoundRefusal() {
   return new DomainError('NOT_FOUND', 'Slot not found');

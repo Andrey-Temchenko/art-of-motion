@@ -2,7 +2,7 @@ import {addDays, isAfter, startOfDay} from 'date-fns';
 import {fromZonedTime, toZonedTime} from 'date-fns-tz';
 
 import {parseLocalDate} from '@/lib/utils/date';
-import {KYIV_TIMEZONE} from '@/lib/utils/timezone';
+import {KYIV_TIMEZONE} from '@/lib/utils/kyivTime';
 
 export interface SlotTemplateLike {
   id: string;

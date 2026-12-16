@@ -38,8 +38,8 @@ export function EditSlotDialog({slot, workoutTypes, locationOptions}: EditSlotDi
     location: slot.location as ClubLocationType,
     max_capacity: slot.max_capacity,
     price: slot.price,
-    start_time: slot.start_time,
-    end_time: slot.end_time
+    kyiv_start: slot.kyiv_start,
+    duration_minutes: slot.duration_minutes
   };
 
   const hasBookings = slot.bookings.length > 0;
