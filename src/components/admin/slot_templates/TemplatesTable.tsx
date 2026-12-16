@@ -8,7 +8,7 @@ import {toast} from 'sonner';
 
 import {DATE_FORMATS} from '@/constants/dateFormats';
 
-import {formatDate} from '@/lib/utils/date';
+import {formatKyivDate} from '@/lib/utils/kyivTime';
 
 import {useDictionary} from '@/providers/dictionaryProvider';
 
@@ -119,11 +119,11 @@ export function TemplatesTable({templates, workoutTypes, locationOptions}: Templ
                   <td className="p-4">{template.max_capacity}</td>
                   <td className="p-4">{template.price} ₴</td>
                   <td className="text-muted-foreground p-4 text-xs whitespace-nowrap">
-                    <div>{formatDate(new Date(template.recurrence_start_date), DATE_FORMATS.DISPLAY_DATE_SHORT)}</div>
+                    <div>{formatKyivDate(template.recurrence_start_date, DATE_FORMATS.DISPLAY_DATE_SHORT)}</div>
                     <div>
                       -{' '}
                       {template.recurrence_end_date
-                        ? formatDate(new Date(template.recurrence_end_date), DATE_FORMATS.DISPLAY_DATE_SHORT)
+                        ? formatKyivDate(template.recurrence_end_date, DATE_FORMATS.DISPLAY_DATE_SHORT)
                         : dict.indefinite}
                     </div>
                   </td>

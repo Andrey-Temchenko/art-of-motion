@@ -93,6 +93,18 @@ describe("a client's schedule", () => {
     expect(Date.parse(slot?.start_time ?? '')).toBe(start.getTime());
   });
 
+  it('lists a slot from a week before its start, and not earlier', async () => {
+    const slotId = await createSlot();
+    const weekBefore = SLOT_START.getTime() - 7 * 24 * HOUR_MS;
+    const isListed = async (now: Date) =>
+      Object.values(await getScheduleSlots(SEED_CLIENT_ID, now))
+        .flat()
+        .some(s => s.id === slotId);
+
+    await expect(isListed(new Date(weekBefore - 1))).resolves.toBe(false);
+    await expect(isListed(new Date(weekBefore + 1))).resolves.toBe(true);
+  });
+
   it('shows a slot with free places before its cancellation deadline as bookable, without a warning', async () => {
     const slotId = await createSlot();
 

@@ -107,12 +107,35 @@ describe('eslint config: environment variables', () => {
 });
 
 describe('eslint config: date formatting', () => {
+  const formatsDate =
+    "import {format} from 'date-fns';\n\nexport const show = (date: Date): string => format(date, FORMAT);\n";
+
   it.each([
-    "import {format} from 'date-fns';\n\nexport const show = (date: Date): string => format(date, FORMAT);\n",
-    "import {formatInTimeZone} from 'date-fns-tz';\n\nexport const show = (date: Date): string => formatInTimeZone(date, ZONE, FORMAT);\n"
-  ])('reports a direct date-fns formatter import outside the date utils: %s', async code => {
+    formatsDate,
+    "import {format} from 'date-fns/format';\n\nexport const show = (date: Date): string => format(date, FORMAT);\n"
+  ])('reports a direct date-fns formatter import outside the Kyiv time module: %s', async code => {
     expect(await lint(code, 'src/components/Example.tsx')).toEqual(['no-restricted-imports']);
   });
+
+  it.each([
+    "import {toZonedTime} from 'date-fns-tz';\n\nexport const shift = (date: Date): Date => toZonedTime(date, ZONE);\n",
+    "import {formatInTimeZone} from 'date-fns-tz';\n\nexport const show = (date: Date): string => formatInTimeZone(date, ZONE, FORMAT);\n",
+    "import * as zones from 'date-fns-tz';\n\nexport const shift = (date: Date): Date => zones.toZonedTime(date, ZONE);\n",
+    "import {toZonedTime} from 'date-fns-tz/toZonedTime';\n\nexport const shift = (date: Date): Date => toZonedTime(date, ZONE);\n",
+    "import {tz} from '@date-fns/tz';\n\nexport const zone = tz(ZONE);\n",
+    "import {tz} from '@date-fns/tz/tz';\n\nexport const zone = tz(ZONE);\n"
+  ])('reports a time zone library outside the Kyiv time module: %s', async code => {
+    expect(await lint(code, 'src/services/example.ts')).toEqual(['no-restricted-imports']);
+  });
+
+  it.each([formatsDate, "import {toZonedTime} from 'date-fns-tz';\n\nexport const shift = toZonedTime;\n"])(
+    'points to the Kyiv time module: %s',
+    async code => {
+      const [result] = await eslint.lintText(code, {filePath: 'src/services/example.ts'});
+
+      expect(result.messages.map(({message}) => message)).toEqual([expect.stringContaining("'@/lib/utils/kyivTime'")]);
+    }
+  );
 
   it('allows other date-fns helpers anywhere', async () => {
     const code =
@@ -121,24 +144,24 @@ describe('eslint config: date formatting', () => {
     expect(await lint(code, 'src/components/Example.tsx')).toEqual([]);
   });
 
-  it.each(['src/lib/utils/date.ts', 'src/lib/utils/timezone.ts'])('allows date-fns format in %s', async filePath => {
-    const code =
-      "import {format} from 'date-fns';\n\nexport const show = (date: Date): string => format(date, FORMAT);\n";
-
-    expect(await lint(code, filePath)).toEqual([]);
-  });
+  it.each([formatsDate, "import {tz} from '@date-fns/tz';\n\nexport const zone = tz(ZONE);\n"])(
+    'allows the formatter and the time zone library in the Kyiv time module: %s',
+    async code => {
+      expect(await lint(code, 'src/lib/utils/kyivTime.ts')).toEqual([]);
+    }
+  );
 
   it.each(['yyyy-MM-dd', 'PPP', 'dd.MM.yyyy HH:mm', 'HH:mm', 'EEEE, d MMMM', 'dd MMM yyyy, HH:mm', 'MMM'])(
     'reports the literal format string %s',
     async format => {
-      const code = `export const show = (date: Date): string => formatKyivTime(date, '${format}');\n`;
+      const code = `export const show = (date: Date): string => formatKyivMoment(date, '${format}');\n`;
 
       expect(await lint(code, 'src/components/Example.tsx')).toEqual(['local/no-date-format-literal']);
     }
   );
 
   it('reports a format string written as a template literal', async () => {
-    const code = 'export const show = (date: Date): string => formatKyivTime(date, `dd.MM.yyyy`);\n';
+    const code = 'export const show = (date: Date): string => formatKyivMoment(date, `dd.MM.yyyy`);\n';
 
     expect(await lint(code, 'src/components/Example.tsx')).toEqual(['local/no-date-format-literal']);
   });
@@ -152,7 +175,7 @@ describe('eslint config: date formatting', () => {
     }
   );
 
-  it.each(['src/constants/dateFormats.ts', 'src/lib/utils/date.test.ts'])(
+  it.each(['src/constants/dateFormats.ts', 'src/lib/utils/kyivTime.test.ts'])(
     'allows format strings in %s',
     async filePath => {
       expect(await lint("export const ISO_DATE = 'yyyy-MM-dd';\n", filePath)).toEqual([]);

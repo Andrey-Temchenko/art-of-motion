@@ -10,9 +10,8 @@ import {SLOT_STATUS} from '@/constants/slotStatus';
 import type {Locale} from '@/lib/i18n/config';
 import {getDictionary} from '@/lib/i18n/getDictionary';
 import {requireRole} from '@/lib/supabase/session';
-import {getDateFnsLocale} from '@/lib/utils/date';
+import {formatKyivMoment} from '@/lib/utils/kyivTime';
 import {getLocationLabel} from '@/lib/utils/locations';
-import {formatKyivTime} from '@/lib/utils/timezone';
 
 import {getSlotDetails} from '@/services/slotService';
 import {getWorkoutTypes} from '@/services/workoutTypeService';
@@ -56,10 +55,7 @@ export default async function SlotDetailsPage({params}: SlotDetailsPageProps) {
     label: getLocationLabel(dict, loc)
   }));
 
-  const dateLocale = getDateFnsLocale(locale);
-  const formattedDate = formatKyivTime(new Date(slotDetails.start_time), DATE_FORMATS.DATETIME_MEDIUM, {
-    locale: dateLocale
-  });
+  const formattedDate = formatKyivMoment(slotDetails.start_time, DATE_FORMATS.DATETIME_MEDIUM, locale);
 
   const workoutName = slotDetails.workout_title_key
     ? tWorkouts[slotDetails.workout_title_key] || slotDetails.workout_title_key

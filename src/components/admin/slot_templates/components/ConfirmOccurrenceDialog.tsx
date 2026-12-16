@@ -7,7 +7,7 @@ import {toast} from 'sonner';
 
 import {DATE_FORMATS} from '@/constants/dateFormats';
 
-import {formatDate, parseLocalDate} from '@/lib/utils/date';
+import {formatKyivDate} from '@/lib/utils/kyivTime';
 
 import {useDictionary} from '@/providers/dictionaryProvider';
 
@@ -39,7 +39,7 @@ export function ConfirmOccurrenceDialog({occurrence, locationLabel}: ConfirmOccu
   const [isPending, startTransition] = useTransition();
 
   const summary = [
-    {label: dict.date, value: formatDate(parseLocalDate(occurrence.occurrenceDate), DATE_FORMATS.DISPLAY_DATE_SHORT)},
+    {label: dict.date, value: formatKyivDate(occurrence.occurrenceDate, DATE_FORMATS.DISPLAY_DATE_SHORT)},
     {label: dict.time, value: occurrence.start_time_local},
     {label: dict.workout, value: occurrence.workout_title_key},
     {label: dict.location, value: locationLabel},
