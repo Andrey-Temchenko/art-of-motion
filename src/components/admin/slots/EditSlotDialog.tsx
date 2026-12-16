@@ -59,21 +59,14 @@ export function EditSlotDialog({slot, workoutTypes, locationOptions}: EditSlotDi
 
         {hasBookings && (
           <div className="mb-4 space-y-2">
-            <div
-              className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800"
-              data-testid="edit-dialog-time-warning">
-              {dict.editDialog.timeWarning}
-            </div>
-            <div
-              className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800"
-              data-testid="edit-dialog-price-warning">
-              {dict.editDialog.priceWarning}
-            </div>
-            <div
-              className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800"
-              data-testid="edit-dialog-deadline-warning">
-              {dict.editDialog.deadlineWarning}
-            </div>
+            {(['time', 'price', 'deadline'] as const).map(subject => (
+              <div
+                key={subject}
+                className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800"
+                data-testid={`edit-dialog-${subject}-warning`}>
+                {dict.editDialog[`${subject}Warning`]}
+              </div>
+            ))}
           </div>
         )}
 

@@ -1529,9 +1529,9 @@
           "en": "Warning: changing the price for a slot with existing bookings will alter historical revenue metrics."
         },
         "deadlineWarning": {
-          "uk": "Увага: новий дедлайн скасування одразу діятиме для наявних записів. Довший дедлайн може позбавити клієнтів можливості скасувати бронь.",
-          "ru": "Внимание: новый дедлайн отмены сразу начнёт действовать для существующих записей. Более длинный дедлайн может лишить клиентов возможности отменить бронь.",
-          "en": "Warning: a new cancellation deadline applies to the existing bookings at once. A longer deadline may leave clients unable to cancel."
+          "uk": "Увага: новий дедлайн скасування одразу діятиме для наявних записів. Що більше годин, то раніше до початку клієнти втратять право скасувати бронь.",
+          "ru": "Внимание: новый дедлайн отмены сразу начнёт действовать для существующих записей. Чем больше часов, тем раньше до начала клиенты потеряют право отменить бронь.",
+          "en": "Warning: a new cancellation deadline applies to the existing bookings at once. The more hours, the earlier before the start clients lose the right to cancel."
         },
         "save": {
           "uk": "Зберегти зміни",
