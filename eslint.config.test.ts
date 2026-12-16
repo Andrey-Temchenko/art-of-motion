@@ -128,6 +128,15 @@ describe('eslint config: date formatting', () => {
     expect(await lint(code, 'src/services/example.ts')).toEqual(['no-restricted-imports']);
   });
 
+  it.each(['e2e/example.spec.ts', 'scripts/example.ts', 'supabase/tests/example.test.ts'])(
+    'reports a time zone library in %s',
+    async filePath => {
+      const code = "import {toZonedTime} from 'date-fns-tz';\n\nexport const shift = toZonedTime;\n";
+
+      expect(await lint(code, filePath)).toEqual(['no-restricted-imports']);
+    }
+  );
+
   it.each([formatsDate, "import {toZonedTime} from 'date-fns-tz';\n\nexport const shift = toZonedTime;\n"])(
     'points to the Kyiv time module: %s',
     async code => {

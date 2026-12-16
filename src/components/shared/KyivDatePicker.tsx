@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, {useId} from 'react';
 
 import {CalendarIcon} from 'lucide-react';
 
@@ -18,16 +18,29 @@ interface KyivDatePickerProps {
   value: string;
   onChange: (date: string) => void;
   placeholder: string;
+  /** The id of the picker's `<Label>`. */
+  labelId: string;
   className?: string;
   'data-testid'?: string;
 }
 
-export function KyivDatePicker({value, onChange, placeholder, className, 'data-testid': testId}: KyivDatePickerProps) {
+export function KyivDatePicker({
+  value,
+  onChange,
+  placeholder,
+  labelId,
+  className,
+  'data-testid': testId
+}: KyivDatePickerProps) {
+  const buttonId = useId();
   const selected = value ? toCalendarDay(value) : undefined;
 
   return (
     <Popover>
       <PopoverTrigger
+        id={buttonId}
+        // Names the button by its label and its own text: a label alone would hide the picked date.
+        aria-labelledby={`${labelId} ${buttonId}`}
         data-testid={testId}
         className={cn(
           buttonVariants({variant: 'outline'}),
