@@ -26,3 +26,4 @@ export const occurrenceSchema = z.object({
 export const createSlotSchema = slotSchema;
 
 export type CreateSlotInput = z.infer<typeof slotSchema>;
+export type OccurrenceInput = z.infer<typeof occurrenceSchema>;

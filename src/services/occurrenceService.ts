@@ -1,4 +1,5 @@
 import {kyivStartToUtc, shiftDate, toKyivDate, weekdayOf} from '@/lib/utils/kyivTime';
+import type {OccurrenceInput} from '@/lib/validators/slots';
 
 import {getRepositories} from '@/repositories';
 import type {RepositoryRegistry} from '@/repositories';
@@ -7,12 +8,6 @@ import type {RawSlotTemplateData} from '@/repositories/types';
 import {createOccurrenceSlot, occurrenceRefusal} from './slotService';
 import type {ProcessedUpcomingOccurrence} from './types';
 import {DomainError} from './types';
-
-interface Occurrence {
-  templateId: string;
-  /** A Kyiv date, `YYYY-MM-DD`. */
-  date: string;
-}
 
 /**
  * The occurrences that active templates offer from today for that many weeks, soonest first. A day
@@ -50,7 +45,7 @@ export async function getUpcomingOccurrences(
  * already settled is for the database to say: it allows one slot per template and day (ADR-0003).
  */
 export async function confirmOccurrence(
-  {templateId, date}: Occurrence,
+  {templateId, date}: OccurrenceInput,
   now = new Date(),
   repos = getRepositories()
 ): Promise<void> {
@@ -82,7 +77,7 @@ export async function confirmOccurrence(
 
 // helper methods
 
-async function isSettled({templateId, date}: Occurrence, repos: RepositoryRegistry): Promise<boolean> {
+async function isSettled({templateId, date}: OccurrenceInput, repos: RepositoryRegistry): Promise<boolean> {
   const settled = await repos.slotTemplate.getSettledOccurrences([templateId], date);
   return settled.some(o => o.occurrence_date === date);
 }

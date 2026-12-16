@@ -290,7 +290,7 @@ describe('confirming an occurrence', () => {
     await expect(storedSlots()).resolves.toHaveLength(1);
   });
 
-  it('creates one slot for simultaneous confirmations and refuses the others as already confirmed', async () => {
+  it('creates one slot when several requests confirm the occurrence at once, and refuses the others', async () => {
     const templateId = await existingTemplate();
 
     // Five at once, for several days: that many used to deadlock without end (see the migration of occurrence_date).
