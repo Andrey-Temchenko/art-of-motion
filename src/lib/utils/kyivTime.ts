@@ -1,0 +1,65 @@
+/**
+ * Kyiv time, the only time the schedule is run in. A Kyiv date is `YYYY-MM-DD`, a Kyiv time is
+ * `HH:mm` and a Kyiv start is `YYYY-MM-DDTHH:mm`: plain strings, which pass between the server and
+ * the browser unchanged. A `Date` here is always an exact moment.
+ *
+ * Built on `Intl`, not on date-fns-tz: around a clock change, date-fns-tz gives results that depend
+ * on the time zone of the machine.
+ */
+export const KYIV_TIMEZONE = 'Europe/Kyiv';
+
+const KYIV_START_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const kyivClock = new Intl.DateTimeFormat('en-US', {
+  timeZone: KYIV_TIMEZONE,
+  calendar: 'gregory',
+  numberingSystem: 'latn',
+  hourCycle: 'h23',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit'
+});
+
+/** Whether the value is a Kyiv start with a date and a time that exist, such as `2026-07-29T18:00`. */
+export function isKyivStart(value: string): boolean {
+  if (!KYIV_START_PATTERN.test(value)) return false;
+  const ms = readAsUtc(value);
+  // 2026-02-29 and 24:00 are read as the next day, so they do not come back the same.
+  return !Number.isNaN(ms) && new Date(ms).toISOString().startsWith(value);
+}
+
+/** What a clock in Kyiv shows at the moment, without the seconds. */
+export function toKyivStart(moment: Date | string): string {
+  const parts = new Map(kyivClock.formatToParts(new Date(moment)).map(({type, value}) => [type, value]));
+  return `${parts.get('year')}-${parts.get('month')}-${parts.get('day')}T${parts.get('hour')}:${parts.get('minute')}`;
+}
+
+/**
+ * The moment a clock in Kyiv shows the given start. In the hour that repeats in autumn it is the
+ * first of the two; a time skipped in spring becomes an hour later.
+ */
+export function kyivStartToUtc(start: string): Date {
+  const asUtc = readAsUtc(start);
+  // A clock change is at most a day away from one side, so one of these offsets is the right one.
+  const withOffsetBefore = new Date(asUtc - kyivOffsetAt(asUtc - DAY_MS));
+  const withOffsetAfter = new Date(asUtc - kyivOffsetAt(asUtc + DAY_MS));
+
+  if (toKyivStart(withOffsetBefore) === start) return withOffsetBefore;
+  if (toKyivStart(withOffsetAfter) === start) return withOffsetAfter;
+  return withOffsetBefore;
+}
+
+// helper methods
+
+/** The milliseconds of a start read as if it were in UTC. */
+function readAsUtc(start: string): number {
+  return Date.parse(`${start}Z`);
+}
+
+/** How far Kyiv is ahead of UTC at a moment that falls on a whole minute. */
+function kyivOffsetAt(ms: number): number {
+  return readAsUtc(toKyivStart(new Date(ms))) - ms;
+}

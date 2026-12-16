@@ -5,7 +5,7 @@ import React, {useState} from 'react';
 import {DATE_FORMATS} from '@/constants/dateFormats';
 import type {ClubLocationType} from '@/constants/locations';
 
-import {formatDate} from '@/lib/utils/date';
+import {formatDate, parseLocalDate} from '@/lib/utils/date';
 import type {CreateSlotInput} from '@/lib/validators/slots';
 
 import {useDictionary} from '@/providers/dictionaryProvider';
@@ -35,13 +35,12 @@ export function ConfirmOccurrenceDialog({occurrence, workoutTypes, locationOptio
   const dict = dictionary.admin.slotTemplatesPage.upcoming;
   const [open, setOpen] = useState(false);
 
-  // We need to provide the SlotForm with the initial data formatted according to CreateSlotInput
-  // which uses ISO strings for start/end times.
+  const startTime = occurrence.start_time_local.slice(0, 5);
   const initialData: CreateSlotInput = {
     workout_type_id: occurrence.workout_type_id,
     location: occurrence.location as ClubLocationType,
-    start_time: occurrence.startUtc,
-    end_time: occurrence.endUtc,
+    kyiv_start: `${occurrence.occurrenceDate}T${startTime}`,
+    duration_minutes: occurrence.duration_minutes,
     max_capacity: occurrence.max_capacity,
     price: occurrence.price,
     cancellation_deadline_hours: occurrence.cancellation_deadline_hours,
@@ -59,8 +58,7 @@ export function ConfirmOccurrenceDialog({occurrence, workoutTypes, locationOptio
 
         <div className="bg-muted/50 text-muted-foreground mb-4 rounded-md border p-3 text-sm">
           <p className="text-foreground mb-1 font-medium">
-            {formatDate(new Date(occurrence.occurrenceDate), DATE_FORMATS.DISPLAY_DATE_SHORT)} -{' '}
-            {occurrence.start_time_local.slice(0, 5)}
+            {formatDate(parseLocalDate(occurrence.occurrenceDate), DATE_FORMATS.DISPLAY_DATE_SHORT)} - {startTime}
           </p>
           <p>{occurrence.workout_title_key}</p>
         </div>

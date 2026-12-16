@@ -95,8 +95,8 @@ describe('slot actions', () => {
   const SLOT = {
     workout_type_id: '44444444-4444-4444-8444-444444444444',
     location: CLUB_LOCATION.ALPHA,
-    start_time: '2026-07-27T18:00:00',
-    end_time: '2026-07-27T19:00:00',
+    kyiv_start: '2026-07-27T18:00',
+    duration_minutes: 60,
     max_capacity: 10,
     price: 500
   };

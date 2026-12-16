@@ -39,7 +39,7 @@ describe('computeUpcomingOccurrences', () => {
       for (const occ of results) {
         // Verify the local date falls on a Wednesday
         const d = new Date(occ.occurrenceDate);
-        expect(d.getDay()).toBe(3);
+        expect(d.getUTCDay()).toBe(3);
       }
     });
   });
@@ -52,7 +52,7 @@ describe('computeUpcomingOccurrences', () => {
       expect(results.length).toBeGreaterThanOrEqual(1);
       for (const occ of results) {
         const d = new Date(occ.occurrenceDate);
-        expect(d.getDay()).toBe(0);
+        expect(d.getUTCDay()).toBe(0);
       }
     });
   });

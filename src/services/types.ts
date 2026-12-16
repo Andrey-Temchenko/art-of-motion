@@ -107,6 +107,9 @@ export type ProcessedAdminSlotDetails = {
   location: string;
   start_time: string;
   end_time: string;
+  /** The start as a clock in Kyiv shows it, `YYYY-MM-DDTHH:mm`. */
+  kyiv_start: string;
+  duration_minutes: number;
   max_capacity: number;
   price: number;
   status: SlotStatusType;
@@ -118,8 +121,8 @@ export type ProcessedAdminSlotDetails = {
 export type UpdateSlotInput = {
   workout_type_id?: string;
   location?: string;
-  start_time?: string;
-  end_time?: string;
+  kyiv_start: string;
+  duration_minutes: number;
   max_capacity?: number;
   price?: number;
 };

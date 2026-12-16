@@ -8,8 +8,8 @@ describe('createSlotSchema', () => {
   const validData = {
     workout_type_id: '123e4567-e89b-12d3-a456-426614174000',
     location: CLUB_LOCATION.ALPHA,
-    start_time: '2026-07-29T15:00:00.000Z',
-    end_time: '2026-07-29T16:00:00.000Z',
+    kyiv_start: '2026-07-29T18:00',
+    duration_minutes: 60,
     max_capacity: 5,
     price: 300
   };
@@ -19,24 +19,17 @@ describe('createSlotSchema', () => {
     expect(result.success).toBe(true);
   });
 
-  it('rejects end_time before or equal to start_time', () => {
-    const invalidData = {
-      ...validData,
-      end_time: '2026-07-29T14:00:00.000Z' // Before start
-    };
-    const result = createSlotSchema.safeParse(invalidData);
-    expect(result.success).toBe(false);
-    if (!result.success) {
-      expect(result.error.issues[0].path).toContain('end_time');
-      expect(result.error.issues[0].message).toBe('End time must be after start time');
-    }
+  // An exact moment instead of a Kyiv start means the browser did the conversion.
+  it.each(['', '2026-07-29T15:00:00.000Z', '2026-02-29T18:00'])('rejects "%s" as the Kyiv start', kyiv_start => {
+    const result = createSlotSchema.safeParse({...validData, kyiv_start});
 
-    const equalData = {
-      ...validData,
-      end_time: validData.start_time
-    };
-    const equalResult = createSlotSchema.safeParse(equalData);
-    expect(equalResult.success).toBe(false);
+    expect(result.error?.issues.map(issue => issue.path)).toEqual([['kyiv_start']]);
+  });
+
+  it.each([0, -30, 45.5, NaN])('rejects a duration of %s minutes', duration_minutes => {
+    const result = createSlotSchema.safeParse({...validData, duration_minutes});
+
+    expect(result.error?.issues.map(issue => issue.path)).toEqual([['duration_minutes']]);
   });
 
   it('rejects max_capacity less than 1', () => {

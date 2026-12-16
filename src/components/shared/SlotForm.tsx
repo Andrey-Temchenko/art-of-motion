@@ -1,10 +1,9 @@
 'use client';
 
 import {unstable_rethrow} from 'next/navigation';
-import React, {useState, useEffect, useCallback, useTransition} from 'react';
+import React, {useState, useTransition} from 'react';
 
 import {zodResolver} from '@hookform/resolvers/zod';
-import {addMinutes} from 'date-fns';
 import {CalendarIcon} from 'lucide-react';
 import {useForm, useWatch} from 'react-hook-form';
 import {toast} from 'sonner';
@@ -14,7 +13,7 @@ import type {ClubLocationType} from '@/constants/locations';
 import {CLUB_LOCATION_VALUES} from '@/constants/locations';
 
 import {cn} from '@/lib/utils';
-import {formatDate} from '@/lib/utils/date';
+import {formatDate, parseLocalDate} from '@/lib/utils/date';
 import type {CreateSlotInput} from '@/lib/validators/slots';
 import {createSlotSchema} from '@/lib/validators/slots';
 
@@ -35,6 +34,10 @@ export type WorkoutType = {
   duration_minutes: number;
   default_price: number;
 };
+
+const HOURS = Array.from({length: 24}, (_, i) => i.toString().padStart(2, '0'));
+const QUARTERS = ['00', '15', '30', '45'];
+const DEFAULT_TIME = '18:00';
 
 interface SlotFormProps {
   workoutTypes: WorkoutType[];
@@ -60,61 +63,39 @@ export function SlotForm({workoutTypes, locationOptions, slotId, initialData, on
       location: defaultLocation as ClubLocationType,
       max_capacity: 1,
       price: 0,
-      start_time: '',
-      end_time: ''
+      kyiv_start: '',
+      duration_minutes: 60
     }
   });
 
   const watchWorkoutTypeId = useWatch({control: form.control, name: 'workout_type_id'});
   const watchLocation = useWatch({control: form.control, name: 'location'});
 
-  // Derived state for DatePicker + Time fields
-  const [date, setDate] = useState<Date | undefined>(initialData ? new Date(initialData.start_time) : undefined);
-  const [startHour, setStartHour] = useState(
-    initialData ? formatDate(new Date(initialData.start_time), DATE_FORMATS.HOUR_ONLY) : '18'
-  );
-  const [startMinute, setStartMinute] = useState(
-    initialData ? formatDate(new Date(initialData.start_time), DATE_FORMATS.MINUTE_ONLY) : '00'
-  );
-  const [duration, setDuration] = useState<number>(
-    initialData ? (new Date(initialData.end_time).getTime() - new Date(initialData.start_time).getTime()) / 60000 : 60
-  );
+  // The Kyiv date and time of the start. A new slot has a time before it has a date.
+  const [initialDate = '', initialTime = DEFAULT_TIME] = initialData?.kyiv_start.split('T') ?? [];
+  const [date, setDate] = useState(initialDate);
+  const [time, setTime] = useState(initialTime);
+  const [hour, minute] = time.split(':');
+  // A start off the quarter of an hour keeps its minute among the options.
+  const minutes = [...new Set([...QUARTERS, initialTime.slice(-2)])].sort();
+  // The calendar takes and gives a Date; everything else here works with the string.
+  const calendarDate = date ? parseLocalDate(date) : undefined;
 
-  // When workout type changes, we pre-fill price and end time (based on duration)
+  const changeStart = (newDate: string, newTime: string) => {
+    setDate(newDate);
+    setTime(newTime);
+    if (newDate) form.setValue('kyiv_start', `${newDate}T${newTime}`, {shouldValidate: true});
+  };
+
+  // When workout type changes, we pre-fill price and duration
   const handleWorkoutTypeChange = (id: string) => {
     form.setValue('workout_type_id', id, {shouldValidate: true});
     const wt = workoutTypes.find(w => w.id === id);
     if (wt) {
       form.setValue('price', wt.default_price, {shouldValidate: true});
-      setDuration(wt.duration_minutes);
+      form.setValue('duration_minutes', wt.duration_minutes, {shouldValidate: true});
     }
   };
-
-  const updateStartAndEndTimes = useCallback(
-    (selectedDate: Date | undefined, hour: string, minute: string, durationMins: number) => {
-      if (!selectedDate) return;
-
-      // Create timezone-agnostic strings (e.g. 2026-07-29T18:00:00) to ensure the
-      // server correctly interprets it as Kyiv time instead of browser's local time.
-      const dateStr = formatDate(selectedDate, DATE_FORMATS.ISO_DATE);
-      const startStr = `${dateStr}T${hour}:${minute}:00`;
-
-      // For end time calculation, we can use a local Date to add minutes safely
-      const startObj = new Date(selectedDate);
-      startObj.setHours(parseInt(hour, 10), parseInt(minute, 10), 0, 0);
-      const endObj = addMinutes(startObj, durationMins);
-
-      const endStr = `${formatDate(endObj, DATE_FORMATS.ISO_DATE)}T${formatDate(endObj, DATE_FORMATS.TIME_ONLY)}:00`;
-
-      form.setValue('start_time', startStr, {shouldValidate: true});
-      form.setValue('end_time', endStr, {shouldValidate: true});
-    },
-    [form]
-  );
-
-  useEffect(() => {
-    updateStartAndEndTimes(date, startHour, startMinute, duration);
-  }, [date, startHour, startMinute, duration, updateStartAndEndTimes]);
 
   const onSubmit = (slot: CreateSlotInput) => {
     startTransition(async () => {
@@ -125,7 +106,8 @@ export function SlotForm({workoutTypes, locationOptions, slotId, initialData, on
           toast.success(slotId ? resultTexts.updated : resultTexts.created);
           if (!slotId) {
             form.reset();
-            setDate(undefined);
+            setDate(initialDate);
+            setTime(initialTime);
           }
           if (onSuccess) onSuccess();
         } else {
@@ -139,9 +121,6 @@ export function SlotForm({workoutTypes, locationOptions, slotId, initialData, on
     });
   };
 
-  const hours = Array.from({length: 24}, (_, i) => i.toString().padStart(2, '0'));
-  const minutes = ['00', '15', '30', '45'];
-
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
       <div className="space-y-4">
@@ -149,7 +128,7 @@ export function SlotForm({workoutTypes, locationOptions, slotId, initialData, on
         <div className="space-y-2">
           <Label>{dict.workoutType}</Label>
           <Select value={watchWorkoutTypeId || ''} onValueChange={v => v && handleWorkoutTypeChange(v as string)}>
-            <SelectTrigger className="w-full">
+            <SelectTrigger className="w-full" data-testid="slot-form-workout-type">
               <SelectValue placeholder={dict.selectWorkout}>
                 {watchWorkoutTypeId
                   ? (() => {
@@ -202,26 +181,33 @@ export function SlotForm({workoutTypes, locationOptions, slotId, initialData, on
           <div className="flex flex-col gap-2 sm:flex-row">
             <Popover>
               <PopoverTrigger
+                data-testid="slot-form-date"
                 className={cn(
                   buttonVariants({variant: 'outline'}),
                   'w-full justify-start text-left font-normal sm:w-auto sm:flex-1',
                   !date && 'text-muted-foreground'
                 )}>
                 <CalendarIcon className="mr-2 h-4 w-4" />
-                {date ? formatDate(date, DATE_FORMATS.DISPLAY_DATE_LONG) : <span>{dict.pickDate}</span>}
+                {calendarDate ? formatDate(calendarDate, DATE_FORMATS.DISPLAY_DATE_LONG) : <span>{dict.pickDate}</span>}
               </PopoverTrigger>
               <PopoverContent className="w-auto p-0" align="start">
-                <Calendar mode="single" selected={date} onSelect={setDate} />
+                <Calendar
+                  mode="single"
+                  required
+                  selected={calendarDate}
+                  defaultMonth={calendarDate}
+                  onSelect={d => changeStart(formatDate(d, DATE_FORMATS.ISO_DATE), time)}
+                />
               </PopoverContent>
             </Popover>
 
             <div className="flex items-center gap-2">
-              <Select value={startHour} onValueChange={v => v && setStartHour(v as string)}>
-                <SelectTrigger className="w-[80px]">
+              <Select value={hour} onValueChange={v => v && changeStart(date, `${v}:${minute}`)}>
+                <SelectTrigger className="w-[80px]" data-testid="slot-form-hour">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="min-w-[80px]">
-                  {hours.map(h => (
+                  {HOURS.map(h => (
                     <SelectItem key={h} value={h}>
                       {h}
                     </SelectItem>
@@ -229,8 +215,8 @@ export function SlotForm({workoutTypes, locationOptions, slotId, initialData, on
                 </SelectContent>
               </Select>
               <span className="font-bold">:</span>
-              <Select value={startMinute} onValueChange={v => v && setStartMinute(v as string)}>
-                <SelectTrigger className="w-[80px]">
+              <Select value={minute} onValueChange={v => v && changeStart(date, `${hour}:${v}`)}>
+                <SelectTrigger className="w-[80px]" data-testid="slot-form-minute">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="min-w-[80px]">
@@ -243,12 +229,20 @@ export function SlotForm({workoutTypes, locationOptions, slotId, initialData, on
               </Select>
             </div>
           </div>
-          {form.formState.errors.start_time && <p className="text-sm text-red-500">Please pick a valid date</p>}
+          {form.formState.errors.kyiv_start && <p className="text-sm text-red-500">Please pick a valid date</p>}
         </div>
         {/* Duration */}
         <div className="space-y-2">
-          <Label>{dict.duration}</Label>
-          <Input type="number" min={1} value={duration} onChange={e => setDuration(parseInt(e.target.value) || 60)} />
+          <Label htmlFor="slot-form-duration">{dict.duration}</Label>
+          <Input
+            id="slot-form-duration"
+            type="number"
+            min={1}
+            {...form.register('duration_minutes', {valueAsNumber: true})}
+          />
+          {form.formState.errors.duration_minutes && (
+            <p className="text-sm text-red-500">{form.formState.errors.duration_minutes.message}</p>
+          )}
         </div>
 
         {/* Capacity */}
