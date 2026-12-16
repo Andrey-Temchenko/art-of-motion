@@ -55,7 +55,7 @@ export interface CreateSlotData {
   max_capacity: number;
   price: number;
   status: SlotStatusType;
-  cancellation_deadline_hours?: number;
+  cancellation_deadline_hours: number;
   slot_template_id?: string;
 }
 
@@ -136,6 +136,7 @@ export const adminSlotDetailsQuery = () =>
       end_time,
       max_capacity,
       price,
+      cancellation_deadline_hours,
       status,
       workout_type_id,
       workout_type:workout_types(title),

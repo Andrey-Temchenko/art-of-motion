@@ -32,7 +32,8 @@ const SLOT = {
   kyiv_start: '2026-07-29T18:00',
   duration_minutes: 60,
   max_capacity: 10,
-  price: PRICE
+  price: PRICE,
+  cancellation_deadline_hours: 24
 };
 
 /** The one slot this test has in the database, with its times as exact moments. */
@@ -43,7 +44,17 @@ async function storedSlot() {
 }
 
 /** A slot already in the database, written the way a trusted context (seed, service role) does. */
-async function existingSlot({start, end, templateId}: {start: string; end: string; templateId?: string}) {
+async function existingSlot({
+  start = '2026-07-29T15:00:00Z',
+  end = '2026-07-29T16:00:00Z',
+  templateId,
+  deadlineHours
+}: {
+  start?: string;
+  end?: string;
+  templateId?: string;
+  deadlineHours?: number;
+}) {
   const {data, error} = await serviceRole
     .from('slots')
     .insert({
@@ -54,7 +65,8 @@ async function existingSlot({start, end, templateId}: {start: string; end: strin
       max_capacity: 10,
       price: PRICE,
       status: SLOT_STATUS.SCHEDULED,
-      slot_template_id: templateId
+      slot_template_id: templateId,
+      cancellation_deadline_hours: deadlineHours
     })
     .select('id')
     .single();
@@ -84,7 +96,8 @@ async function existingTemplate() {
 async function saveWith(slotId: string, change: Partial<typeof SLOT>) {
   const shown = await getSlotDetails(slotId);
   if (!shown) throw new Error(`slot ${slotId} does not exist`);
-  const {workout_type_id, location, kyiv_start, duration_minutes, max_capacity, price} = shown;
+  const {workout_type_id, location, kyiv_start, duration_minutes, max_capacity, price, cancellation_deadline_hours} =
+    shown;
   await updateAdminSlot(slotId, {
     workout_type_id,
     location,
@@ -92,6 +105,7 @@ async function saveWith(slotId: string, change: Partial<typeof SLOT>) {
     duration_minutes,
     max_capacity,
     price,
+    cancellation_deadline_hours,
     ...change
   });
 }
@@ -151,6 +165,12 @@ describe('an admin creates a slot by its Kyiv start and duration', () => {
     await createSlot({...SLOT, kyiv_start, duration_minutes});
 
     await expect(storedSlot()).resolves.toMatchObject({start, end});
+  });
+
+  it.each([0, 12])('stores a cancellation deadline of %s hours', async cancellation_deadline_hours => {
+    await createSlot({...SLOT, cancellation_deadline_hours});
+
+    await expect(storedSlot()).resolves.toMatchObject({cancellation_deadline_hours});
   });
 
   it('links the slot to the template whose occurrence is confirmed', async () => {
@@ -216,6 +236,28 @@ describe('an admin edits a slot', () => {
       start: '2026-07-29T15:00:00.000Z',
       end: '2026-07-29T15:45:00.000Z'
     });
+  });
+
+  it('sees its cancellation deadline', async () => {
+    const slotId = await existingSlot({deadlineHours: 12});
+
+    await expect(getSlotDetails(slotId)).resolves.toMatchObject({cancellation_deadline_hours: 12});
+  });
+
+  it.each([0, 48])('changes the cancellation deadline to %s hours', async cancellation_deadline_hours => {
+    const slotId = await existingSlot({deadlineHours: 12});
+
+    await saveWith(slotId, {cancellation_deadline_hours});
+
+    await expect(storedSlot()).resolves.toMatchObject({cancellation_deadline_hours});
+  });
+
+  it.each([0, 12])('keeps a cancellation deadline of %s hours when only the capacity changes', async deadlineHours => {
+    const slotId = await existingSlot({deadlineHours});
+
+    await saveWith(slotId, {max_capacity: 7});
+
+    await expect(storedSlot()).resolves.toMatchObject({max_capacity: 7, cancellation_deadline_hours: deadlineHours});
   });
 
   it('keeps the template the slot was created from', async () => {

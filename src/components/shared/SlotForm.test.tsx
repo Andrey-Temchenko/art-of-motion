@@ -168,6 +168,46 @@ describe('SlotForm', () => {
     expect(screen.getByLabelText('Тривалість (хвилин)')).toHaveValue(45);
   });
 
+  it('offers a deadline of 24 hours for a new slot and sends it', async () => {
+    vi.mocked(createSlotAction).mockResolvedValue({success: true, data: undefined});
+    renderForm({});
+    expect(screen.getByLabelText('Дедлайн скасування (годин)')).toHaveValue(24);
+
+    fireEvent.click(screen.getByTestId('slot-form-date'));
+    fireEvent.click(await screen.findByRole('button', {name: /15th/}));
+    await pick('slot-form-workout-type', 'МФР');
+    fireEvent.click(screen.getByTestId('slot-form-submit-btn'));
+
+    await waitFor(() =>
+      expect(createSlotAction).toHaveBeenCalledWith(expect.objectContaining({cancellation_deadline_hours: 24}))
+    );
+  });
+
+  it("shows an existing slot's deadline and sends the one the admin typed", async () => {
+    vi.mocked(editSlotAction).mockResolvedValue({success: true, data: undefined});
+    renderForm({slotId: SLOT_ID, slot: {...SLOT, cancellation_deadline_hours: 12}});
+    const deadline = screen.getByLabelText('Дедлайн скасування (годин)');
+    expect(deadline).toHaveValue(12);
+
+    fireEvent.change(deadline, {target: {value: '0'}});
+    fireEvent.click(screen.getByTestId('slot-form-submit-btn'));
+
+    await waitFor(() =>
+      expect(editSlotAction).toHaveBeenCalledWith({slotId: SLOT_ID, slot: {...SLOT, cancellation_deadline_hours: 0}})
+    );
+  });
+
+  it.each(['', '-1', '1.5'])('does not save a slot with the deadline "%s" and says why', async deadline => {
+    renderForm({slotId: SLOT_ID, slot: SLOT});
+
+    fireEvent.change(screen.getByLabelText('Дедлайн скасування (годин)'), {target: {value: deadline}});
+    // Submitted directly, as for the duration above.
+    fireEvent.submit(screen.getByTestId('slot-form-submit-btn'));
+
+    expect(await screen.findByText('Вкажіть цілу кількість годин, не менше 0')).toBeInTheDocument();
+    expect(editSlotAction).not.toHaveBeenCalled();
+  });
+
   it('does not send a new slot until the admin picks its date', async () => {
     renderForm({});
     await pick('slot-form-workout-type', 'МФР');

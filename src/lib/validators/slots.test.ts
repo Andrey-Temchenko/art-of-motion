@@ -11,7 +11,8 @@ describe('createSlotSchema', () => {
     kyiv_start: '2026-07-29T18:00',
     duration_minutes: 60,
     max_capacity: 5,
-    price: 300
+    price: 300,
+    cancellation_deadline_hours: 24
   };
 
   it('accepts valid slot data', () => {
@@ -30,6 +31,18 @@ describe('createSlotSchema', () => {
     const result = createSlotSchema.safeParse({...validData, duration_minutes});
 
     expect(result.error?.issues.map(issue => issue.path)).toEqual([['duration_minutes']]);
+  });
+
+  it('accepts a cancellation deadline of 0 hours', () => {
+    const result = createSlotSchema.safeParse({...validData, cancellation_deadline_hours: 0});
+
+    expect(result.data?.cancellation_deadline_hours).toBe(0);
+  });
+
+  it.each([-1, 1.5, NaN, undefined])('rejects a cancellation deadline of %s hours', cancellation_deadline_hours => {
+    const result = createSlotSchema.safeParse({...validData, cancellation_deadline_hours});
+
+    expect(result.error?.issues.map(issue => issue.path)).toEqual([['cancellation_deadline_hours']]);
   });
 
   it('rejects max_capacity less than 1', () => {

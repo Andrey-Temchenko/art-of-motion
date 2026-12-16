@@ -27,7 +27,7 @@ export function CreateSlotDialog({workoutTypes, locationOptions}: CreateSlotDial
         <PlusIcon className="mr-2 h-4 w-4" />
         {dict.createSlot}
       </DialogTrigger>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{dict.createSlot}</DialogTitle>
         </DialogHeader>

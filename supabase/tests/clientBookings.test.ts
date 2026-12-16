@@ -11,6 +11,7 @@ import type {Database} from '@/types/database.types';
 import {createClient as createServerClient} from '@/lib/supabase/server';
 
 import {getClientBookings} from '@/services/bookingService';
+import {getSlotDetails, updateAdminSlot} from '@/services/slotService';
 
 // The service reads the bookings as the signed-in client, so RLS on my_bookings applies.
 vi.mock('@/lib/supabase/server', () => ({createClient: vi.fn()}));
@@ -204,13 +205,40 @@ describe("a client's bookings page after an admin changed the slot", () => {
     });
   });
 
-  it('shows the booking as no longer cancellable when the deadline was moved earlier', async () => {
+  /** Saves the slot as the edit form does, with only the deadline changed. */
+  async function saveDeadline(slotId: string, cancellation_deadline_hours: number) {
+    const shown = await getSlotDetails(slotId);
+    if (!shown) throw new Error(`slot ${slotId} does not exist`);
+    const {workout_type_id, location, kyiv_start, duration_minutes, max_capacity, price} = shown;
+    await updateAdminSlot(slotId, {
+      workout_type_id,
+      location,
+      kyiv_start,
+      duration_minutes,
+      max_capacity,
+      price,
+      cancellation_deadline_hours
+    });
+  }
+
+  it('shows the booking as no longer cancellable when the admin saved a longer deadline', async () => {
     const {bookingId, slotId} = await holdBooking();
-    await changeSlot(slotId, {cancellation_deadline_hours: 2 * DEADLINE_HOURS});
+    await saveDeadline(slotId, 2 * DEADLINE_HOURS);
 
     await expect(
       cancelabilityOf(bookingId, new Date(SLOT_START.getTime() - (DEADLINE_HOURS + 1) * HOUR_MS))
     ).resolves.toEqual({kind: 'past_deadline', deadlineHours: 2 * DEADLINE_HOURS});
+  });
+
+  it('shows the booking as cancellable until the start when the admin saved a deadline of 0 hours', async () => {
+    const {bookingId, slotId} = await holdBooking();
+    await saveDeadline(slotId, 0);
+
+    // Past the old deadline.
+    await expect(cancelabilityOf(bookingId, new Date(SLOT_START.getTime() - HOUR_MS))).resolves.toEqual({
+      kind: 'cancellable',
+      until: SLOT_START.toISOString()
+    });
   });
 });
 

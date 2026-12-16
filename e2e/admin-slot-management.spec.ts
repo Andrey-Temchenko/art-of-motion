@@ -60,6 +60,7 @@ test.describe.serial('Admin Slot Management', () => {
     await expect(page.getByTestId('edit-dialog-title')).toBeVisible();
     await expect(page.getByTestId('edit-dialog-time-warning')).toBeVisible();
     await expect(page.getByTestId('edit-dialog-price-warning')).toBeVisible();
+    await expect(page.getByTestId('edit-dialog-deadline-warning')).toBeVisible();
 
     // Submit without changes - should succeed
     const submitBtn = page.getByTestId('slot-form-submit-btn');

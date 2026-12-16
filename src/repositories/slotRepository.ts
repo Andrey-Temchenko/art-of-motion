@@ -48,12 +48,10 @@ export async function insertSlot(slotData: CreateSlotData): Promise<void> {
     end_time: slotData.end_time,
     max_capacity: slotData.max_capacity,
     price: slotData.price,
-    status: slotData.status
+    status: slotData.status,
+    cancellation_deadline_hours: slotData.cancellation_deadline_hours
   };
 
-  if (slotData.cancellation_deadline_hours !== undefined) {
-    insertPayload.cancellation_deadline_hours = slotData.cancellation_deadline_hours;
-  }
   if (slotData.slot_template_id) {
     insertPayload.slot_template_id = slotData.slot_template_id;
   }
@@ -152,6 +150,7 @@ export async function getAdminSlotDetails(slotId: string): Promise<RawAdminSlotD
       end_time,
       max_capacity,
       price,
+      cancellation_deadline_hours,
       status,
       workout_type_id,
       workout_type:workout_types(title),

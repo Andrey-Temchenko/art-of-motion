@@ -39,7 +39,8 @@ export function EditSlotDialog({slot, workoutTypes, locationOptions}: EditSlotDi
     max_capacity: slot.max_capacity,
     price: slot.price,
     kyiv_start: slot.kyiv_start,
-    duration_minutes: slot.duration_minutes
+    duration_minutes: slot.duration_minutes,
+    cancellation_deadline_hours: slot.cancellation_deadline_hours
   };
 
   const hasBookings = slot.bookings.length > 0;
@@ -67,6 +68,11 @@ export function EditSlotDialog({slot, workoutTypes, locationOptions}: EditSlotDi
               className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800"
               data-testid="edit-dialog-price-warning">
               {dict.editDialog.priceWarning}
+            </div>
+            <div
+              className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800"
+              data-testid="edit-dialog-deadline-warning">
+              {dict.editDialog.deadlineWarning}
             </div>
           </div>
         )}

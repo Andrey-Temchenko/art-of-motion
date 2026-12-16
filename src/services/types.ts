@@ -112,6 +112,7 @@ export type ProcessedAdminSlotDetails = {
   duration_minutes: number;
   max_capacity: number;
   price: number;
+  cancellation_deadline_hours: number;
   status: SlotStatusType;
   workout_type_id: string;
   workout_title_key: string;
@@ -125,6 +126,7 @@ export type UpdateSlotInput = {
   duration_minutes: number;
   max_capacity?: number;
   price?: number;
+  cancellation_deadline_hours: number;
 };
 
 /** The expected refusals a service throws. A database failure is not one: it goes through unwrapped. */
