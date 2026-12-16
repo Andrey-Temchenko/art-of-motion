@@ -172,10 +172,11 @@ export function SlotForm({workoutTypes, locationOptions, slotId, initialData, on
 
         {/* Date and Time Picker */}
         <div className="space-y-2">
-          <Label>{dict.dateTime}</Label>
+          <Label id="slot-form-date-label">{dict.dateTime}</Label>
           <div className="flex flex-col gap-2 sm:flex-row">
             <KyivDatePicker
               data-testid="slot-form-date"
+              labelId="slot-form-date-label"
               value={date}
               onChange={newDate => changeStart(newDate, time)}
               placeholder={dict.pickDate}

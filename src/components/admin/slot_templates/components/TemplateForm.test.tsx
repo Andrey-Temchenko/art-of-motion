@@ -47,36 +47,34 @@ const TEMPLATE: SlotTemplateInput = {
 
 const onSuccess = vi.fn();
 
-/** Submits a filled-in form: an existing template when it has an id, a new one otherwise. */
-function submit(templateId?: string) {
+const WORKOUT_TYPES = [{id: TEMPLATE.workout_type_id, title: 'МФР', duration_minutes: 45, default_price: 300}];
+
+/** Shows the form of an existing template when it has an id, of a new one otherwise. */
+function renderForm({templateId, template}: {templateId?: string; template?: SlotTemplateInput} = {}) {
   render(
     <DictionaryProvider dict={uk}>
       <RedirectCatcher>
         <TemplateForm
-          workoutTypes={[]}
+          workoutTypes={WORKOUT_TYPES}
           locationOptions={[]}
           templateId={templateId}
-          initialData={TEMPLATE}
+          initialData={template}
           onSuccess={onSuccess}
         />
       </RedirectCatcher>
     </DictionaryProvider>
   );
+}
+
+/** Submits a filled-in form: an existing template when it has an id, a new one otherwise. */
+function submit(templateId?: string) {
+  renderForm({templateId, template: TEMPLATE});
   fireEvent.click(screen.getByRole('button', {name: templateId ? 'Зберегти' : 'Створити шаблон'}));
 }
 
-function renderForm(initialData?: SlotTemplateInput) {
-  render(
-    <DictionaryProvider dict={uk}>
-      <TemplateForm
-        workoutTypes={[{id: TEMPLATE.workout_type_id, title: 'МФР', duration_minutes: 45, default_price: 300}]}
-        locationOptions={[]}
-        templateId={initialData && TEMPLATE_ID}
-        initialData={initialData}
-      />
-    </DictionaryProvider>
-  );
-}
+/** The button that shows a date of the period and opens its calendar. */
+const START_DATE = /^Дата початку/;
+const END_DATE = /^Дата завершення/;
 
 async function pickWorkout() {
   fireEvent.click(screen.getAllByRole('combobox')[0]);
@@ -88,13 +86,13 @@ async function pickWorkout() {
 }
 
 /** Opens a date's calendar and picks the day with that name. */
-async function pickDay(testId: string, day: RegExp) {
-  fireEvent.click(screen.getByTestId(testId));
+async function pickDay(date: RegExp, day: RegExp) {
+  fireEvent.click(screen.getByRole('button', {name: date}));
   await screen.findByRole('button', {name: day});
   // Looked up again: the calendar redraws its days while it opens.
   fireEvent.click(screen.getByRole('button', {name: day}));
   // Only one calendar is open at a time.
-  fireEvent.click(screen.getByTestId(testId));
+  fireEvent.click(screen.getByRole('button', {name: date}));
   await waitFor(() => expect(screen.queryByRole('grid')).not.toBeInTheDocument());
 }
 
@@ -117,7 +115,7 @@ describe('TemplateForm', () => {
       vi.useFakeTimers({toFake: ['Date'], now: NOW});
       vi.mocked(createSlotTemplateAction).mockResolvedValue({success: true, data: undefined});
       renderForm();
-      expect(screen.getByTestId('template-form-start-date')).toHaveTextContent('July 30th, 2026');
+      expect(screen.getByRole('button', {name: START_DATE})).toHaveTextContent('July 30th, 2026');
 
       await pickWorkout();
       fireEvent.click(screen.getByRole('button', {name: 'Створити шаблон'}));
@@ -133,7 +131,7 @@ describe('TemplateForm', () => {
       vi.useFakeTimers({toFake: ['Date'], now: NOW});
       renderForm();
 
-      fireEvent.click(screen.getByTestId('template-form-start-date'));
+      fireEvent.click(screen.getByRole('button', {name: START_DATE}));
 
       expect(await screen.findByRole('button', {name: /^Today,/})).toHaveAccessibleName(/July 30th, 2026/);
     });
@@ -144,12 +142,12 @@ describe('TemplateForm', () => {
       renderForm();
       await pickWorkout();
 
-      await pickDay('template-form-start-date', /July 1st, 2026/);
+      await pickDay(START_DATE, /July 1st, 2026/);
       fireEvent.click(screen.getByLabelText('Безстроково'));
-      await pickDay('template-form-end-date', /July 31st, 2026/);
+      await pickDay(END_DATE, /July 31st, 2026/);
 
-      expect(screen.getByTestId('template-form-start-date')).toHaveTextContent('July 1st, 2026');
-      expect(screen.getByTestId('template-form-end-date')).toHaveTextContent('July 31st, 2026');
+      expect(screen.getByRole('button', {name: START_DATE})).toHaveTextContent('July 1st, 2026');
+      expect(screen.getByRole('button', {name: END_DATE})).toHaveTextContent('July 31st, 2026');
       fireEvent.click(screen.getByRole('button', {name: 'Створити шаблон'}));
       await waitFor(() =>
         expect(createSlotTemplateAction).toHaveBeenCalledWith(
@@ -161,10 +159,10 @@ describe('TemplateForm', () => {
     it('shows the dates of an existing template as they are stored and sends them back unchanged', async () => {
       vi.mocked(updateSlotTemplateAction).mockResolvedValue({success: true, data: undefined});
       const template = {...TEMPLATE, recurrence_start_date: '2026-08-01', recurrence_end_date: '2027-01-01'};
-      renderForm(template);
+      renderForm({templateId: TEMPLATE_ID, template});
 
-      expect(screen.getByTestId('template-form-start-date')).toHaveTextContent('August 1st, 2026');
-      expect(screen.getByTestId('template-form-end-date')).toHaveTextContent('January 1st, 2027');
+      expect(screen.getByRole('button', {name: START_DATE})).toHaveTextContent('August 1st, 2026');
+      expect(screen.getByRole('button', {name: END_DATE})).toHaveTextContent('January 1st, 2027');
       fireEvent.click(screen.getByRole('button', {name: 'Зберегти'}));
       await waitFor(() => expect(updateSlotTemplateAction).toHaveBeenCalledWith({templateId: TEMPLATE_ID, template}));
     });
@@ -172,13 +170,13 @@ describe('TemplateForm', () => {
     it('keeps the picked end date when the admin makes the template indefinite and changes their mind', async () => {
       vi.mocked(updateSlotTemplateAction).mockResolvedValue({success: true, data: undefined});
       const template = {...TEMPLATE, recurrence_end_date: '2027-01-01'};
-      renderForm(template);
+      renderForm({templateId: TEMPLATE_ID, template});
 
       fireEvent.click(screen.getByLabelText('Безстроково'));
-      expect(screen.queryByTestId('template-form-end-date')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', {name: END_DATE})).not.toBeInTheDocument();
       fireEvent.click(screen.getByLabelText('Безстроково'));
 
-      expect(screen.getByTestId('template-form-end-date')).toHaveTextContent('January 1st, 2027');
+      expect(screen.getByRole('button', {name: END_DATE})).toHaveTextContent('January 1st, 2027');
       fireEvent.click(screen.getByRole('button', {name: 'Зберегти'}));
       await waitFor(() => expect(updateSlotTemplateAction).toHaveBeenCalledWith({templateId: TEMPLATE_ID, template}));
     });

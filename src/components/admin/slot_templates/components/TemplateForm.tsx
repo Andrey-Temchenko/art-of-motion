@@ -254,9 +254,9 @@ export function TemplateForm({workoutTypes, locationOptions, templateId, initial
 
         {/* Recurrence Start Date */}
         <div className="space-y-2">
-          <Label>{dict.recurrenceStart}</Label>
+          <Label id="template-form-start-date-label">{dict.recurrenceStart}</Label>
           <KyivDatePicker
-            data-testid="template-form-start-date"
+            labelId="template-form-start-date-label"
             value={watchStartDate}
             onChange={date => form.setValue('recurrence_start_date', date, {shouldValidate: true})}
             placeholder={dict.pickDate}
@@ -265,7 +265,7 @@ export function TemplateForm({workoutTypes, locationOptions, templateId, initial
 
         {/* Recurrence End Date */}
         <div className="space-y-2">
-          <Label>{dict.recurrenceEnd}</Label>
+          <Label id="template-form-end-date-label">{dict.recurrenceEnd}</Label>
           <div className="flex items-center gap-2">
             <input
               type="checkbox"
@@ -288,7 +288,7 @@ export function TemplateForm({workoutTypes, locationOptions, templateId, initial
           </div>
           {!isIndefinite && (
             <KyivDatePicker
-              data-testid="template-form-end-date"
+              labelId="template-form-end-date-label"
               value={endDate}
               onChange={date => {
                 setEndDate(date);

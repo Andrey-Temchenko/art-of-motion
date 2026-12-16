@@ -130,7 +130,7 @@ const eslintConfig = defineConfig([
     }
   },
   {
-    files: ['src/**'],
+    files: SCRIPT_FILES,
     // The module that owns Kyiv time.
     ignores: ['src/lib/utils/kyivTime.ts'],
     rules: {
