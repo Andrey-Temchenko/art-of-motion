@@ -1,50 +1,73 @@
 'use client';
 
-import React, {useState} from 'react';
+import {unstable_rethrow} from 'next/navigation';
+import React, {useState, useTransition} from 'react';
+
+import {toast} from 'sonner';
 
 import {DATE_FORMATS} from '@/constants/dateFormats';
-import type {ClubLocationType} from '@/constants/locations';
 
 import {formatDate, parseLocalDate} from '@/lib/utils/date';
-import type {CreateSlotInput} from '@/lib/validators/slots';
 
 import {useDictionary} from '@/providers/dictionaryProvider';
 
 import type {ProcessedUpcomingOccurrence} from '@/services/types';
 
-import type {WorkoutType} from '@/components/shared/SlotForm';
-import {SlotForm} from '@/components/shared/SlotForm';
+import {confirmOccurrenceAction} from '@/actions/adminSlots';
+
 import {Button} from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
-  DialogDescription
+  DialogTrigger
 } from '@/components/ui/dialog';
 
 interface ConfirmOccurrenceDialogProps {
   occurrence: ProcessedUpcomingOccurrence;
-  workoutTypes: WorkoutType[];
-  locationOptions: {value: string; label: string}[];
+  locationLabel: string;
 }
 
-export function ConfirmOccurrenceDialog({occurrence, workoutTypes, locationOptions}: ConfirmOccurrenceDialogProps) {
+export function ConfirmOccurrenceDialog({occurrence, locationLabel}: ConfirmOccurrenceDialogProps) {
   const dictionary = useDictionary();
-  const dict = dictionary.admin.slotTemplatesPage.upcoming;
+  const templatesDict = dictionary.admin.slotTemplatesPage;
+  const dict = templatesDict.upcoming;
   const [open, setOpen] = useState(false);
+  const [isPending, startTransition] = useTransition();
 
-  const startTime = occurrence.start_time_local.slice(0, 5);
-  const initialData: CreateSlotInput = {
-    workout_type_id: occurrence.workout_type_id,
-    location: occurrence.location as ClubLocationType,
-    kyiv_start: `${occurrence.occurrenceDate}T${startTime}`,
-    duration_minutes: occurrence.duration_minutes,
-    max_capacity: occurrence.max_capacity,
-    price: occurrence.price,
-    cancellation_deadline_hours: occurrence.cancellation_deadline_hours,
-    slot_template_id: occurrence.templateId
+  const summary = [
+    {label: dict.date, value: formatDate(parseLocalDate(occurrence.occurrenceDate), DATE_FORMATS.DISPLAY_DATE_SHORT)},
+    {label: dict.time, value: occurrence.start_time_local},
+    {label: dict.workout, value: occurrence.workout_title_key},
+    {label: dict.location, value: locationLabel},
+    {label: dict.capacity, value: occurrence.max_capacity},
+    {label: templatesDict.table.price, value: `${occurrence.price} ₴`},
+    {label: templatesDict.form.cancellationDeadline, value: occurrence.cancellation_deadline_hours}
+  ];
+
+  const handleConfirm = () => {
+    startTransition(async () => {
+      try {
+        const result = await confirmOccurrenceAction({
+          templateId: occurrence.templateId,
+          date: occurrence.occurrenceDate
+        });
+
+        if (result.success) {
+          toast.success(dictionary.admin.slotsPage.actionResult.created);
+          setOpen(false);
+        } else {
+          toast.error(dictionary.actionErrors[result.error]);
+        }
+      } catch (err) {
+        unstable_rethrow(err);
+        console.error('Confirm occurrence error', err);
+        toast.error(dictionary.actionErrors.UNEXPECTED);
+      }
+    });
   };
 
   return (
@@ -56,19 +79,20 @@ export function ConfirmOccurrenceDialog({occurrence, workoutTypes, locationOptio
           <DialogDescription>{dict.confirmDesc}</DialogDescription>
         </DialogHeader>
 
-        <div className="bg-muted/50 text-muted-foreground mb-4 rounded-md border p-3 text-sm">
-          <p className="text-foreground mb-1 font-medium">
-            {formatDate(parseLocalDate(occurrence.occurrenceDate), DATE_FORMATS.DISPLAY_DATE_SHORT)} - {startTime}
-          </p>
-          <p>{occurrence.workout_title_key}</p>
-        </div>
+        <dl className="bg-muted/50 space-y-2 rounded-md border p-3 text-sm">
+          {summary.map(({label, value}) => (
+            <div key={label} className="flex justify-between gap-4">
+              <dt className="text-muted-foreground">{label}</dt>
+              <dd className="text-right font-medium">{value}</dd>
+            </div>
+          ))}
+        </dl>
 
-        <SlotForm
-          workoutTypes={workoutTypes}
-          locationOptions={locationOptions}
-          initialData={initialData}
-          onSuccess={() => setOpen(false)}
-        />
+        <DialogFooter>
+          <Button onClick={handleConfirm} disabled={isPending}>
+            {isPending ? dict.confirming : dict.confirm}
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

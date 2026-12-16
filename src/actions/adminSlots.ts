@@ -8,9 +8,10 @@ import {BOOKING_OUTCOME} from '@/constants/bookingOutcome';
 
 import {defineAction, fail, ok} from '@/lib/actions/defineAction';
 import {uuidSchema} from '@/lib/validators/common';
-import {slotSchema} from '@/lib/validators/slots';
+import {occurrenceSchema, slotSchema} from '@/lib/validators/slots';
 
 import {cancelBooking} from '@/services/bookingService';
+import {confirmOccurrence} from '@/services/occurrenceService';
 import {createSlot, updateAdminSlot, cancelAdminSlot} from '@/services/slotService';
 
 /** Every page that shows slots, or what can be done with them. */
@@ -41,6 +42,18 @@ export const editSlotAction = defineAction({
     return ok();
   },
   domainErrors: ['OVERLAP', 'NOT_FOUND', 'CAPACITY_BELOW_BOOKINGS'],
+  invalidates: SLOT_PAGES
+});
+
+/** Creates the slot a template offers for one day, from the template as it is now. */
+export const confirmOccurrenceAction = defineAction({
+  access: 'admin',
+  input: occurrenceSchema,
+  run: async occurrence => {
+    await confirmOccurrence(occurrence);
+    return ok();
+  },
+  domainErrors: ['OCCURRENCE_UNAVAILABLE', 'OVERLAP'],
   invalidates: SLOT_PAGES
 });
 

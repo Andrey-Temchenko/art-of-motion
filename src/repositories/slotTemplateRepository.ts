@@ -1,6 +1,6 @@
 import {createClient} from '@/lib/supabase/server';
 
-import type {RawSlotTemplateData, CreateSlotTemplateData, UpdateSlotTemplateData} from './types';
+import type {RawSlotTemplateData, CreateSlotTemplateData, OccurrenceKey, UpdateSlotTemplateData} from './types';
 import {allSlotTemplatesQuery} from './types';
 
 // Uses standard client for DB operations (RLS enforced)
@@ -14,6 +14,15 @@ export async function getAllSlotTemplates(): Promise<RawSlotTemplateData[]> {
   if (error) throw error;
 
   return data || [];
+}
+
+export async function getSlotTemplate(id: string): Promise<RawSlotTemplateData | null> {
+  const supabase = await createClient();
+  const {data, error} = await allSlotTemplatesQuery(supabase).eq('id', id).maybeSingle();
+
+  if (error) throw error;
+
+  return data;
 }
 
 export async function insertSlotTemplate(templateData: CreateSlotTemplateData): Promise<void> {
@@ -61,23 +70,19 @@ export async function deleteSlotTemplate(id: string): Promise<void> {
   if (error) throw error;
 }
 
-export async function getMaterializedDatesForTemplates(
-  templateIds: string[]
-): Promise<{slot_template_id: string; start_time: string}[]> {
-  if (templateIds.length === 0) return [];
-
+export async function getSettledOccurrences(templateIds: string[], fromDate: string): Promise<OccurrenceKey[]> {
   const supabase = await createClient();
 
   const {data, error} = await supabase
     .from('slots')
-    .select('slot_template_id, start_time')
-    .in('slot_template_id', templateIds);
+    .select('slot_template_id, occurrence_date')
+    .in('slot_template_id', templateIds)
+    .gte('occurrence_date', fromDate);
 
   if (error) throw error;
 
-  const results = data || [];
-  return results.map(row => ({
-    slot_template_id: row.slot_template_id as string,
-    start_time: row.start_time
-  }));
+  // The filters above leave no nulls; the generated types cannot tell.
+  return data.flatMap(({slot_template_id, occurrence_date}) =>
+    slot_template_id && occurrence_date ? [{slot_template_id, occurrence_date}] : []
+  );
 }

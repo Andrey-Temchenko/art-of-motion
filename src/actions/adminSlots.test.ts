@@ -11,14 +11,22 @@ import {requireRole} from '@/lib/supabase/session';
 import type {Profile} from '@/lib/supabase/types';
 
 import {cancelBooking} from '@/services/bookingService';
+import {confirmOccurrence} from '@/services/occurrenceService';
 import {cancelAdminSlot, createSlot, updateAdminSlot} from '@/services/slotService';
 import {DomainError} from '@/services/types';
 
-import {cancelBookingAction, cancelSlotAction, createSlotAction, editSlotAction} from './adminSlots';
+import {
+  cancelBookingAction,
+  cancelSlotAction,
+  confirmOccurrenceAction,
+  createSlotAction,
+  editSlotAction
+} from './adminSlots';
 
 vi.mock('next/cache', () => ({revalidatePath: vi.fn()}));
 vi.mock('@/lib/supabase/session', () => ({requireRole: vi.fn()}));
 vi.mock('@/services/bookingService', () => ({cancelBooking: vi.fn()}));
+vi.mock('@/services/occurrenceService', () => ({confirmOccurrence: vi.fn()}));
 vi.mock('@/services/slotService', () => ({createSlot: vi.fn(), updateAdminSlot: vi.fn(), cancelAdminSlot: vi.fn()}));
 
 const BOOKING_ID = '22222222-2222-4222-8222-222222222222';
@@ -101,14 +109,24 @@ describe('slot actions', () => {
     price: 500,
     cancellation_deadline_hours: 12
   };
+  const OCCURRENCE = {templateId: '55555555-5555-4555-8555-555555555555', date: '2026-07-27'};
   const create = () => createSlotAction(SLOT);
   const edit = () => editSlotAction({slotId: SLOT_ID, slot: SLOT});
   const cancel = () => cancelSlotAction({slotId: SLOT_ID});
+  const confirm = () => confirmOccurrenceAction(OCCURRENCE);
+  const SLOT_PAGES = [
+    ['/[locale]/admin/slots', 'page'],
+    ['/[locale]/dashboard/schedule', 'page'],
+    ['/[locale]/dashboard/my-bookings', 'page'],
+    ['/[locale]/admin/slots/[id]', 'page'],
+    ['/[locale]/admin/slot-templates', 'page']
+  ];
 
   it.each([
     {name: 'create', act: create, service: createSlot, args: [SLOT]},
     {name: 'edit', act: edit, service: updateAdminSlot, args: [SLOT_ID, SLOT]},
-    {name: 'cancel', act: cancel, service: cancelAdminSlot, args: [SLOT_ID]}
+    {name: 'cancel', act: cancel, service: cancelAdminSlot, args: [SLOT_ID]},
+    {name: 'confirm an occurrence', act: confirm, service: confirmOccurrence, args: [OCCURRENCE]}
   ])(
     '$name: is for admins only, does its work and refreshes every page that shows slots',
     async ({act, service, args}) => {
@@ -116,13 +134,7 @@ describe('slot actions', () => {
 
       expect(requireRole).toHaveBeenCalledWith([USER_ROLE.ADMIN]);
       expect(service).toHaveBeenCalledExactlyOnceWith(...args);
-      expect(vi.mocked(revalidatePath).mock.calls).toEqual([
-        ['/[locale]/admin/slots', 'page'],
-        ['/[locale]/dashboard/schedule', 'page'],
-        ['/[locale]/dashboard/my-bookings', 'page'],
-        ['/[locale]/admin/slots/[id]', 'page'],
-        ['/[locale]/admin/slot-templates', 'page']
-      ]);
+      expect(vi.mocked(revalidatePath).mock.calls).toEqual(SLOT_PAGES);
     }
   );
 
@@ -131,11 +143,14 @@ describe('slot actions', () => {
     {name: 'edit', act: edit, service: updateAdminSlot, code: 'OVERLAP' as const},
     {name: 'edit', act: edit, service: updateAdminSlot, code: 'NOT_FOUND' as const},
     {name: 'edit', act: edit, service: updateAdminSlot, code: 'CAPACITY_BELOW_BOOKINGS' as const},
-    {name: 'cancel', act: cancel, service: cancelAdminSlot, code: 'NOT_FOUND' as const}
-  ])('$name: answers the refusal $code of the slot service with its code', async ({act, service, code}) => {
+    {name: 'cancel', act: cancel, service: cancelAdminSlot, code: 'NOT_FOUND' as const},
+    {name: 'confirm', act: confirm, service: confirmOccurrence, code: 'OCCURRENCE_UNAVAILABLE' as const},
+    {name: 'confirm', act: confirm, service: confirmOccurrence, code: 'OVERLAP' as const}
+  ])('$name: answers the refusal $code with its code, and still refreshes the pages', async ({act, service, code}) => {
     vi.mocked(service).mockRejectedValue(new DomainError(code, 'for the log'));
 
     await expect(act()).resolves.toEqual({success: false, error: code});
+    expect(vi.mocked(revalidatePath).mock.calls).toEqual(SLOT_PAGES);
   });
 
   it.each([

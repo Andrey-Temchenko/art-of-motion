@@ -151,6 +151,7 @@ export type Database = {
           id: string;
           location: Database['public']['Enums']['club_location'];
           max_capacity: number;
+          occurrence_date: string | null;
           price: number;
           slot_template_id: string | null;
           start_time: string;
@@ -164,6 +165,7 @@ export type Database = {
           id?: string;
           location: Database['public']['Enums']['club_location'];
           max_capacity?: number;
+          occurrence_date?: string | null;
           price: number;
           slot_template_id?: string | null;
           start_time: string;
@@ -177,6 +179,7 @@ export type Database = {
           id?: string;
           location?: Database['public']['Enums']['club_location'];
           max_capacity?: number;
+          occurrence_date?: string | null;
           price?: number;
           slot_template_id?: string | null;
           start_time?: string;

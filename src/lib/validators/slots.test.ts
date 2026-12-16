@@ -2,7 +2,7 @@ import {describe, it, expect} from 'vitest';
 
 import {CLUB_LOCATION} from '@/constants/locations';
 
-import {createSlotSchema} from './slots';
+import {createSlotSchema, occurrenceSchema} from './slots';
 
 describe('createSlotSchema', () => {
   const validData = {
@@ -45,9 +45,37 @@ describe('createSlotSchema', () => {
     expect(result.error?.issues.map(issue => issue.path)).toEqual([['cancellation_deadline_hours']]);
   });
 
+  it('drops a template: only confirming an occurrence links a slot to one', () => {
+    const result = createSlotSchema.safeParse({
+      ...validData,
+      slot_template_id: validData.workout_type_id,
+      occurrence_date: '2026-07-29'
+    });
+
+    expect(result.data).toEqual(validData);
+  });
+
   it('rejects max_capacity less than 1', () => {
     const invalidData = {...validData, max_capacity: 0};
     const result = createSlotSchema.safeParse(invalidData);
     expect(result.success).toBe(false);
+  });
+});
+
+describe('occurrenceSchema', () => {
+  const occurrence = {templateId: '123e4567-e89b-12d3-a456-426614174000', date: '2026-07-29'};
+
+  it('keeps only the template and the date', () => {
+    expect(occurrenceSchema.parse({...occurrence, price: 1, kyiv_start: '2026-07-29T03:00'})).toEqual(occurrence);
+  });
+
+  it.each([
+    {field: 'templateId', value: '42'},
+    {field: 'date', value: '2026-02-29'},
+    {field: 'date', value: '2026-07-29T18:00'}
+  ])('rejects "$value" as the $field', ({field, value}) => {
+    const result = occurrenceSchema.safeParse({...occurrence, [field]: value});
+
+    expect(result.error?.issues.map(issue => issue.path)).toEqual([[field]]);
   });
 });

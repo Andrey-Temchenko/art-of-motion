@@ -5,13 +5,16 @@ import {SLOT_STATUS} from '@/constants/slotStatus';
 import {kyivStartToUtc, toKyivStart} from '@/lib/utils/kyivTime';
 
 import {getRepositories} from '@/repositories';
-import type {CreateSlotData, UpdateSlotData} from '@/repositories/types';
+import type {RepositoryRegistry} from '@/repositories';
+import type {CreateSlotData, OccurrenceKey, UpdateSlotData} from '@/repositories/types';
 
 import type {ProcessedAdminSlot, ProcessedAdminSlotDetails, UpdateSlotInput} from './types';
 import {DomainError} from './types';
 
 /** Postgres's exclusion_violation; on slots it is the constraint `no_overlapping_active_slots`. */
 const EXCLUSION_VIOLATION = '23P01';
+/** Postgres's unique_violation; on slots it is the index `one_slot_per_occurrence`. */
+const UNIQUE_VIOLATION = '23505';
 /** Raised by the trigger function `check_slot_capacity_update`. */
 const CAPACITY_CHECK_VIOLATION = 'P0004';
 const MINUTE_MS = 60 * 1000;
@@ -24,29 +27,20 @@ interface CreateSlotInput {
   max_capacity: number;
   price: number;
   cancellation_deadline_hours: number;
-  slot_template_id?: string;
 }
 
+/** Creates a slot by hand: it belongs to no template, even when one offers the same day and time. */
 export async function createSlot(validData: CreateSlotInput, repos = getRepositories()): Promise<void> {
-  const times = slotTimes(kyivStartToUtc(validData.kyiv_start), validData.duration_minutes);
+  await insertSlot(validData, undefined, repos);
+}
 
-  const overlappingSlots = await repos.slot.findOverlappingSlots(times.start_time, times.end_time);
-  if (overlappingSlots.length > 0) throw overlapRefusal();
-
-  try {
-    await repos.slot.insertSlot({
-      workout_type_id: validData.workout_type_id,
-      location: validData.location as CreateSlotData['location'],
-      ...times,
-      max_capacity: validData.max_capacity,
-      price: validData.price,
-      status: SLOT_STATUS.SCHEDULED,
-      cancellation_deadline_hours: validData.cancellation_deadline_hours,
-      slot_template_id: validData.slot_template_id
-    });
-  } catch (error) {
-    throw translateWriteError(error);
-  }
+/** Creates the slot of an occurrence. Whether the template offers it is for the caller to check. */
+export async function createOccurrenceSlot(
+  slot: CreateSlotInput,
+  occurrence: OccurrenceKey,
+  repos = getRepositories()
+): Promise<void> {
+  await insertSlot(slot, occurrence, repos);
 }
 
 export async function getAdminSlots(repos = getRepositories()): Promise<ProcessedAdminSlot[]> {
@@ -176,6 +170,32 @@ export async function updateAdminSlot(
 
 // helper methods
 
+async function insertSlot(
+  slot: CreateSlotInput,
+  occurrence: OccurrenceKey | undefined,
+  repos: RepositoryRegistry
+): Promise<void> {
+  const times = slotTimes(kyivStartToUtc(slot.kyiv_start), slot.duration_minutes);
+
+  const overlappingSlots = await repos.slot.findOverlappingSlots(times.start_time, times.end_time);
+  if (overlappingSlots.length > 0) throw overlapRefusal();
+
+  try {
+    await repos.slot.insertSlot({
+      workout_type_id: slot.workout_type_id,
+      location: slot.location as CreateSlotData['location'],
+      ...times,
+      max_capacity: slot.max_capacity,
+      price: slot.price,
+      status: SLOT_STATUS.SCHEDULED,
+      cancellation_deadline_hours: slot.cancellation_deadline_hours,
+      occurrence
+    });
+  } catch (error) {
+    throw translateWriteError(error);
+  }
+}
+
 /** The start and the end of a slot as the database stores them. */
 function slotTimes(start: Date, durationMinutes: number): Pick<CreateSlotData, 'start_time' | 'end_time'> {
   return {
@@ -192,6 +212,11 @@ function overlapRefusal() {
   return new DomainError('OVERLAP', 'Another slot that is not cancelled shares this time');
 }
 
+/** The one answer to every reason an occurrence cannot be confirmed. */
+export function occurrenceRefusal() {
+  return new DomainError('OCCURRENCE_UNAVAILABLE', 'The occurrence is already confirmed or no longer offered');
+}
+
 function capacityRefusal() {
   return new DomainError('CAPACITY_BELOW_BOOKINGS', 'The capacity is below the confirmed bookings');
 }
@@ -205,6 +230,8 @@ function translateWriteError(error: unknown): unknown {
   switch (code) {
     case EXCLUSION_VIOLATION:
       return overlapRefusal();
+    case UNIQUE_VIOLATION:
+      return occurrenceRefusal();
     case CAPACITY_CHECK_VIOLATION:
       return capacityRefusal();
     default:

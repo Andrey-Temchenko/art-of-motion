@@ -1,6 +1,8 @@
 import {describe, expect, it} from 'vitest';
 
-import {isKyivStart, kyivStartToUtc, toKyivStart} from './kyivTime';
+import {DAY_OF_WEEK} from '@/constants/dayOfWeek';
+
+import {isKyivDate, isKyivStart, kyivStartToUtc, shiftDate, toKyivDate, toKyivStart, weekdayOf} from './kyivTime';
 
 it('runs in a zone far from Kyiv, or these tests would pass by accident', () => {
   expect(Intl.DateTimeFormat().resolvedOptions().timeZone).toBe('America/New_York');
@@ -69,5 +71,52 @@ describe('isKyivStart', () => {
     '2026-07-29T18:60'
   ])('refuses "%s"', value => {
     expect(isKyivStart(value)).toBe(false);
+  });
+});
+
+describe('toKyivDate', () => {
+  it.each([
+    {when: 'in the daytime', utc: '2026-07-29T12:00:00Z', date: '2026-07-29'},
+    {when: 'a minute before midnight in Kyiv', utc: '2026-07-29T20:59:59Z', date: '2026-07-29'},
+    {when: 'at midnight in Kyiv, still the previous day in UTC', utc: '2026-07-29T21:00:00Z', date: '2026-07-30'},
+    {when: 'in winter, still the previous year in UTC', utc: '2026-12-31T22:30:00Z', date: '2027-01-01'}
+  ])('gives the Kyiv date $when', ({utc, date}) => {
+    expect(toKyivDate(new Date(utc))).toBe(date);
+  });
+});
+
+describe('isKyivDate', () => {
+  it.each(['2026-07-29', '2028-02-29'])('accepts %s', value => {
+    expect(isKyivDate(value)).toBe(true);
+  });
+
+  it.each(['', '2026-02-29', '2026-13-01', '2026-7-29', '29.07.2026', '2026-07-29T18:00'])('refuses "%s"', value => {
+    expect(isKyivDate(value)).toBe(false);
+  });
+});
+
+describe('weekdayOf', () => {
+  it.each([
+    {date: '2026-08-02', day: 'SUNDAY' as const},
+    {date: '2026-08-05', day: 'WEDNESDAY' as const},
+    {date: '2026-03-29', day: 'SUNDAY' as const},
+    {date: '2028-02-29', day: 'TUESDAY' as const},
+    {date: '2027-01-01', day: 'FRIDAY' as const}
+  ])('finds that $date is a $day', ({date, day}) => {
+    expect(weekdayOf(date)).toBe(DAY_OF_WEEK[day]);
+  });
+});
+
+describe('shiftDate', () => {
+  it.each([
+    {what: 'by no days', date: '2026-07-29', days: 0, result: '2026-07-29'},
+    {what: 'into the next month', date: '2026-07-29', days: 7, result: '2026-08-05'},
+    {what: 'into the next year', date: '2026-12-31', days: 1, result: '2027-01-01'},
+    {what: 'over a leap day', date: '2028-02-28', days: 2, result: '2028-03-01'},
+    {what: 'over the clock change in spring', date: '2026-03-28', days: 2, result: '2026-03-30'},
+    {what: 'over the clock change in autumn', date: '2026-10-24', days: 2, result: '2026-10-26'},
+    {what: 'backwards', date: '2026-03-01', days: -1, result: '2026-02-28'}
+  ])('shifts a date $what', ({date, days, result}) => {
+    expect(shiftDate(date, days)).toBe(result);
   });
 });

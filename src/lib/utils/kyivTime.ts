@@ -52,6 +52,26 @@ export function kyivStartToUtc(start: string): Date {
   return withOffsetBefore;
 }
 
+/** The date in Kyiv at the moment: today there, when the moment is now. */
+export function toKyivDate(moment: Date | string): string {
+  return toKyivStart(moment).slice(0, 'YYYY-MM-DD'.length);
+}
+
+/** Whether the value is a Kyiv date that exists, such as `2026-07-29`. */
+export function isKyivDate(value: string): boolean {
+  return isKyivStart(`${value}T00:00`);
+}
+
+/** The weekday of a Kyiv date: 0 is Sunday and 6 is Saturday, as in `DAY_OF_WEEK`. */
+export function weekdayOf(date: string): number {
+  return new Date(readAsUtc(`${date}T00:00`)).getUTCDay();
+}
+
+/** The Kyiv date that many days later. */
+export function shiftDate(date: string, days: number): string {
+  return new Date(readAsUtc(`${date}T00:00`) + days * DAY_MS).toISOString().slice(0, 'YYYY-MM-DD'.length);
+}
+
 // helper methods
 
 /** The milliseconds of a start read as if it were in UTC. */
