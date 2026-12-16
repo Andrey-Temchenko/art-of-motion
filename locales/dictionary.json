@@ -1070,10 +1070,20 @@
           "ru": "Выберите дату",
           "en": "Pick a date"
         },
+        "dateRequired": {
+          "uk": "Оберіть дату тренування",
+          "ru": "Выберите дату тренировки",
+          "en": "Pick the workout date"
+        },
         "duration": {
           "uk": "Тривалість (хвилин)",
           "ru": "Длительность (минут)",
           "en": "Duration (minutes)"
+        },
+        "durationInvalid": {
+          "uk": "Вкажіть цілу кількість хвилин, не менше 1",
+          "ru": "Укажите целое число минут, не меньше 1",
+          "en": "Enter a whole number of minutes, at least 1"
         },
         "capacity": {
           "uk": "Максимальна кількість місць",
