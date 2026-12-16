@@ -1,4 +1,4 @@
-import type {QueryData, SupabaseClient} from '@supabase/supabase-js';
+import type {QueryData, SupabaseClient, User} from '@supabase/supabase-js';
 
 import type {DayOfWeekType} from '@/constants/dayOfWeek';
 import type {ClubLocationType} from '@/constants/locations';
@@ -78,7 +78,28 @@ export interface IAdminRepository {
  */
 export type RawBookingResult = Database['public']['CompositeTypes']['booking_result'];
 
+export interface EmailCredentials {
+  email: string;
+  password: string;
+}
+
+export interface RegistrationData extends EmailCredentials {
+  fullName: string;
+}
+
+/** When Supabase refuses or fails, every method throws its error unchanged. */
 export interface IAuthRepository {
+  signInWithPassword(credentials: EmailCredentials): Promise<User>;
+  /** Creates the account and, as the project asks for no email confirmation, signs the person in. */
+  signUp(registration: RegistrationData): Promise<User>;
+  /** Google's address, where the person signs in; from there they come back to `returnTo`. */
+  getGoogleSignInUrl(returnTo: string): Promise<string>;
+  /** Opens the session for a one-time code from Google or a reset link; works only in the browser that asked for it. */
+  exchangeCode(code: string): Promise<User>;
+  /** Emails a link that leads to `returnTo` with a one-time code. An email without an account is not an error. */
+  sendPasswordResetEmail(email: string, returnTo: string): Promise<void>;
+  /** Changes the password of the person whose session this is. */
+  updatePassword(password: string): Promise<void>;
   /** Ends the session on this device only; the person's other sessions stay. */
   signOut(): Promise<void>;
 }

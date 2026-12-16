@@ -1,22 +1,10 @@
 import {NextResponse, type NextRequest} from 'next/server';
 
-import {defaultLocale, locales, LOCALE_COOKIE, type Locale} from '@/lib/i18n/config';
+import {REQUESTED_ADDRESS_PARAM} from '@/config/navigation';
+
+import {locales} from '@/lib/i18n/config';
+import {detectLocale} from '@/lib/i18n/detectLocale';
 import {updateSession} from '@/lib/supabase/proxy';
-
-function detectLocale(request: NextRequest): Locale {
-  const cookieLocale = request.cookies.get(LOCALE_COOKIE)?.value as Locale | undefined;
-  if (cookieLocale && locales.includes(cookieLocale)) {
-    return cookieLocale;
-  }
-
-  const acceptLanguage = request.headers.get('accept-language') ?? '';
-  const preferred = acceptLanguage.split(',')[0]?.split('-')[0] as Locale | undefined;
-  if (preferred && locales.includes(preferred)) {
-    return preferred;
-  }
-
-  return defaultLocale;
-}
 
 export async function proxy(request: NextRequest) {
   const {pathname} = request.nextUrl;
@@ -55,7 +43,7 @@ export async function proxy(request: NextRequest) {
   if (isProtectedRoute && !claims && !isServerAction) {
     const locale = detectLocale(request);
     const loginUrl = new URL(`/${locale}/login`, request.url);
-    loginUrl.searchParams.set('redirect', pathname);
+    loginUrl.searchParams.set(REQUESTED_ADDRESS_PARAM, pathname);
     return withAuthCookies(NextResponse.redirect(loginUrl));
   }
 

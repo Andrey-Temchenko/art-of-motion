@@ -1,59 +1,61 @@
-import {cookies} from 'next/headers';
-import {NextResponse} from 'next/server';
+import {NextResponse, type NextRequest} from 'next/server';
 
-import {getDefaultDashboardRoute, ROUTES, buildRoute} from '@/config/navigation';
+import {
+  buildRoute,
+  CALLBACK_ADDRESS_PARAM,
+  getAddressLocale,
+  getSignedInPath,
+  isNewPasswordAddress,
+  ROUTES,
+  withRequestedAddress
+} from '@/config/navigation';
 
-import {USER_ROLE} from '@/constants/roles';
+import {AUTH_FAILURE, AUTH_FAILURE_PARAM} from '@/constants/authFailure';
+import type {UserRoleType} from '@/constants/roles';
 
-import {LOCALE_COOKIE, defaultLocale} from '@/lib/i18n/config';
-import {createClient} from '@/lib/supabase/server';
-import {getUserRoleServer} from '@/lib/supabase/session';
+import {detectLocale} from '@/lib/i18n/detectLocale';
 
-export async function GET(request: Request): Promise<Response> {
-  const {searchParams} = new URL(request.url);
-  const code = searchParams.get('code');
+import {completeSignIn} from '@/services/authService';
 
-  let next = searchParams.get('next') ?? searchParams.get('redirect_to') ?? '/';
+/** Where Google and the reset link bring a person back, with a one-time code or without it after a failure. */
+export async function GET(request: NextRequest): Promise<Response> {
+  const requested = request.nextUrl.searchParams.get(CALLBACK_ADDRESS_PARAM);
+  const locale = getAddressLocale(requested) ?? detectLocale(request);
+  const isResetLink = isNewPasswordAddress(requested);
 
-  // Security: Protect against Open Redirect vulnerability (ensure it's a relative path)
-  if (!next.startsWith('/') || next.startsWith('//')) {
-    next = '/';
+  const role = await openSession(request.nextUrl.searchParams);
+  if (role) {
+    const path = isResetLink ? buildRoute(locale, ROUTES.AUTH.NEW_PASSWORD) : getSignedInPath(requested, role, locale);
+    return NextResponse.redirect(new URL(path, request.url));
   }
 
-  const cookieStore = await cookies();
-  const locale = cookieStore.get(LOCALE_COOKIE)?.value || defaultLocale;
+  const failure = isResetLink
+    ? {path: buildRoute(locale, ROUTES.AUTH.RESET_PASSWORD), code: AUTH_FAILURE.RESET_LINK_INVALID}
+    : {
+        path: withRequestedAddress(buildRoute(locale, ROUTES.AUTH.LOGIN), requested),
+        code: AUTH_FAILURE.GOOGLE_SIGN_IN_FAILED
+      };
+  const failureUrl = new URL(failure.path, request.url);
+  failureUrl.searchParams.set(AUTH_FAILURE_PARAM, failure.code);
+  return NextResponse.redirect(failureUrl);
+}
 
-  if (code) {
-    const supabase = await createClient();
-
-    const {data: sessionData, error} = await supabase.auth.exchangeCodeForSession(code);
-
-    if (!error) {
-      let finalNext = next;
-
-      // If it's a root route, calculate default dashboard based on user role
-      if (next === '/' || next === '') {
-        let role: string = USER_ROLE.CLIENT;
-        if (sessionData.user) {
-          role = await getUserRoleServer(sessionData.user.id);
-        }
-        finalNext = getDefaultDashboardRoute(role);
-      }
-
-      // If finalNext doesn't have the locale prefix yet, add it using our helper
-      const redirectPath = finalNext.startsWith(`/${locale}`) ? finalNext : buildRoute(locale, finalNext);
-
-      // Best Practice: use Next.js new URL instead of manual string concatenation
-      return NextResponse.redirect(new URL(redirectPath, request.url));
-    }
-
-    console.error('OAuth Callback Error:', error.message);
+/** Opens the session and returns the person's role, or logs why it could not and returns null. */
+async function openSession(params: URLSearchParams): Promise<UserRoleType | null> {
+  const code = params.get('code');
+  if (!code) {
+    // Supabase names the reason in the address; a person who cancelled at Google comes here as well.
+    console.error('The auth callback got no code:', {
+      error: params.get('error'),
+      description: params.get('error_description')
+    });
+    return null;
   }
 
-  // Redirect to login page in case of error using ROUTES from navigation.ts
-  const loginPath = buildRoute(locale, ROUTES.AUTH.LOGIN);
-  const errorUrl = new URL(loginPath, request.url);
-  errorUrl.searchParams.set('error', 'Could not authenticate');
-
-  return NextResponse.redirect(errorUrl);
+  try {
+    return await completeSignIn(code);
+  } catch (error) {
+    console.error('The auth callback could not open a session:', error);
+    return null;
+  }
 }

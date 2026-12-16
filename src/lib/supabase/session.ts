@@ -69,11 +69,3 @@ export async function requireRole(allowedRoles: UserRole[]): Promise<{user: User
 
   return {user, profile};
 }
-
-/**
- * Gets the role for a specific user ID, defaulting to CLIENT.
- */
-export async function getUserRoleServer(userId: string): Promise<UserRole> {
-  const repos = getRepositories();
-  return repos.profile.getProfileRoleById(userId);
-}
