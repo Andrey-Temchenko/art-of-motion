@@ -8,10 +8,6 @@ vi.mock('@/lib/utils/locations', () => ({
   getLocationDictKey: vi.fn((location: string) => (location === CLUB_LOCATION.ALPHA ? 'alfa' : 'topgun'))
 }));
 
-vi.mock('@/lib/utils/timezone', () => ({
-  formatKyivTime: vi.fn(() => '29.07.2026 18:00')
-}));
-
 describe('Telegram Messages Formatter', () => {
   beforeEach(() => {
     vi.clearAllMocks();
