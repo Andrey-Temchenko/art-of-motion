@@ -209,16 +209,7 @@ describe("a client's bookings page after an admin changed the slot", () => {
   async function saveDeadline(slotId: string, cancellation_deadline_hours: number) {
     const shown = await getSlotDetails(slotId);
     if (!shown) throw new Error(`slot ${slotId} does not exist`);
-    const {workout_type_id, location, kyiv_start, duration_minutes, max_capacity, price} = shown;
-    await updateAdminSlot(slotId, {
-      workout_type_id,
-      location,
-      kyiv_start,
-      duration_minutes,
-      max_capacity,
-      price,
-      cancellation_deadline_hours
-    });
+    await updateAdminSlot(slotId, {...shown, cancellation_deadline_hours});
   }
 
   it('shows the booking as no longer cancellable when the admin saved a longer deadline', async () => {
