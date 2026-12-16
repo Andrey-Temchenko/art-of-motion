@@ -175,8 +175,19 @@ describe('SlotForm', () => {
 
     fireEvent.click(screen.getByTestId('slot-form-submit-btn'));
 
-    expect(await screen.findByText('Please pick a valid date')).toBeInTheDocument();
+    expect(await screen.findByText('Оберіть дату тренування')).toBeInTheDocument();
     expect(createSlotAction).not.toHaveBeenCalled();
+  });
+
+  it.each(['', '0', '45.5'])('does not save a slot with the duration "%s" and says why', async duration => {
+    renderForm({slotId: SLOT_ID, slot: SLOT});
+
+    fireEvent.change(screen.getByLabelText('Тривалість (хвилин)'), {target: {value: duration}});
+    // Submitted directly: the browser's own check of the number would stop the click first.
+    fireEvent.submit(screen.getByTestId('slot-form-submit-btn'));
+
+    expect(await screen.findByText('Вкажіть цілу кількість хвилин, не менше 1')).toBeInTheDocument();
+    expect(editSlotAction).not.toHaveBeenCalled();
   });
 
   it.each([

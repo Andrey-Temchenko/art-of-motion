@@ -28,16 +28,16 @@ interface CreateSlotInput {
 }
 
 export async function createSlot(validData: CreateSlotInput, repos = getRepositories()): Promise<void> {
-  const period = slotPeriod(kyivStartToUtc(validData.kyiv_start), validData.duration_minutes);
+  const times = slotTimes(kyivStartToUtc(validData.kyiv_start), validData.duration_minutes);
 
-  const overlappingSlots = await repos.slot.findOverlappingSlots(period.start_time, period.end_time);
+  const overlappingSlots = await repos.slot.findOverlappingSlots(times.start_time, times.end_time);
   if (overlappingSlots.length > 0) throw overlapRefusal();
 
   try {
     await repos.slot.insertSlot({
       workout_type_id: validData.workout_type_id,
       location: validData.location as CreateSlotData['location'],
-      ...period,
+      ...times,
       max_capacity: validData.max_capacity,
       price: validData.price,
       status: SLOT_STATUS.SCHEDULED,
@@ -147,15 +147,15 @@ export async function updateAdminSlot(
   // admin did not change stays the moment it is, not the one computed from what the form showed.
   const isStartUnchanged = updates.kyiv_start === toKyivStart(slot.start_time);
   const start = isStartUnchanged ? new Date(slot.start_time) : kyivStartToUtc(updates.kyiv_start);
-  const period = slotPeriod(start, updates.duration_minutes);
+  const times = slotTimes(start, updates.duration_minutes);
 
-  const overlappingSlots = await repos.slot.findOverlappingSlots(period.start_time, period.end_time, slotId);
+  const overlappingSlots = await repos.slot.findOverlappingSlots(times.start_time, times.end_time, slotId);
   if (overlappingSlots.length > 0) throw overlapRefusal();
 
   const dbUpdates: UpdateSlotData = {
     workout_type_id: updates.workout_type_id,
     location: updates.location as ClubLocationType | undefined,
-    ...period,
+    ...times,
     max_capacity: updates.max_capacity,
     price: updates.price
   };
@@ -175,7 +175,7 @@ export async function updateAdminSlot(
 // helper methods
 
 /** The start and the end of a slot as the database stores them. */
-function slotPeriod(start: Date, durationMinutes: number): Pick<CreateSlotData, 'start_time' | 'end_time'> {
+function slotTimes(start: Date, durationMinutes: number): Pick<CreateSlotData, 'start_time' | 'end_time'> {
   return {
     start_time: start.toISOString(),
     end_time: new Date(start.getTime() + durationMinutes * MINUTE_MS).toISOString()

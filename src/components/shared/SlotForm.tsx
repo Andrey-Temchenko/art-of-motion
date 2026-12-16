@@ -229,7 +229,7 @@ export function SlotForm({workoutTypes, locationOptions, slotId, initialData, on
               </Select>
             </div>
           </div>
-          {form.formState.errors.kyiv_start && <p className="text-sm text-red-500">Please pick a valid date</p>}
+          {form.formState.errors.kyiv_start && <p className="text-sm text-red-500">{dict.dateRequired}</p>}
         </div>
         {/* Duration */}
         <div className="space-y-2">
@@ -240,9 +240,7 @@ export function SlotForm({workoutTypes, locationOptions, slotId, initialData, on
             min={1}
             {...form.register('duration_minutes', {valueAsNumber: true})}
           />
-          {form.formState.errors.duration_minutes && (
-            <p className="text-sm text-red-500">{form.formState.errors.duration_minutes.message}</p>
-          )}
+          {form.formState.errors.duration_minutes && <p className="text-sm text-red-500">{dict.durationInvalid}</p>}
         </div>
 
         {/* Capacity */}
