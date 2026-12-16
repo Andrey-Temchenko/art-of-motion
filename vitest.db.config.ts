@@ -8,6 +8,8 @@ import {defineConfig} from 'vitest/config';
 export default defineConfig({
   test: {
     environment: 'node',
+    // The same zone as the unit tests: what is stored must not depend on the server's zone.
+    env: {TZ: 'America/New_York'},
     globalSetup: ['./supabase/tests/globalSetup.ts'],
     setupFiles: ['./supabase/tests/setup.ts'],
     alias: {

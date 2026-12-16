@@ -10,9 +10,8 @@ import {SLOT_STATUS_VALUES} from '@/constants/slotStatus';
 import type {Locale} from '@/lib/i18n/config';
 import {getDictionary} from '@/lib/i18n/getDictionary';
 import {requireRole} from '@/lib/supabase/session';
-import {getDateFnsLocale} from '@/lib/utils/date';
+import {formatKyivMoment} from '@/lib/utils/kyivTime';
 import {getLocationLabel} from '@/lib/utils/locations';
-import {formatKyivTime} from '@/lib/utils/timezone';
 
 import {getAdminSlots} from '@/services/slotService';
 import {getWorkoutTypes} from '@/services/workoutTypeService';
@@ -24,8 +23,6 @@ export default async function AdminSlotsPage(props: {params: Promise<{locale: Lo
   await requireRole([USER_ROLE.ADMIN]);
 
   const dict = await getDictionary(locale);
-
-  const dateFnsLocale = getDateFnsLocale(locale);
 
   const workoutTypes = await getWorkoutTypes();
   const slots = await getAdminSlots();
@@ -78,10 +75,6 @@ export default async function AdminSlotsPage(props: {params: Promise<{locale: Lo
 
                   const locationLabel = getLocationLabel(dict, slot.location);
 
-                  // Convert UTC to Kyiv time for display
-                  const startDateObj = new Date(slot.start_time);
-                  const endDateObj = new Date(slot.end_time);
-
                   const [STATUS_SCHEDULED, STATUS_CANCELLED] = SLOT_STATUS_VALUES;
 
                   return (
@@ -90,8 +83,8 @@ export default async function AdminSlotsPage(props: {params: Promise<{locale: Lo
                         <Link
                           href={buildRoute(locale, `${ROUTES.ADMIN.SLOTS}/${slot.id}`)}
                           className="text-blue-600 hover:underline">
-                          {formatKyivTime(startDateObj, DATE_FORMATS.DATETIME_MEDIUM, {locale: dateFnsLocale})} -{' '}
-                          {formatKyivTime(endDateObj, DATE_FORMATS.TIME_ONLY, {locale: dateFnsLocale})}
+                          {formatKyivMoment(slot.start_time, DATE_FORMATS.DATETIME_MEDIUM, locale)} -{' '}
+                          {formatKyivMoment(slot.end_time, DATE_FORMATS.TIME_ONLY, locale)}
                         </Link>
                       </td>
                       <td className="px-4 py-3">{localizedWtTitle}</td>

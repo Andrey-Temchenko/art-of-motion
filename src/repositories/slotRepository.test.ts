@@ -84,7 +84,8 @@ describe('slotRepository', () => {
       end_time: '2026-07-27T11:00:00Z',
       max_capacity: 10,
       price: 500,
-      status: SLOT_STATUS.SCHEDULED
+      status: SLOT_STATUS.SCHEDULED,
+      cancellation_deadline_hours: 12
     };
 
     it('should insert slot successfully', async () => {

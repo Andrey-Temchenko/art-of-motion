@@ -1070,10 +1070,20 @@
           "ru": "Выберите дату",
           "en": "Pick a date"
         },
+        "dateRequired": {
+          "uk": "Оберіть дату тренування",
+          "ru": "Выберите дату тренировки",
+          "en": "Pick the workout date"
+        },
         "duration": {
           "uk": "Тривалість (хвилин)",
           "ru": "Длительность (минут)",
           "en": "Duration (minutes)"
+        },
+        "durationInvalid": {
+          "uk": "Вкажіть цілу кількість хвилин, не менше 1",
+          "ru": "Укажите целое число минут, не меньше 1",
+          "en": "Enter a whole number of minutes, at least 1"
         },
         "capacity": {
           "uk": "Максимальна кількість місць",
@@ -1084,6 +1094,16 @@
           "uk": "Ціна",
           "ru": "Цена",
           "en": "Price"
+        },
+        "cancellationDeadline": {
+          "uk": "Дедлайн скасування (годин)",
+          "ru": "Дедлайн отмены (часов)",
+          "en": "Cancellation Deadline (hours)"
+        },
+        "cancellationDeadlineInvalid": {
+          "uk": "Вкажіть цілу кількість годин, не менше 0",
+          "ru": "Укажите целое число часов, не меньше 0",
+          "en": "Enter a whole number of hours, at least 0"
         },
         "buttonCreating": {
           "uk": "Створення...",
@@ -1425,9 +1445,14 @@
           "en": "Confirm Session"
         },
         "confirmDesc": {
-          "uk": "Перевірте та за потреби змініть дані перед створенням слоту.",
-          "ru": "Проверьте и при необходимости измените данные перед созданием слота.",
-          "en": "Review and optionally modify the data before creating the slot."
+          "uk": "Слот буде створено за шаблоном. Змінити його можна після підтвердження.",
+          "ru": "Слот будет создан по шаблону. Изменить его можно после подтверждения.",
+          "en": "The slot will be created from the template. You can edit it after confirming."
+        },
+        "confirming": {
+          "uk": "Підтвердження...",
+          "ru": "Подтверждение...",
+          "en": "Confirming..."
         },
         "date": {
           "uk": "Дата",
@@ -1507,6 +1532,11 @@
           "uk": "Увага: зміна ціни для слоту з існуючими записами змінить історичні показники доходу.",
           "ru": "Внимание: изменение цены для слота с существующими записями изменит исторические показатели дохода.",
           "en": "Warning: changing the price for a slot with existing bookings will alter historical revenue metrics."
+        },
+        "deadlineWarning": {
+          "uk": "Увага: новий дедлайн скасування одразу діятиме для наявних записів. Що більше годин, то раніше до початку клієнти втратять право скасувати бронь.",
+          "ru": "Внимание: новый дедлайн отмены сразу начнёт действовать для существующих записей. Чем больше часов, тем раньше до начала клиенты потеряют право отменить бронь.",
+          "en": "Warning: a new cancellation deadline applies to the existing bookings at once. The more hours, the earlier before the start clients lose the right to cancel."
         },
         "save": {
           "uk": "Зберегти зміни",
@@ -1842,6 +1872,11 @@
       "uk": "На цей час уже заплановано інше тренування",
       "ru": "На это время уже запланирована другая тренировка",
       "en": "Another workout already takes this time"
+    },
+    "OCCURRENCE_UNAVAILABLE": {
+      "uk": "Це заняття вже підтверджено або більше не пропонується",
+      "ru": "Это занятие уже подтверждено или больше не предлагается",
+      "en": "This session is already confirmed or no longer offered"
     },
     "CAPACITY_BELOW_BOOKINGS": {
       "uk": "Місць не може бути менше, ніж підтверджених броней. Спершу скасуйте зайві броні",

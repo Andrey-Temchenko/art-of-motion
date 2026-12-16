@@ -54,11 +54,12 @@ export function createMockRepositories(): MockRepositoryRegistry {
     },
     slotTemplate: {
       getAllSlotTemplates: vi.fn<ISlotTemplateRepository['getAllSlotTemplates']>(),
+      getSlotTemplate: vi.fn<ISlotTemplateRepository['getSlotTemplate']>(),
       insertSlotTemplate: vi.fn<ISlotTemplateRepository['insertSlotTemplate']>(),
       updateSlotTemplate: vi.fn<ISlotTemplateRepository['updateSlotTemplate']>(),
       toggleSlotTemplateActive: vi.fn<ISlotTemplateRepository['toggleSlotTemplateActive']>(),
       deleteSlotTemplate: vi.fn<ISlotTemplateRepository['deleteSlotTemplate']>(),
-      getMaterializedDatesForTemplates: vi.fn<ISlotTemplateRepository['getMaterializedDatesForTemplates']>()
+      getSettledOccurrences: vi.fn<ISlotTemplateRepository['getSettledOccurrences']>()
     },
     workoutType: {
       getAllWorkoutTypes: vi.fn<IWorkoutTypeRepository['getAllWorkoutTypes']>()

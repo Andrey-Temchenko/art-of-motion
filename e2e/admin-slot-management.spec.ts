@@ -60,6 +60,7 @@ test.describe.serial('Admin Slot Management', () => {
     await expect(page.getByTestId('edit-dialog-title')).toBeVisible();
     await expect(page.getByTestId('edit-dialog-time-warning')).toBeVisible();
     await expect(page.getByTestId('edit-dialog-price-warning')).toBeVisible();
+    await expect(page.getByTestId('edit-dialog-deadline-warning')).toBeVisible();
 
     // Submit without changes - should succeed
     const submitBtn = page.getByTestId('slot-form-submit-btn');
@@ -94,7 +95,33 @@ test.describe.serial('Admin Slot Management', () => {
     });
   });
 
-  // Scenario 4: Cancelled slot does not show edit/cancel buttons
+  // Scenario 4: Edit from another time zone
+  test('Admin in New York changes the capacity and the slot keeps its start', async ({browser}) => {
+    // Scenario 2 leaves this slot as it was seeded:
+    const slotId = 'aaaa0000-0000-0000-0000-000000000005';
+    const context = await browser.newContext({
+      storageState: 'playwright/.auth/admin.json',
+      timezoneId: 'America/New_York'
+    });
+    const page = await context.newPage();
+
+    await page.goto(`/admin/slots/${slotId}`);
+    const start = page.getByTestId('slot-start');
+    const startBefore = await start.innerText();
+
+    await page.getByTestId('edit-slot-btn').click();
+    await page.getByTestId('slot-form-capacity').fill('7');
+    await page.getByTestId('slot-form-submit-btn').click();
+    await expect(page.getByTestId('edit-dialog-title')).not.toBeVisible();
+
+    await page.reload();
+    await expect(page.getByText('1 / 7')).toBeVisible();
+    await expect(start).toHaveText(startBefore);
+
+    await context.close();
+  });
+
+  // Scenario 5: Cancelled slot does not show edit/cancel buttons
   test('Cancelled slot hides edit and cancel buttons', async ({page}) => {
     // This slot was cancelled by Scenario 1 above
     const cancelledSlotId = 'aaaa0000-0000-0000-0000-000000000004';

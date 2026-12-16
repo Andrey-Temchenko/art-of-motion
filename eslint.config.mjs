@@ -10,7 +10,9 @@ import local from './eslintRules/index.mjs';
 const SCRIPT_FILES = ['**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}'];
 
 const DATE_FORMAT_MESSAGE =
-  "Format dates through the wrappers in '@/lib/utils/date' or '@/lib/utils/timezone', not date-fns directly.";
+  "Format dates and times with formatKyivDate or formatKyivMoment from '@/lib/utils/kyivTime', not with date-fns.";
+const TIME_ZONE_MESSAGE =
+  "Convert times with the Kyiv time module, '@/lib/utils/kyivTime', not with a time zone library.";
 
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -128,21 +130,24 @@ const eslintConfig = defineConfig([
     }
   },
   {
-    files: ['src/**'],
-    ignores: ['src/lib/utils/date.ts', 'src/lib/utils/timezone.ts'],
+    files: SCRIPT_FILES,
+    // The module that owns Kyiv time.
+    ignores: ['src/lib/utils/kyivTime.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
         {
           paths: [
             {name: 'date-fns', importNames: ['format', 'formatDate', 'lightFormat'], message: DATE_FORMAT_MESSAGE},
-            {name: 'date-fns-tz', importNames: ['format', 'formatInTimeZone'], message: DATE_FORMAT_MESSAGE}
+            {name: 'date-fns-tz', message: TIME_ZONE_MESSAGE},
+            {name: '@date-fns/tz', message: TIME_ZONE_MESSAGE}
           ],
           patterns: [
             {
-              group: ['date-fns/format', 'date-fns/formatDate', 'date-fns/lightFormat', 'date-fns-tz/format*'],
+              group: ['date-fns/format', 'date-fns/formatDate', 'date-fns/lightFormat'],
               message: DATE_FORMAT_MESSAGE
-            }
+            },
+            {group: ['date-fns-tz/*', '@date-fns/tz/*'], message: TIME_ZONE_MESSAGE}
           ]
         }
       ]

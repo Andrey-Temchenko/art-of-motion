@@ -2,14 +2,12 @@ import type {BookSlotOutcomeType, CancelBookingOutcomeType} from '@/constants/bo
 import {BOOK_SLOT_OUTCOME_VALUES, BOOKING_OUTCOME, CANCEL_BOOKING_OUTCOME_VALUES} from '@/constants/bookingOutcome';
 import type {BookingStatusType} from '@/constants/bookingStatus';
 import {BOOKING_STATUS} from '@/constants/bookingStatus';
-import {DATE_FORMATS} from '@/constants/dateFormats';
 import type {SlotStatusType} from '@/constants/slotStatus';
 import {SLOT_STATUS} from '@/constants/slotStatus';
 
 import {formatBookingCreatedMessage, formatBookingCancelledMessage} from '@/lib/telegram/messages';
 import {notifyAdmin} from '@/lib/telegram/notifyAdmin';
-import {getNextWeekRange} from '@/lib/utils/date';
-import {formatKyivTime} from '@/lib/utils/timezone';
+import {toKyivDate} from '@/lib/utils/kyivTime';
 
 import {getRepositories} from '@/repositories';
 import type {RawBookingData, RawBookingResult} from '@/repositories/types';
@@ -84,6 +82,9 @@ function notificationDetails(result: RawBookingResult, functionName: BookingFunc
   return {clientName: client_name, clientPhone: client_phone, workoutTitle: workout_title, club, startTime: start_time};
 }
 
+const HOUR_MS = 60 * 60 * 1000;
+const SCHEDULE_DAYS = 7;
+
 /**
  * The next week's slots, grouped by Kyiv date, each with what the client may do about it at `now`.
  * book_slot still decides a booking.
@@ -93,9 +94,9 @@ export async function getScheduleSlots(
   now = new Date(),
   repos = getRepositories()
 ): Promise<GroupedScheduleSlots> {
-  const {startDate, endDate} = getNextWeekRange(now);
+  const end = new Date(now.getTime() + SCHEDULE_DAYS * 24 * HOUR_MS);
 
-  const rawSlots = await repos.slot.getScheduleSlotsList(startDate.toISOString(), endDate.toISOString());
+  const rawSlots = await repos.slot.getScheduleSlotsList(now.toISOString(), end.toISOString());
 
   const groupedSlots: GroupedScheduleSlots = {};
 
@@ -122,7 +123,7 @@ export async function getScheduleSlots(
       })
     };
 
-    const dateKey = formatKyivTime(slot.start_time, DATE_FORMATS.ISO_DATE);
+    const dateKey = toKyivDate(slot.start_time);
     if (!groupedSlots[dateKey]) {
       groupedSlots[dateKey] = [];
     }
@@ -131,8 +132,6 @@ export async function getScheduleSlots(
 
   return groupedSlots;
 }
-
-const HOUR_MS = 60 * 60 * 1000;
 
 interface ScheduleSlotState {
   status: SlotStatusType;

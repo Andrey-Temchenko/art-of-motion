@@ -3,7 +3,6 @@ import React from 'react';
 import type {Locale} from '@/lib/i18n/config';
 import {getDictionary} from '@/lib/i18n/getDictionary';
 import {requireUser} from '@/lib/supabase/session';
-import {getDateFnsLocale} from '@/lib/utils/date';
 
 import {getClientBookings} from '@/services/bookingService';
 import type {Cancelability} from '@/services/types';
@@ -20,7 +19,6 @@ export default async function MyBookingsPage(props: {params: Promise<{locale: Lo
 
   const user = await requireUser();
   const bookings = await getClientBookings(user.id);
-  const dateFnsLocale = getDateFnsLocale(params.locale);
 
   const upcoming = bookings.filter(b => UPCOMING_KINDS.includes(b.cancelability.kind));
   const history = bookings.filter(b => !UPCOMING_KINDS.includes(b.cancelability.kind));
@@ -46,7 +44,7 @@ export default async function MyBookingsPage(props: {params: Promise<{locale: Lo
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-            <BookingsList bookings={upcoming} dict={dict} dateFnsLocale={dateFnsLocale} />
+            <BookingsList bookings={upcoming} dict={dict} locale={params.locale} />
           </div>
         )}
       </div>
@@ -63,7 +61,7 @@ export default async function MyBookingsPage(props: {params: Promise<{locale: Lo
           </div>
         ) : (
           <BookingHistoryList loadMoreText={dict.dashboardArea.myBookingsPage.loadMore}>
-            <BookingsList bookings={history} dict={dict} dateFnsLocale={dateFnsLocale} />
+            <BookingsList bookings={history} dict={dict} locale={params.locale} />
           </BookingHistoryList>
         )}
       </div>

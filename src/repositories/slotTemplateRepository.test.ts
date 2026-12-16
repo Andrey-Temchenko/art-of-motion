@@ -9,8 +9,7 @@ import {
   insertSlotTemplate,
   updateSlotTemplate,
   toggleSlotTemplateActive,
-  deleteSlotTemplate,
-  getMaterializedDatesForTemplates
+  deleteSlotTemplate
 } from './slotTemplateRepository';
 import type {CreateSlotTemplateData, UpdateSlotTemplateData} from './types';
 
@@ -30,7 +29,6 @@ describe('slotTemplateRepository', () => {
       insert: vi.fn(() => mockSupabase),
       update: vi.fn(() => mockSupabase),
       delete: vi.fn(() => mockSupabase),
-      in: vi.fn(() => mockSupabase),
       eq: vi.fn(() => mockSupabase),
       single: vi.fn(() => mockSupabase),
       order: vi.fn(() => mockSupabase)
@@ -185,39 +183,6 @@ describe('slotTemplateRepository', () => {
       mockSupabase.eq.mockResolvedValue({error: dbError});
 
       await expect(deleteSlotTemplate('id-1')).rejects.toThrow('Delete Error');
-    });
-  });
-
-  describe('getMaterializedDatesForTemplates', () => {
-    it('should fetch and return materialized dates', async () => {
-      const mockData = [{slot_template_id: 't-1', start_time: '2026-07-27T10:00:00Z'}];
-      mockSupabase.in.mockResolvedValue({data: mockData, error: null});
-
-      const result = await getMaterializedDatesForTemplates(['t-1']);
-
-      expect(mockSupabase.from).toHaveBeenCalledWith('slots');
-      expect(mockSupabase.select).toHaveBeenCalledWith('slot_template_id, start_time');
-      expect(mockSupabase.in).toHaveBeenCalledWith('slot_template_id', ['t-1']);
-      expect(result).toEqual(mockData);
-    });
-
-    it('should return empty array if templateIds is empty', async () => {
-      const result = await getMaterializedDatesForTemplates([]);
-      expect(result).toEqual([]);
-      expect(mockSupabase.from).not.toHaveBeenCalled();
-    });
-
-    it('should return empty array if data is null', async () => {
-      mockSupabase.in.mockResolvedValue({data: null, error: null});
-      const result = await getMaterializedDatesForTemplates(['t-1']);
-      expect(result).toEqual([]);
-    });
-
-    it('should throw raw error if fetch fails', async () => {
-      const dbError = new Error('Fetch Error');
-      mockSupabase.in.mockResolvedValue({data: null, error: dbError});
-
-      await expect(getMaterializedDatesForTemplates(['t-1'])).rejects.toThrow('Fetch Error');
     });
   });
 });

@@ -3,9 +3,8 @@ import {DATE_FORMATS} from '@/constants/dateFormats';
 import type {Locale} from '@/lib/i18n/config';
 import {getDictionary} from '@/lib/i18n/getDictionary';
 import {requireUser} from '@/lib/supabase/session';
-import {getDateFnsLocale} from '@/lib/utils/date';
+import {formatKyivDate} from '@/lib/utils/kyivTime';
 import {getLocationLabel} from '@/lib/utils/locations';
-import {formatKyivTime} from '@/lib/utils/timezone';
 
 import {getScheduleSlots} from '@/services/bookingService';
 
@@ -16,8 +15,6 @@ export default async function SchedulePage(props: {params: Promise<{locale: Loca
   const params = await props.params;
   const locale = params.locale;
   const dict = await getDictionary(locale);
-
-  const dateFnsLocale = getDateFnsLocale(locale);
 
   // 1. Authenticate user
   const user = await requireUser();
@@ -43,9 +40,7 @@ export default async function SchedulePage(props: {params: Promise<{locale: Loca
           {sortedDates.map(dateKey => (
             <div key={dateKey} className="space-y-4">
               <h2 className="border-border/40 text-muted-foreground/80 border-b pb-2 text-xl font-semibold">
-                {formatKyivTime(new Date(dateKey).toISOString(), DATE_FORMATS.WEEKDAY_DAY_MONTH, {
-                  locale: dateFnsLocale
-                })}
+                {formatKyivDate(dateKey, DATE_FORMATS.WEEKDAY_DAY_MONTH, locale)}
               </h2>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {groupedSlots[dateKey].map(slot => {

@@ -107,8 +107,12 @@ export type ProcessedAdminSlotDetails = {
   location: string;
   start_time: string;
   end_time: string;
+  /** The start as a clock in Kyiv shows it, `YYYY-MM-DDTHH:mm`. */
+  kyiv_start: string;
+  duration_minutes: number;
   max_capacity: number;
   price: number;
+  cancellation_deadline_hours: number;
   status: SlotStatusType;
   workout_type_id: string;
   workout_title_key: string;
@@ -118,10 +122,11 @@ export type ProcessedAdminSlotDetails = {
 export type UpdateSlotInput = {
   workout_type_id?: string;
   location?: string;
-  start_time?: string;
-  end_time?: string;
+  kyiv_start: string;
+  duration_minutes: number;
   max_capacity?: number;
   price?: number;
+  cancellation_deadline_hours: number;
 };
 
 /** The expected refusals a service throws. A database failure is not one: it goes through unwrapped. */
@@ -129,6 +134,7 @@ export type DomainErrorCode =
   | 'OVERLAP'
   | 'NOT_FOUND'
   | 'CAPACITY_BELOW_BOOKINGS'
+  | 'OCCURRENCE_UNAVAILABLE'
   | 'INVALID_CREDENTIALS'
   | 'EMAIL_TAKEN'
   | 'WEAK_PASSWORD'
@@ -169,15 +175,13 @@ export type ProcessedSlotTemplate = {
 
 export type ProcessedUpcomingOccurrence = {
   templateId: string;
+  /** A Kyiv date, `YYYY-MM-DD`. */
   occurrenceDate: string;
-  startUtc: string; // ISO string for serialization to client
-  endUtc: string; // ISO string for serialization to client
-  workout_type_id: string;
+  /** A Kyiv time, `HH:mm`. */
+  start_time_local: string;
   workout_title_key: string;
   location: string;
   max_capacity: number;
   price: number;
-  duration_minutes: number;
   cancellation_deadline_hours: number;
-  start_time_local: string;
 };

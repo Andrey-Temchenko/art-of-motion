@@ -6,8 +6,11 @@ import {Send} from 'lucide-react';
 import {ROUTES, buildRoute} from '@/config/navigation';
 import {siteConfig} from '@/config/site';
 
+import {DATE_FORMATS} from '@/constants/dateFormats';
+
 import type {Locale} from '@/lib/i18n/config';
 import {getDictionary} from '@/lib/i18n/getDictionary';
+import {formatKyivMoment} from '@/lib/utils/kyivTime';
 
 function InstagramIcon({className}: {className?: string}) {
   return (
@@ -31,7 +34,7 @@ function InstagramIcon({className}: {className?: string}) {
 
 export async function SiteFooter({locale}: {locale: Locale}) {
   const dict = await getDictionary(locale);
-  const currentYear = new Date().getFullYear();
+  const currentYear = formatKyivMoment(new Date(), DATE_FORMATS.YEAR);
 
   const homeRoute = buildRoute(locale, ROUTES.MARKETING.HOME);
 

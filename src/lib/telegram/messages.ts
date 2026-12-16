@@ -1,7 +1,7 @@
 import {DATE_FORMATS} from '@/constants/dateFormats';
 
+import {formatKyivMoment} from '@/lib/utils/kyivTime';
 import {getLocationDictKey} from '@/lib/utils/locations';
-import {formatKyivTime} from '@/lib/utils/timezone';
 
 const WORKOUT_TITLES_RU: Record<string, string> = {
   strength: 'Силовая',
@@ -34,7 +34,7 @@ export function formatBookingCreatedMessage(params: {
   club: string;
   startTime: string; // ISO string from DB
 }): string {
-  const dateStr = formatKyivTime(params.startTime, DATE_FORMATS.DATETIME_SHORT);
+  const dateStr = formatKyivMoment(params.startTime, DATE_FORMATS.DATETIME_SHORT);
   const workoutTitle = getWorkoutTitleRu(params.workoutTitle);
   const clubName = getClubNameRu(params.club);
 
@@ -56,7 +56,7 @@ export function formatBookingCancelledMessage(params: {
   club: string;
   startTime: string; // ISO string from DB
 }): string {
-  const dateStr = formatKyivTime(params.startTime, DATE_FORMATS.DATETIME_SHORT);
+  const dateStr = formatKyivMoment(params.startTime, DATE_FORMATS.DATETIME_SHORT);
   const workoutTitle = getWorkoutTitleRu(params.workoutTitle);
   const clubName = getClubNameRu(params.club);
 

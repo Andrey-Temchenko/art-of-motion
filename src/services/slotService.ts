@@ -2,52 +2,45 @@ import {BOOKING_STATUS} from '@/constants/bookingStatus';
 import type {ClubLocationType} from '@/constants/locations';
 import {SLOT_STATUS} from '@/constants/slotStatus';
 
-import {fromKyivTime} from '@/lib/utils/timezone';
+import {kyivStartToUtc, toKyivStart} from '@/lib/utils/kyivTime';
 
 import {getRepositories} from '@/repositories';
-import type {CreateSlotData, UpdateSlotData} from '@/repositories/types';
+import type {RepositoryRegistry} from '@/repositories';
+import type {CreateSlotData, OccurrenceKey, UpdateSlotData} from '@/repositories/types';
 
 import type {ProcessedAdminSlot, ProcessedAdminSlotDetails, UpdateSlotInput} from './types';
 import {DomainError} from './types';
 
 /** Postgres's exclusion_violation; on slots it is the constraint `no_overlapping_active_slots`. */
 const EXCLUSION_VIOLATION = '23P01';
+/** Postgres's unique_violation; on slots it is the index `one_slot_per_occurrence`. */
+const UNIQUE_VIOLATION = '23505';
 /** Raised by the trigger function `check_slot_capacity_update`. */
 const CAPACITY_CHECK_VIOLATION = 'P0004';
+const MINUTE_MS = 60 * 1000;
 
 interface CreateSlotInput {
   workout_type_id: string;
   location: string;
-  start_time: string;
-  end_time: string;
+  kyiv_start: string;
+  duration_minutes: number;
   max_capacity: number;
   price: number;
-  cancellation_deadline_hours?: number;
-  slot_template_id?: string;
+  cancellation_deadline_hours: number;
 }
 
+/** Creates a slot by hand: it belongs to no template, even when one offers the same day and time. */
 export async function createSlot(validData: CreateSlotInput, repos = getRepositories()): Promise<void> {
-  const utcStartTime = fromKyivTime(validData.start_time).toISOString();
-  const utcEndTime = fromKyivTime(validData.end_time).toISOString();
+  await insertSlot(validData, undefined, repos);
+}
 
-  const overlappingSlots = await repos.slot.findOverlappingSlots(utcStartTime, utcEndTime);
-  if (overlappingSlots.length > 0) throw overlapRefusal();
-
-  try {
-    await repos.slot.insertSlot({
-      workout_type_id: validData.workout_type_id,
-      location: validData.location as CreateSlotData['location'],
-      start_time: utcStartTime,
-      end_time: utcEndTime,
-      max_capacity: validData.max_capacity,
-      price: validData.price,
-      status: SLOT_STATUS.SCHEDULED,
-      cancellation_deadline_hours: validData.cancellation_deadline_hours,
-      slot_template_id: validData.slot_template_id
-    });
-  } catch (error) {
-    throw translateWriteError(error);
-  }
+/** Creates the slot of an occurrence. Whether the template offers it is for the caller to check. */
+export async function createOccurrenceSlot(
+  slot: CreateSlotInput,
+  occurrence: OccurrenceKey,
+  repos = getRepositories()
+): Promise<void> {
+  await insertSlot(slot, occurrence, repos);
 }
 
 export async function getAdminSlots(repos = getRepositories()): Promise<ProcessedAdminSlot[]> {
@@ -94,8 +87,11 @@ export async function getSlotDetails(
       location: rawSlot.location,
       start_time: rawSlot.start_time,
       end_time: rawSlot.end_time,
+      kyiv_start: toKyivStart(rawSlot.start_time),
+      duration_minutes: Math.round((Date.parse(rawSlot.end_time) - Date.parse(rawSlot.start_time)) / MINUTE_MS),
       max_capacity: rawSlot.max_capacity,
       price: rawSlot.price,
+      cancellation_deadline_hours: rawSlot.cancellation_deadline_hours,
       status: rawSlot.status,
       workout_type_id: rawSlot.workout_type_id,
       workout_title_key: wt?.title || '',
@@ -142,24 +138,22 @@ export async function updateAdminSlot(
     throw capacityRefusal();
   }
 
-  let utcStartTime = slot.start_time;
-  let utcEndTime = slot.end_time;
+  // A Kyiv start has no seconds and cannot tell the repeated hour in autumn apart, so a start the
+  // admin did not change stays the moment it is, not the one computed from what the form showed.
+  const isStartUnchanged = updates.kyiv_start === toKyivStart(slot.start_time);
+  const start = isStartUnchanged ? new Date(slot.start_time) : kyivStartToUtc(updates.kyiv_start);
+  const times = slotTimes(start, updates.duration_minutes);
 
-  if (updates.start_time || updates.end_time) {
-    utcStartTime = updates.start_time ? fromKyivTime(updates.start_time).toISOString() : slot.start_time;
-    utcEndTime = updates.end_time ? fromKyivTime(updates.end_time).toISOString() : slot.end_time;
-
-    const overlappingSlots = await repos.slot.findOverlappingSlots(utcStartTime, utcEndTime, slotId);
-    if (overlappingSlots.length > 0) throw overlapRefusal();
-  }
+  const overlappingSlots = await repos.slot.findOverlappingSlots(times.start_time, times.end_time, slotId);
+  if (overlappingSlots.length > 0) throw overlapRefusal();
 
   const dbUpdates: UpdateSlotData = {
     workout_type_id: updates.workout_type_id,
     location: updates.location as ClubLocationType | undefined,
-    start_time: updates.start_time ? utcStartTime : undefined,
-    end_time: updates.end_time ? utcEndTime : undefined,
+    ...times,
     max_capacity: updates.max_capacity,
-    price: updates.price
+    price: updates.price,
+    cancellation_deadline_hours: updates.cancellation_deadline_hours
   };
 
   // Clean up undefined values so Supabase doesn't overwrite columns with null
@@ -176,12 +170,51 @@ export async function updateAdminSlot(
 
 // helper methods
 
+async function insertSlot(
+  slot: CreateSlotInput,
+  occurrence: OccurrenceKey | undefined,
+  repos: RepositoryRegistry
+): Promise<void> {
+  const times = slotTimes(kyivStartToUtc(slot.kyiv_start), slot.duration_minutes);
+
+  const overlappingSlots = await repos.slot.findOverlappingSlots(times.start_time, times.end_time);
+  if (overlappingSlots.length > 0) throw overlapRefusal();
+
+  try {
+    await repos.slot.insertSlot({
+      workout_type_id: slot.workout_type_id,
+      location: slot.location as CreateSlotData['location'],
+      ...times,
+      max_capacity: slot.max_capacity,
+      price: slot.price,
+      status: SLOT_STATUS.SCHEDULED,
+      cancellation_deadline_hours: slot.cancellation_deadline_hours,
+      occurrence
+    });
+  } catch (error) {
+    throw translateWriteError(error);
+  }
+}
+
+/** The start and the end of a slot as the database stores them. */
+function slotTimes(start: Date, durationMinutes: number): Pick<CreateSlotData, 'start_time' | 'end_time'> {
+  return {
+    start_time: start.toISOString(),
+    end_time: new Date(start.getTime() + durationMinutes * MINUTE_MS).toISOString()
+  };
+}
+
 function notFoundRefusal() {
   return new DomainError('NOT_FOUND', 'Slot not found');
 }
 
 function overlapRefusal() {
   return new DomainError('OVERLAP', 'Another slot that is not cancelled shares this time');
+}
+
+/** The one answer to every reason an occurrence cannot be confirmed. */
+export function occurrenceRefusal() {
+  return new DomainError('OCCURRENCE_UNAVAILABLE', 'The occurrence is already confirmed or no longer offered');
 }
 
 function capacityRefusal() {
@@ -197,6 +230,8 @@ function translateWriteError(error: unknown): unknown {
   switch (code) {
     case EXCLUSION_VIOLATION:
       return overlapRefusal();
+    case UNIQUE_VIOLATION:
+      return occurrenceRefusal();
     case CAPACITY_CHECK_VIOLATION:
       return capacityRefusal();
     default:
