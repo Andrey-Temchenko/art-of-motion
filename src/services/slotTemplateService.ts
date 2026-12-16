@@ -1,13 +1,10 @@
 import type {DayOfWeekType} from '@/constants/dayOfWeek';
 import type {ClubLocationType} from '@/constants/locations';
 
-import {computeUpcomingOccurrences} from '@/lib/utils/templateOccurrences';
-import {toKyivTime} from '@/lib/utils/timezone';
-
 import {getRepositories} from '@/repositories';
 import type {CreateSlotTemplateData, UpdateSlotTemplateData} from '@/repositories/types';
 
-import type {ProcessedSlotTemplate, ProcessedUpcomingOccurrence} from './types';
+import type {ProcessedSlotTemplate} from './types';
 
 interface SlotTemplateInput {
   workout_type_id: string;
@@ -95,83 +92,4 @@ export async function toggleSlotTemplateActive(id: string, repos = getRepositori
 
 export async function deleteSlotTemplate(id: string, repos = getRepositories()): Promise<void> {
   await repos.slotTemplate.deleteSlotTemplate(id);
-}
-
-export async function getUpcomingOccurrences(
-  weeksAhead: number = 6,
-  repos = getRepositories()
-): Promise<ProcessedUpcomingOccurrence[]> {
-  try {
-    // Fetch all active templates
-    const allTemplates = await repos.slotTemplate.getAllSlotTemplates();
-    const activeTemplates = allTemplates.filter(t => t.is_active);
-
-    if (activeTemplates.length === 0) return [];
-
-    // Fetch materialized dates for all active templates
-    const templateIds = activeTemplates.map(t => t.id);
-    const materializedRows = await repos.slotTemplate.getMaterializedDatesForTemplates(templateIds);
-
-    // Group materialized dates by template ID, converting to Kyiv local date strings
-    const materializedByTemplate = new Map<string, Set<string>>();
-    for (const row of materializedRows) {
-      const kyivDate = toKyivTime(row.start_time);
-      const year = kyivDate.getFullYear();
-      const month = String(kyivDate.getMonth() + 1).padStart(2, '0');
-      const day = String(kyivDate.getDate()).padStart(2, '0');
-      const localDateStr = `${year}-${month}-${day}`;
-
-      let dateSet = materializedByTemplate.get(row.slot_template_id);
-      if (!dateSet) {
-        dateSet = new Set<string>();
-        materializedByTemplate.set(row.slot_template_id, dateSet);
-      }
-      dateSet.add(localDateStr);
-    }
-
-    // Compute occurrences for each active template
-    const allOccurrences: ProcessedUpcomingOccurrence[] = [];
-
-    for (const template of activeTemplates) {
-      const materializedDates = materializedByTemplate.get(template.id) ?? new Set<string>();
-      const wt = Array.isArray(template.workout_type) ? template.workout_type[0] : template.workout_type;
-
-      const occurrences = computeUpcomingOccurrences(
-        {
-          id: template.id,
-          day_of_week: template.day_of_week,
-          start_time_local: template.start_time_local,
-          duration_minutes: template.duration_minutes,
-          recurrence_start_date: template.recurrence_start_date,
-          recurrence_end_date: template.recurrence_end_date
-        },
-        materializedDates,
-        weeksAhead
-      );
-
-      for (const occ of occurrences) {
-        allOccurrences.push({
-          templateId: occ.templateId,
-          occurrenceDate: occ.occurrenceDate,
-          startUtc: occ.startUtc.toISOString(),
-          endUtc: occ.endUtc.toISOString(),
-          workout_type_id: template.workout_type_id,
-          workout_title_key: wt?.title || '',
-          location: template.location,
-          max_capacity: template.max_capacity,
-          price: template.price,
-          duration_minutes: template.duration_minutes,
-          cancellation_deadline_hours: template.cancellation_deadline_hours,
-          start_time_local: template.start_time_local
-        });
-      }
-    }
-
-    // Sort by date ascending
-    allOccurrences.sort((a, b) => a.occurrenceDate.localeCompare(b.occurrenceDate));
-
-    return allOccurrences;
-  } catch {
-    throw new Error('Failed to compute upcoming occurrences');
-  }
 }

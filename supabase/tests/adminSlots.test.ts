@@ -48,11 +48,13 @@ async function existingSlot({
   start = '2026-07-29T15:00:00Z',
   end = '2026-07-29T16:00:00Z',
   templateId,
+  occurrenceDate,
   deadlineHours
 }: {
   start?: string;
   end?: string;
   templateId?: string;
+  occurrenceDate?: string;
   deadlineHours?: number;
 }) {
   const {data, error} = await serviceRole
@@ -66,6 +68,7 @@ async function existingSlot({
       price: PRICE,
       status: SLOT_STATUS.SCHEDULED,
       slot_template_id: templateId,
+      occurrence_date: occurrenceDate,
       cancellation_deadline_hours: deadlineHours
     })
     .select('id')
@@ -173,15 +176,12 @@ describe('an admin creates a slot by its Kyiv start and duration', () => {
     await expect(storedSlot()).resolves.toMatchObject({cancellation_deadline_hours});
   });
 
-  it('links the slot to the template whose occurrence is confirmed', async () => {
-    const templateId = await existingTemplate();
+  it('links the slot to no template, even when one offers that day and time', async () => {
+    await existingTemplate();
 
-    await createSlot({...SLOT, slot_template_id: templateId});
+    await createSlot(SLOT);
 
-    await expect(storedSlot()).resolves.toMatchObject({
-      start: '2026-07-29T15:00:00.000Z',
-      slot_template_id: templateId
-    });
+    await expect(storedSlot()).resolves.toMatchObject({slot_template_id: null, occurrence_date: null});
   });
 
   it('refuses a slot that shares time with one that runs past midnight', async () => {
@@ -260,15 +260,16 @@ describe('an admin edits a slot', () => {
     await expect(storedSlot()).resolves.toMatchObject({max_capacity: 7, cancellation_deadline_hours: deadlineHours});
   });
 
-  it('keeps the template the slot was created from', async () => {
+  it('keeps the template and the day the slot was created for', async () => {
     const templateId = await existingTemplate();
-    const slotId = await existingSlot({start: '2026-07-29T15:00:00Z', end: '2026-07-29T16:00:00Z', templateId});
+    const slotId = await existingSlot({templateId, occurrenceDate: '2026-07-29'});
 
     await saveWith(slotId, {kyiv_start: '2026-07-30T18:00'});
 
     await expect(storedSlot()).resolves.toMatchObject({
       start: '2026-07-30T15:00:00.000Z',
-      slot_template_id: templateId
+      slot_template_id: templateId,
+      occurrence_date: '2026-07-29'
     });
   });
 });

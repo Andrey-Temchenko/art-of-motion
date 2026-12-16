@@ -10,7 +10,8 @@ import {getLocationLabel} from '@/lib/utils/locations';
 
 import {getRepositories} from '@/repositories';
 
-import {getAllSlotTemplates, getUpcomingOccurrences} from '@/services/slotTemplateService';
+import {getUpcomingOccurrences} from '@/services/occurrenceService';
+import {getAllSlotTemplates} from '@/services/slotTemplateService';
 
 import {CreateTemplateDialog} from '@/components/admin/slot_templates/CreateTemplateDialog';
 import {TemplatesTable} from '@/components/admin/slot_templates/TemplatesTable';
@@ -51,7 +52,7 @@ export default async function SlotTemplatesPage({params, searchParams}: PageProp
   // Fetch data
   const [templates, occurrences] = await Promise.all([
     getAllSlotTemplates(repos),
-    getUpcomingOccurrences(currentWeeksAhead, repos)
+    getUpcomingOccurrences(currentWeeksAhead, new Date(), repos)
   ]);
 
   // Translate workout titles in templates and occurrences
@@ -83,7 +84,6 @@ export default async function SlotTemplatesPage({params, searchParams}: PageProp
         <div className="border-t pt-8">
           <UpcomingOccurrences
             occurrences={localizedOccurrences}
-            workoutTypes={workoutTypes}
             locationOptions={locationOptions}
             currentWeeksAhead={currentWeeksAhead}
           />

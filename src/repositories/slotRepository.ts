@@ -49,17 +49,14 @@ export async function insertSlot(slotData: CreateSlotData): Promise<void> {
     max_capacity: slotData.max_capacity,
     price: slotData.price,
     status: slotData.status,
-    cancellation_deadline_hours: slotData.cancellation_deadline_hours
+    cancellation_deadline_hours: slotData.cancellation_deadline_hours,
+    ...slotData.occurrence
   };
-
-  if (slotData.slot_template_id) {
-    insertPayload.slot_template_id = slotData.slot_template_id;
-  }
 
   const {error} = await supabase.from('slots').insert(insertPayload);
 
   if (error) {
-    // Rethrow with the original error code so the service layer can detect exclusion_violation (23P01)
+    // Rethrow with the original error code so the service layer can tell which rule refused the slot
     throw error;
   }
 }

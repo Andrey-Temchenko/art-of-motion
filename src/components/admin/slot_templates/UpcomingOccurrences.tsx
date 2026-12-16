@@ -11,24 +11,17 @@ import {useDictionary} from '@/providers/dictionaryProvider';
 
 import type {ProcessedUpcomingOccurrence} from '@/services/types';
 
-import type {WorkoutType} from '@/components/shared/SlotForm';
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select';
 
 import {ConfirmOccurrenceDialog} from './components/ConfirmOccurrenceDialog';
 
 interface UpcomingOccurrencesProps {
   occurrences: ProcessedUpcomingOccurrence[];
-  workoutTypes: WorkoutType[];
   locationOptions: {value: string; label: string}[];
   currentWeeksAhead: number;
 }
 
-export function UpcomingOccurrences({
-  occurrences,
-  workoutTypes,
-  locationOptions,
-  currentWeeksAhead
-}: UpcomingOccurrencesProps) {
+export function UpcomingOccurrences({occurrences, locationOptions, currentWeeksAhead}: UpcomingOccurrencesProps) {
   const dictionary = useDictionary();
   const dict = dictionary.admin.slotTemplatesPage.upcoming;
   const daysOfWeek = dictionary.admin.slotTemplatesPage.daysOfWeek as Record<string, string>;
@@ -98,16 +91,12 @@ export function UpcomingOccurrences({
                     <tr key={`${occ.templateId}-${occ.occurrenceDate}`} className="hover:bg-muted/50 transition-colors">
                       <td className="p-4 font-medium">{formatDate(dateObj, DATE_FORMATS.DISPLAY_DATE_SHORT)}</td>
                       <td className="text-muted-foreground p-4">{daysOfWeek[dateObj.getDay().toString()]}</td>
-                      <td className="p-4">{occ.start_time_local.slice(0, 5)}</td>
+                      <td className="p-4">{occ.start_time_local}</td>
                       <td className="p-4">{occ.workout_title_key}</td>
                       <td className="p-4">{locationLabel}</td>
                       <td className="p-4">{occ.max_capacity}</td>
                       <td className="p-4 text-right">
-                        <ConfirmOccurrenceDialog
-                          occurrence={occ}
-                          workoutTypes={workoutTypes}
-                          locationOptions={locationOptions}
-                        />
+                        <ConfirmOccurrenceDialog occurrence={occ} locationLabel={locationLabel} />
                       </td>
                     </tr>
                   );

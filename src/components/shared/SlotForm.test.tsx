@@ -35,8 +35,7 @@ const SLOT: CreateSlotInput = {
   duration_minutes: 90,
   max_capacity: 10,
   price: 499.5,
-  cancellation_deadline_hours: 0,
-  slot_template_id: '44444444-4444-4444-8444-444444444444'
+  cancellation_deadline_hours: 0
 };
 
 const WORKOUT_TYPES = [{id: SLOT.workout_type_id, title: 'МФР', duration_minutes: 45, default_price: 300}];

@@ -56,10 +56,18 @@ export interface CreateSlotData {
   price: number;
   status: SlotStatusType;
   cancellation_deadline_hours: number;
-  slot_template_id?: string;
+  /** The template and its Kyiv date (`YYYY-MM-DD`) that the slot is created for; none for a slot made by hand. */
+  occurrence?: OccurrenceKey;
 }
 
-export type UpdateSlotData = Partial<CreateSlotData>;
+/** One day of one template. */
+export interface OccurrenceKey {
+  slot_template_id: string;
+  occurrence_date: string;
+}
+
+/** An edit never changes which occurrence the slot was created for. */
+export type UpdateSlotData = Partial<Omit<CreateSlotData, 'occurrence'>>;
 
 export type WorkoutType = Database['public']['Tables']['workout_types']['Row'];
 
@@ -202,9 +210,11 @@ export type UpdateSlotTemplateData = Partial<CreateSlotTemplateData>;
 
 export interface ISlotTemplateRepository {
   getAllSlotTemplates(): Promise<RawSlotTemplateData[]>;
+  getSlotTemplate(id: string): Promise<RawSlotTemplateData | null>;
   insertSlotTemplate(data: CreateSlotTemplateData): Promise<void>;
   updateSlotTemplate(id: string, data: UpdateSlotTemplateData): Promise<void>;
   toggleSlotTemplateActive(id: string): Promise<boolean>;
   deleteSlotTemplate(id: string): Promise<void>;
-  getMaterializedDatesForTemplates(templateIds: string[]): Promise<{slot_template_id: string; start_time: string}[]>;
+  /** The occurrences from the date on that already have a slot, whatever its status and wherever it was moved. */
+  getSettledOccurrences(templateIds: string[], fromDate: string): Promise<OccurrenceKey[]>;
 }

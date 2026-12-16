@@ -12,3 +12,4 @@ A slot created by confirming an occurrence stores that day in its own column, `o
 - The index also covers cancelled slots, so a cancelled occurrence is never offered again. To bring that day back, an admin creates a slot by hand.
 - The client sends only the template and the date. The time, price and other values come from the template as it is at that moment, not as the admin saw it.
 - Deleting a template clears `slot_template_id` but leaves `occurrence_date`, so a slot may have a date without a template, never a template without a date.
+- The unique index must be older than the exclusion constraint on overlaps, because Postgres checks a new row against the oldest index first. The other way round, simultaneous confirmations deadlock, and PostgREST retries a deadlock without end. A migration that re-creates the index must re-create the constraint after it.

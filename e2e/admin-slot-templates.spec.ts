@@ -1,65 +1,66 @@
 import {test, expect} from '@playwright/test';
+import type {Page} from '@playwright/test';
 
 // Use the admin authentication state for the entire test file
 test.use({storageState: 'playwright/.auth/admin.json'});
 
+/** The button of each occurrence in the list; an open dialog hides them. */
+function occurrenceButtons(page: Page) {
+  return page.getByRole('button', {name: /^(confirm|подтвердить)$/i});
+}
+
+/**
+ * Creates a template with the form's default day and time, which are the same every time, and waits
+ * until the list offers its occurrences.
+ */
+async function createTemplate(page: Page) {
+  const offeredBefore = await occurrenceButtons(page).count();
+  await page
+    .getByRole('button', {name: /создать шаблон|create template/i})
+    .first()
+    .click();
+
+  const dialog = page.getByRole('dialog');
+  await dialog.locator('button[role="combobox"]').first().click();
+  await page.getByRole('option').first().click();
+  await dialog.getByRole('button', {name: /создать|create/i}).click();
+
+  await expect(page.getByText(/^(template created|шаблон создан)$/i).first()).toBeVisible({timeout: 10000});
+  await expect(dialog).toBeHidden();
+  await expect.poll(() => occurrenceButtons(page).count()).toBeGreaterThan(offeredBefore);
+}
+
+/** Confirms the first occurrence of the list with the dialog's one button. */
+async function confirmFirstOccurrence(page: Page) {
+  await occurrenceButtons(page).first().click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', {name: /^(confirm|подтвердить)$/i})
+    .click();
+}
+
 test.describe.serial('Admin Slot Templates', () => {
   test('Admin can create a template and confirm an occurrence', async ({page}) => {
-    // 1. Navigate to templates page
     await page.goto('/admin/slot-templates');
+    await createTemplate(page);
+    const offered = await occurrenceButtons(page).count();
 
-    // 2. Open create template dialog
-    const createBtn = page
-      .getByRole('button', {name: /создать шаблон/i})
-      .or(page.getByRole('button', {name: /create template/i}));
-    await createBtn.click();
+    await confirmFirstOccurrence(page);
 
-    // Wait for dialog
-    await page.waitForTimeout(500);
-
-    // 3. Select workout type inside the dialog
-    const dialog = page.getByRole('dialog');
-    await dialog.locator('button[role="combobox"]').first().click();
-    await page.getByRole('option').first().click();
-
-    // 4. Submit form
-    const submitBtn = page.getByRole('button', {name: /создать|create/i}).last();
-    await submitBtn.click();
-
-    // 5. Check success toast
-    await expect(page.getByText(/^(template created|шаблон создан)$/i)).toBeVisible({timeout: 10000});
-
-    // 6. Confirm occurrence
-    const confirmBtn = page.getByRole('button', {name: /confirm|подтвердить/i}).first();
-    await expect(confirmBtn).toBeVisible();
-    await confirmBtn.click();
-
-    // 7. Submit slot form inside confirm dialog
-    const slotSubmitBtn = page.getByRole('button', {name: /создать|create/i}).last();
-    await slotSubmitBtn.click();
-
-    // 8. Ensure success and it vanishes
     await expect(page.getByText(/^(slot created|слот создан)$/i).first()).toBeVisible({timeout: 10000});
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await expect(occurrenceButtons(page)).toHaveCount(offered - 1);
   });
 
-  test('Admin sees overlap error when confirming conflicting occurrence', async ({page}) => {
-    // Navigate to templates page
+  test('Admin sees the overlap text for an occurrence at the time of another slot', async ({page}) => {
     await page.goto('/admin/slot-templates');
+    // The same day and time as the first template, so its first occurrence overlaps the slot confirmed above.
+    await createTemplate(page);
 
-    // Assume there is at least one occurrence we can click confirm on
-    const confirmBtn = page.getByRole('button', {name: /confirm|подтвердить/i}).first();
+    await confirmFirstOccurrence(page);
 
-    // If there's no button, it means no templates exist, skip test gracefully or it fails.
-    if (await confirmBtn.isVisible()) {
-      await confirmBtn.click();
-
-      // Submit slot form
-      const slotSubmitBtn = page.getByRole('button', {name: /создать|create/i}).last();
-      await slotSubmitBtn.click();
-
-      // Check for overlap error (since we might be creating over the one we just created if time isn't changed)
-      // Actually we'd need to mock the time strictly. We will check that if it fails, a toast appears.
-      // Since it might succeed or fail depending on what we click, we just ensure it handles the interaction.
-    }
+    await expect(
+      page.getByText(/^(another workout already takes this time|на это время уже запланирована другая тренировка)$/i)
+    ).toBeVisible({timeout: 10000});
   });
 });

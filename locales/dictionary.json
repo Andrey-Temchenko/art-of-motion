@@ -1445,9 +1445,14 @@
           "en": "Confirm Session"
         },
         "confirmDesc": {
-          "uk": "Перевірте та за потреби змініть дані перед створенням слоту.",
-          "ru": "Проверьте и при необходимости измените данные перед созданием слота.",
-          "en": "Review and optionally modify the data before creating the slot."
+          "uk": "Слот буде створено за шаблоном. Змінити його можна після підтвердження.",
+          "ru": "Слот будет создан по шаблону. Изменить его можно после подтверждения.",
+          "en": "The slot will be created from the template. You can edit it after confirming."
+        },
+        "confirming": {
+          "uk": "Підтвердження...",
+          "ru": "Подтверждение...",
+          "en": "Confirming..."
         },
         "date": {
           "uk": "Дата",
@@ -1867,6 +1872,11 @@
       "uk": "На цей час уже заплановано інше тренування",
       "ru": "На это время уже запланирована другая тренировка",
       "en": "Another workout already takes this time"
+    },
+    "OCCURRENCE_UNAVAILABLE": {
+      "uk": "Це заняття вже підтверджено або більше не пропонується",
+      "ru": "Это занятие уже подтверждено или больше не предлагается",
+      "en": "This session is already confirmed or no longer offered"
     },
     "CAPACITY_BELOW_BOOKINGS": {
       "uk": "Місць не може бути менше, ніж підтверджених броней. Спершу скасуйте зайві броні",
