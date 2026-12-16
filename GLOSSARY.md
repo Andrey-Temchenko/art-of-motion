@@ -30,6 +30,18 @@ _Avoid_: Conflict, clash
 An admin calling off a whole slot, which cancels every booking on it.
 _Avoid_: Slot deletion
 
+**Template**:
+A weekly rule (weekday, start time, workout, club and period) from which an admin creates slots.
+_Avoid_: Recurring slot, series
+
+**Occurrence**:
+One day on which an active template offers a slot that has not been created yet; it is not a slot and cannot be booked.
+_Avoid_: Session, upcoming slot
+
+**Confirming an occurrence**:
+An admin creating the slot that a template offers for one day. That day is then settled for the template, even if the slot is later moved or cancelled.
+_Avoid_: Materialization, confirmation (alone, it reads as a booking's status)
+
 ## Bookings
 
 **Booking**:
