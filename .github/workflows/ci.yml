@@ -24,7 +24,6 @@ jobs:
       # src/env.ts validates these when a test imports it. No test talks to Supabase.
       NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder
-      SUPABASE_SECRET_KEY: ci-placeholder
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -48,7 +47,6 @@ jobs:
       # never calls Supabase. src/env.ts still validates the values, so they must be set.
       NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder
-      SUPABASE_SECRET_KEY: ci-placeholder
       NEXT_TELEMETRY_DISABLED: 1
     steps:
       - uses: actions/checkout@v7
