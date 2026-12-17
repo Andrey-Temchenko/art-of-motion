@@ -6,7 +6,12 @@ import {useClientDictionary} from '@/lib/i18n/useClientDictionary';
 
 import {Button} from '@/components/ui/button';
 
-export default function AdminError({error, retry}: {error: Error & {digest?: string}; retry: () => void}) {
+interface AdminErrorProps {
+  error: Error & {digest?: string};
+  retry: () => void;
+}
+
+export default function AdminError({error, retry}: AdminErrorProps) {
   const {dict} = useClientDictionary();
 
   useEffect(() => {
