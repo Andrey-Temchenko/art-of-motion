@@ -20,12 +20,16 @@
 --
 -- The three functions are otherwise unchanged (see 20261211120000,
 -- 20261214090000 and 20260729104000), and CREATE OR REPLACE keeps their grants.
+-- cancel_slot_bookings also gets the empty search_path of the other two, with
+-- its names qualified; what it does is the same.
 --
 -- Existing cancelled rows are filled before the constraint is added: 'slot'
 -- when the slot is cancelled, otherwise 'client'. This is a guess, as nothing
 -- recorded the author; production had no bookings on 2026-12-17.
 --
--- Rollout: can go to production before the code, as no signature changes.
+-- Rollout: must go to production before the code, because the new code reads
+-- my_bookings.cancelled_by. The old code keeps working with it, as no signature
+-- changes.
 -- ==============================================================================
 
 CREATE TYPE public.booking_cancelled_by AS ENUM ('client', 'admin', 'slot');
