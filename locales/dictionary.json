@@ -1650,6 +1650,11 @@
         "ru": "Отменено",
         "en": "Cancelled"
       },
+      "statusStarted": {
+        "uk": "Почався",
+        "ru": "Начался",
+        "en": "Started"
+      },
       "statusFull": {
         "uk": "Заповнено",
         "ru": "Заполнено",

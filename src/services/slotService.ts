@@ -1,4 +1,5 @@
 import {BOOKING_STATUS} from '@/constants/bookingStatus';
+import type {BookingStatusType} from '@/constants/bookingStatus';
 import type {ClubLocationType} from '@/constants/locations';
 import {SLOT_STATUS} from '@/constants/slotStatus';
 
@@ -6,9 +7,9 @@ import {kyivStartToUtc, toKyivStart} from '@/lib/utils/kyivTime';
 
 import {getRepositories} from '@/repositories';
 import type {RepositoryRegistry} from '@/repositories';
-import type {CreateSlotData, OccurrenceKey, UpdateSlotData} from '@/repositories/types';
+import type {CreateSlotData, OccurrenceKey, RawSlotData, UpdateSlotData} from '@/repositories/types';
 
-import type {ProcessedAdminSlot, ProcessedAdminSlotDetails, UpdateSlotInput} from './types';
+import type {ProcessedAdminSlot, ProcessedAdminSlotDetails, SlotState, UpdateSlotInput} from './types';
 import {DomainError} from './types';
 
 /** Postgres's exclusion_violation; on slots it is the constraint `no_overlapping_active_slots`. */
@@ -43,9 +44,10 @@ export async function createOccurrenceSlot(
   await insertSlot(slot, occurrence, repos);
 }
 
-export async function getAdminSlots(repos = getRepositories()): Promise<ProcessedAdminSlot[]> {
+/** The slots that have not started by `now`, earliest first; `now` is a parameter for tests. */
+export async function getAdminSlots(now = new Date(), repos = getRepositories()): Promise<ProcessedAdminSlot[]> {
   try {
-    const rawSlots = await repos.slot.getAdminSlotsList();
+    const rawSlots = await repos.slot.getAdminSlotsList(now.toISOString());
     return rawSlots.map(slot => {
       const wt = Array.isArray(slot.workout_type) ? slot.workout_type[0] : slot.workout_type;
 
@@ -56,9 +58,9 @@ export async function getAdminSlots(repos = getRepositories()): Promise<Processe
         end_time: slot.end_time,
         max_capacity: slot.max_capacity,
         price: slot.price,
-        status: slot.status,
+        state: slotStateAt(now, slot),
         workout_title_key: wt?.title || '',
-        bookings_count: slot.bookings?.filter(b => b.status === BOOKING_STATUS.CONFIRMED).length || 0
+        bookings_count: countConfirmed(slot.bookings)
       };
     });
   } catch {
@@ -80,7 +82,6 @@ export async function getSlotDetails(
     if (!rawSlot) return null;
 
     const wt = Array.isArray(rawSlot.workout_type) ? rawSlot.workout_type[0] : rawSlot.workout_type;
-    const hasStarted = now.getTime() >= new Date(rawSlot.start_time).getTime();
 
     return {
       id: rawSlot.id,
@@ -92,9 +93,10 @@ export async function getSlotDetails(
       max_capacity: rawSlot.max_capacity,
       price: rawSlot.price,
       cancellation_deadline_hours: rawSlot.cancellation_deadline_hours,
-      status: rawSlot.status,
+      state: slotStateAt(now, rawSlot),
       workout_type_id: rawSlot.workout_type_id,
       workout_title_key: wt?.title || '',
+      bookings_count: countConfirmed(rawSlot.bookings),
       bookings: (rawSlot.bookings || []).map(b => {
         const profile = Array.isArray(b.profiles) ? b.profiles[0] : b.profiles;
         return {
@@ -103,7 +105,7 @@ export async function getSlotDetails(
           createdAt: b.created_at,
           clientName: profile?.full_name || null,
           clientEmail: profile?.email || null,
-          isCancellable: b.status === BOOKING_STATUS.CONFIRMED && !hasStarted
+          isCancellable: b.status === BOOKING_STATUS.CONFIRMED && !hasStartedAt(now, rawSlot)
         };
       })
     };
@@ -127,14 +129,12 @@ export async function updateAdminSlot(
   const slot = await repos.slot.getAdminSlotDetails(slotId);
   if (!slot) throw notFoundRefusal();
 
-  const confirmedCount = (slot.bookings || []).filter(b => b.status === BOOKING_STATUS.CONFIRMED).length;
-
   // Defense-in-depth: the DB trigger `check_slot_capacity_update` also enforces
   // this constraint (ERRCODE P0004) to guard against race conditions where two
   // concurrent requests pass this app-level check. Do NOT remove this check
   // thinking it's redundant with the trigger - the trigger is the safety net,
   // this check refuses before the write is attempted.
-  if (updates.max_capacity !== undefined && updates.max_capacity < confirmedCount) {
+  if (updates.max_capacity !== undefined && updates.max_capacity < countConfirmed(slot.bookings)) {
     throw capacityRefusal();
   }
 
@@ -169,6 +169,26 @@ export async function updateAdminSlot(
 }
 
 // helper methods
+
+/** How many places of a slot are taken: a cancelled booking holds none. */
+function countConfirmed(bookings: {status: BookingStatusType}[]): number {
+  return bookings.filter(booking => booking.status === BOOKING_STATUS.CONFIRMED).length;
+}
+
+/** A slot counts as started from the exact moment of its start, as in book_slot and cancel_booking. */
+function hasStartedAt(now: Date, slot: Pick<RawSlotData, 'start_time'>): boolean {
+  return now >= new Date(slot.start_time);
+}
+
+function slotStateAt(
+  now: Date,
+  slot: Pick<RawSlotData, 'status' | 'start_time' | 'max_capacity' | 'bookings'>
+): SlotState {
+  if (slot.status === SLOT_STATUS.CANCELLED) return {kind: 'cancelled'};
+  if (slot.status === SLOT_STATUS.COMPLETED || hasStartedAt(now, slot)) return {kind: 'started'};
+  if (countConfirmed(slot.bookings) >= slot.max_capacity) return {kind: 'full'};
+  return {kind: 'bookable'};
+}
 
 async function insertSlot(
   slot: CreateSlotInput,

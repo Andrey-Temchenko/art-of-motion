@@ -5,7 +5,6 @@ import {BOOKING_STATUS} from '@/constants/bookingStatus';
 import {DATE_FORMATS} from '@/constants/dateFormats';
 import {CLUB_LOCATION_VALUES} from '@/constants/locations';
 import {USER_ROLE} from '@/constants/roles';
-import {SLOT_STATUS} from '@/constants/slotStatus';
 
 import type {Locale} from '@/lib/i18n/config';
 import {getDictionary} from '@/lib/i18n/getDictionary';
@@ -19,6 +18,7 @@ import {getWorkoutTypes} from '@/services/workoutTypeService';
 import {CancelBookingButton} from '@/components/admin/slots/CancelBookingButton';
 import {CancelSlotButton} from '@/components/admin/slots/CancelSlotButton';
 import {EditSlotDialog} from '@/components/admin/slots/EditSlotDialog';
+import {SlotStateBadge} from '@/components/admin/slots/SlotStateBadge';
 
 interface SlotDetailsPageProps {
   params: Promise<{
@@ -63,9 +63,6 @@ export default async function SlotDetailsPage({params}: SlotDetailsPageProps) {
 
   const locationLabel = getLocationLabel(dict, slotDetails.location);
 
-  const isFull =
-    slotDetails.bookings.filter(b => b.status === BOOKING_STATUS.CONFIRMED).length >= slotDetails.max_capacity;
-
   return (
     <div className="space-y-6">
       <div className="flex items-start justify-between">
@@ -74,7 +71,7 @@ export default async function SlotDetailsPage({params}: SlotDetailsPageProps) {
           <p className="text-muted-foreground">{t.subtitle}</p>
         </div>
 
-        {slotDetails.status !== SLOT_STATUS.CANCELLED && (
+        {slotDetails.state.kind !== 'cancelled' && (
           <div className="flex items-center gap-2">
             <EditSlotDialog slot={slotDetails} workoutTypes={localizedWorkoutTypes} locationOptions={locationOptions} />
             <CancelSlotButton slotId={slotDetails.id} />
@@ -86,20 +83,7 @@ export default async function SlotDetailsPage({params}: SlotDetailsPageProps) {
         <div className="bg-card text-card-foreground space-y-4 rounded-xl border p-6 shadow">
           <div className="flex items-center justify-between">
             <h2 className="text-xl font-semibold">{workoutName}</h2>
-            <span
-              className={`rounded-full px-2 py-1 text-xs font-medium ${
-                slotDetails.status === SLOT_STATUS.CANCELLED
-                  ? 'bg-red-100 text-red-700'
-                  : isFull
-                    ? 'bg-orange-100 text-orange-700'
-                    : 'bg-green-100 text-green-700'
-              }`}>
-              {slotDetails.status === SLOT_STATUS.CANCELLED
-                ? t.statusCancelled
-                : isFull
-                  ? t.statusFull
-                  : t.statusActive}
-            </span>
+            <SlotStateBadge state={slotDetails.state} dict={dict} />
           </div>
           <div className="text-muted-foreground grid gap-1 text-sm">
             <p>
@@ -108,8 +92,7 @@ export default async function SlotDetailsPage({params}: SlotDetailsPageProps) {
             <p>{locationLabel}</p>
             <p>{slotDetails.price} ₴</p>
             <p>
-              {t.capacity}: {slotDetails.bookings.filter(b => b.status === BOOKING_STATUS.CONFIRMED).length} /{' '}
-              {slotDetails.max_capacity}
+              {t.capacity}: {slotDetails.bookings_count} / {slotDetails.max_capacity}
             </p>
           </div>
         </div>

@@ -117,10 +117,10 @@ describe('slotRepository', () => {
       ];
       mockSupabase.order.mockResolvedValue({data: rawDbData, error: null});
 
-      const result = await getAdminSlotsList();
+      const result = await getAdminSlotsList('2026-07-27T10:00:00.000Z');
 
       expect(mockSupabase.from).toHaveBeenCalledWith('slots');
-      expect(mockSupabase.gte).toHaveBeenCalled();
+      expect(mockSupabase.gte).toHaveBeenCalledWith('start_time', '2026-07-27T10:00:00.000Z');
       expect(mockSupabase.order).toHaveBeenCalledWith('start_time', {ascending: true});
 
       expect(result).toHaveLength(2);
@@ -136,7 +136,7 @@ describe('slotRepository', () => {
       const dbError = new Error('Fetch Error');
       mockSupabase.order.mockResolvedValue({data: null, error: dbError});
 
-      await expect(getAdminSlotsList()).rejects.toThrow('Fetch Error');
+      await expect(getAdminSlotsList('2026-07-27T10:00:00.000Z')).rejects.toThrow('Fetch Error');
     });
   });
 });

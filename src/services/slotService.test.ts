@@ -212,7 +212,7 @@ describe('slotService', () => {
       ];
       mockRepos.slot.getAdminSlotsList.mockResolvedValue(mockRawSlots);
 
-      const result = await getAdminSlots(mockRepos);
+      const result = await getAdminSlots(new Date('2026-07-27T09:00:00Z'), mockRepos);
       expect(result).toHaveLength(1);
       expect(result[0]).toEqual({
         id: 'slot-1',
@@ -221,7 +221,7 @@ describe('slotService', () => {
         end_time: '2026-07-27T11:00:00Z',
         max_capacity: 5,
         price: 100,
-        status: SLOT_STATUS.SCHEDULED,
+        state: {kind: 'bookable'},
         workout_title_key: 'Boxing',
         bookings_count: 1
       });
@@ -230,7 +230,7 @@ describe('slotService', () => {
     it('should throw generic Error if repo fails', async () => {
       mockRepos.slot.getAdminSlotsList.mockRejectedValue(new Error('DB connection lost'));
 
-      await expect(getAdminSlots(mockRepos)).rejects.toThrow('Failed to load slots');
+      await expect(getAdminSlots(new Date('2026-07-27T09:00:00Z'), mockRepos)).rejects.toThrow('Failed to load slots');
     });
   });
 
