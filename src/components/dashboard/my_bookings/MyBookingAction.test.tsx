@@ -9,12 +9,12 @@ import {BOOKING_OUTCOME} from '@/constants/bookingOutcome';
 
 import {cancelBookingAction} from '@/actions/clientBookings';
 
-import ru from '@/locales/generated/ru.json';
+import en from '@/locales/generated/en.json';
 
 import {MyBookingAction} from './MyBookingAction';
 
-// The component reads the locale from the route, as on /ru/dashboard/my_bookings.
-vi.mock('next/navigation', () => ({useParams: () => ({locale: 'ru'})}));
+// The component reads the locale from the route, as on /en/dashboard/my_bookings.
+vi.mock('next/navigation', () => ({useParams: () => ({locale: 'en'})}));
 vi.mock('@/actions/clientBookings', () => ({cancelBookingAction: vi.fn()}));
 vi.mock('sonner', () => ({
   toast: {
@@ -23,7 +23,7 @@ vi.mock('sonner', () => ({
   }
 }));
 
-const texts = ru.dashboardArea.myBookingsPage;
+const texts = en.dashboardArea.myBookingsPage;
 const BOOKING_ID = '22222222-2222-4222-8222-222222222222';
 
 async function cancel() {
@@ -46,19 +46,19 @@ describe('MyBookingAction', () => {
 
       await cancel();
 
-      await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Бронь успешно отменена!'));
+      await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Booking successfully cancelled!'));
       expect(cancelBookingAction).toHaveBeenCalledWith({bookingId: BOOKING_ID});
       await waitFor(() => expect(screen.queryByTestId('cancel-dialog-confirm-btn')).not.toBeInTheDocument());
     }
   );
 
   it.each([
-    {code: BOOKING_OUTCOME.PAST_DEADLINE, text: 'Время для отмены этой брони уже прошло'},
+    {code: BOOKING_OUTCOME.PAST_DEADLINE, text: 'The cancellation deadline for this booking has passed'},
     // A started booking is past its deadline as well, and the client is told so.
-    {code: BOOKING_OUTCOME.STARTED, text: 'Время для отмены этой брони уже прошло'},
-    {code: BOOKING_OUTCOME.NOT_FOUND, text: 'Не найдено. Обновите страницу'},
-    {code: 'VALIDATION' as const, text: 'Данные не приняты. Проверьте их и попробуйте ещё раз'},
-    {code: 'UNEXPECTED' as const, text: 'Что-то пошло не так. Попробуйте позже'}
+    {code: BOOKING_OUTCOME.STARTED, text: 'The cancellation deadline for this booking has passed'},
+    {code: BOOKING_OUTCOME.NOT_FOUND, text: 'Not found. Please refresh the page'},
+    {code: 'VALIDATION' as const, text: 'The data was not accepted. Check it and try again'},
+    {code: 'UNEXPECTED' as const, text: 'Something went wrong. Please try again later'}
   ])('tells the client why the cancellation failed with $code, and keeps the dialog open', async ({code, text}) => {
     vi.mocked(cancelBookingAction).mockResolvedValue({success: false, error: code});
 
@@ -72,14 +72,16 @@ describe('MyBookingAction', () => {
   it('shows a cancellable booking with its deadline in Kyiv time, and the cancel button', () => {
     render(<MyBookingAction bookingId="1" cancelability={{kind: 'cancellable', until: '2026-12-20T08:00:00.000Z'}} />);
 
-    expect(screen.getByText('Можно отменить до 20 декабря, 10:00')).toBeInTheDocument();
+    expect(screen.getByText('Can be cancelled until 20 December, 10:00')).toBeInTheDocument();
     expect(screen.getByText(texts.cancelButton)).toBeInTheDocument();
   });
 
   it('shows a booking past its deadline as no longer cancellable, with the deadline in hours, and no button', () => {
     render(<MyBookingAction bookingId="1" cancelability={{kind: 'past_deadline', deadlineHours: 12}} />);
 
-    expect(screen.getByText('Отмена недоступна: отменить можно не позже чем за 12 ч. до начала')).toBeInTheDocument();
+    expect(
+      screen.getByText('Can no longer be cancelled: cancellation closes 12h before the start')
+    ).toBeInTheDocument();
     expect(screen.queryByText(texts.cancelButton)).not.toBeInTheDocument();
   });
 
@@ -91,9 +93,9 @@ describe('MyBookingAction', () => {
   });
 
   it.each([
-    {by: BOOKING_CANCELLED_BY.CLIENT, text: 'Вы отменили бронь'},
-    {by: BOOKING_CANCELLED_BY.ADMIN, text: 'Студия отменила вашу бронь'},
-    {by: BOOKING_CANCELLED_BY.SLOT, text: 'Студия отменила тренировку'}
+    {by: BOOKING_CANCELLED_BY.CLIENT, text: 'You cancelled this booking'},
+    {by: BOOKING_CANCELLED_BY.ADMIN, text: 'The studio cancelled your booking'},
+    {by: BOOKING_CANCELLED_BY.SLOT, text: 'The studio cancelled the workout'}
   ])('tells the client who cancelled a booking cancelled by the $by, and shows no button', ({by, text}) => {
     render(<MyBookingAction bookingId="1" cancelability={{kind: 'cancelled', by}} />);
 

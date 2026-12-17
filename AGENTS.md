@@ -125,6 +125,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - **Meaningful Tests**: AI Agents MUST write tests that genuinely verify logic, edge cases, error handling, and state changes. Do not write shallow tests simply for coverage (e.g., tests that only assert a component mounts without checking interactive behavior). Tests must contain robust assertions.
 - **E2E Tests (Playwright)**: End-to-End tests verify the system as a whole and are located in the `e2e/` folder at the root of the project.
 - **Unit Tests (Vitest)**: We strictly follow the **Colocation** pattern for unit tests. Test files (`.test.ts` or `.test.tsx`) MUST be placed directly alongside the files they test (e.g. `src/lib/validators/auth.ts` -> `src/lib/validators/auth.test.ts`).
+- **Language of Component Tests**: component and page tests render in English (`locale: 'en'` or `en.json`) and expect English texts. Use another language only where the translation itself or the language of the page is under test.
 - **Test Setup**: Use `auth.setup.ts` inside E2E to manage authenticated states efficiently instead of repeating login flows through the UI on every test.
 
 ## 10. Project Documentation
