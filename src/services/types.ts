@@ -112,9 +112,12 @@ export type ClientBookings = {
   history: ProcessedClientBooking[];
 };
 
+/** Whether a booking holds its place, or who cancelled it. */
+export type BookingState = {kind: 'confirmed'} | {kind: 'cancelled'; by: BookingCancelledByType};
+
 export type ProcessedAdminBooking = {
   id: string;
-  status: string;
+  state: BookingState;
   createdAt: string;
   clientName: string | null;
   clientEmail: string | null;
@@ -139,6 +142,11 @@ export type ProcessedAdminSlotDetails = {
   /** Confirmed bookings only. */
   bookings_count: number;
   bookings: ProcessedAdminBooking[];
+  /**
+   * The bookings cancelled together with the slot: whom the admin has to warn. Empty while the slot
+   * is not cancelled.
+   */
+  lost_places: ProcessedAdminBooking[];
 };
 
 export type UpdateSlotInput = {

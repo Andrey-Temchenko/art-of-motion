@@ -144,6 +144,7 @@ export const adminSlotDetailsQuery = (client: SupabaseClient<Database>, slotId: 
       bookings(
         id,
         status,
+        cancelled_by,
         created_at,
         profiles(
           id,

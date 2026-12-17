@@ -1,7 +1,6 @@
 import {notFound} from 'next/navigation';
 import React from 'react';
 
-import {BOOKING_STATUS} from '@/constants/bookingStatus';
 import {DATE_FORMATS} from '@/constants/dateFormats';
 import {CLUB_LOCATION_VALUES} from '@/constants/locations';
 import {USER_ROLE} from '@/constants/roles';
@@ -15,9 +14,11 @@ import {getLocationLabel} from '@/lib/utils/locations';
 import {getSlotDetails} from '@/services/slotService';
 import {getWorkoutTypes} from '@/services/workoutTypeService';
 
+import {BookingStateBadge} from '@/components/admin/slots/BookingStateBadge';
 import {CancelBookingButton} from '@/components/admin/slots/CancelBookingButton';
 import {CancelSlotButton} from '@/components/admin/slots/CancelSlotButton';
 import {EditSlotDialog} from '@/components/admin/slots/EditSlotDialog';
+import {LostPlaces} from '@/components/admin/slots/LostPlaces';
 import {SlotStateBadge} from '@/components/admin/slots/SlotStateBadge';
 
 interface SlotDetailsPageProps {
@@ -96,6 +97,8 @@ export default async function SlotDetailsPage({params}: SlotDetailsPageProps) {
             </p>
           </div>
         </div>
+
+        <LostPlaces bookings={slotDetails.lost_places} dict={dict} />
       </div>
 
       <div className="rounded-md border">
@@ -121,14 +124,7 @@ export default async function SlotDetailsPage({params}: SlotDetailsPageProps) {
                   <td className="p-4">{booking.clientName || '-'}</td>
                   <td className="p-4">{booking.clientEmail || '-'}</td>
                   <td className="p-4">
-                    <span
-                      className={`rounded-full px-2 py-1 text-xs font-medium ${
-                        booking.status === BOOKING_STATUS.CONFIRMED
-                          ? 'bg-green-100 text-green-700'
-                          : 'bg-gray-100 text-gray-700'
-                      }`}>
-                      {booking.status}
-                    </span>
+                    <BookingStateBadge state={booking.state} dict={dict} />
                   </td>
                   <td className="p-4 text-right">
                     {booking.isCancellable && <CancelBookingButton bookingId={booking.id} />}

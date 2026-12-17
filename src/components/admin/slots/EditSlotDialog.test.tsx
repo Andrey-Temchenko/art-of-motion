@@ -3,7 +3,7 @@ import React from 'react';
 import {fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 
-import {BOOKING_STATUS} from '@/constants/bookingStatus';
+import {BOOKING_CANCELLED_BY} from '@/constants/bookingCancelledBy';
 import {CLUB_LOCATION} from '@/constants/locations';
 
 import {DictionaryProvider} from '@/providers/dictionaryProvider';
@@ -32,12 +32,13 @@ const SLOT: ProcessedAdminSlotDetails = {
   workout_type_id: '33333333-3333-4333-8333-333333333333',
   workout_title_key: 'mfr',
   bookings_count: 0,
-  bookings: []
+  bookings: [],
+  lost_places: []
 };
 
 const CANCELLED_BOOKING: ProcessedAdminSlotDetails['bookings'][number] = {
   id: '11111111-1111-4111-8111-111111111111',
-  status: BOOKING_STATUS.CANCELLED,
+  state: {kind: 'cancelled', by: BOOKING_CANCELLED_BY.CLIENT},
   createdAt: '2026-07-20T10:00:00.000Z',
   clientName: 'Test User',
   clientEmail: 'user@test.com',
