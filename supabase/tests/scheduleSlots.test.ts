@@ -310,12 +310,14 @@ describe('schedule_slots', () => {
     expect(created).toEqual([earlierId, laterId]);
   });
 
-  it('is refused without a session', async () => {
-    await createSlot();
+  it('is refused without a session, and the schedule fails instead of showing no slots', async () => {
+    const refusal = {code: '42501', message: 'permission denied for function schedule_slots'};
+    vi.mocked(createServerClient).mockResolvedValue(visitor as ServerClient);
 
     const {data, error} = await visitor.rpc('schedule_slots', at(SLOT_START));
 
     expect(data).toBeNull();
-    expect(error?.code).toBe('42501');
+    expect(error).toMatchObject(refusal);
+    await expect(getScheduleSlots(EARLY)).rejects.toMatchObject(refusal);
   });
 });
