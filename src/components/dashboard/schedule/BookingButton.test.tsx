@@ -93,6 +93,13 @@ describe('BookingButton', () => {
     expect(screen.queryByText(texts.warningPastCancellationDeadline)).not.toBeInTheDocument();
   });
 
+  it('says that the workout is cancelled, not that booking is closed, and does not offer to book it', () => {
+    render(<BookingButton slotId="1" bookability={{kind: 'cancelled'}} />);
+
+    expect(screen.getByRole('button', {name: 'Workout cancelled'})).toBeDisabled();
+    expect(screen.queryByText('Booking closed')).not.toBeInTheDocument();
+  });
+
   it('does not offer to book a slot that cannot be booked', () => {
     render(<BookingButton slotId="1" bookability={{kind: 'not_bookable'}} />);
 

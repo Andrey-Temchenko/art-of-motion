@@ -19,7 +19,7 @@ export const bookSlotAction = defineAction({
     const outcome = await bookSlot(slotId);
     return outcome === BOOKING_OUTCOME.BOOKED ? ok() : fail(outcome);
   },
-  invalidates: [ROUTES.DASHBOARD.SCHEDULE]
+  invalidates: [ROUTES.DASHBOARD.MY_BOOKINGS, ROUTES.DASHBOARD.SCHEDULE]
 });
 
 /**

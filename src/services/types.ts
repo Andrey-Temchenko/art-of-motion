@@ -62,7 +62,8 @@ export type ProcessedScheduleSlot = {
 
 /**
  * What the client may do about a slot on the schedule right now. Only book_slot decides a booking;
- * this is what the schedule shows. The TypeScript copy of "bookable" goes away with #7.
+ * this is what the schedule shows. The TypeScript copy of "bookable" stays for display:
+ * schedule_slots compares nothing with the current time on purpose.
  */
 export type Bookability =
   /**
@@ -74,7 +75,9 @@ export type Bookability =
   | {kind: 'full'}
   /** Scheduled and not started, and the client already holds a place on it, even the last one. */
   | {kind: 'booked_by_you'}
-  /** Cancelled, completed or already started. */
+  /** Called off by an admin, whether or not its start has been reached. */
+  | {kind: 'cancelled'}
+  /** Completed or already started. */
   | {kind: 'not_bookable'};
 
 export type GroupedScheduleSlots = Record<string, ProcessedScheduleSlot[]>;

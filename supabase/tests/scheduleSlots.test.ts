@@ -220,14 +220,24 @@ describe("a client's schedule", () => {
     await expect(bookabilityOf(slotId, EARLY)).resolves.toEqual({kind: 'full'});
   });
 
-  it.each([{status: SLOT_STATUS.CANCELLED}, {status: SLOT_STATUS.COMPLETED}])(
-    'shows a $status slot as not bookable',
-    async ({status}) => {
-      const slotId = await createSlot({status});
+  it('shows a cancelled slot as cancelled', async () => {
+    const slotId = await createSlot({status: SLOT_STATUS.CANCELLED});
 
-      await expect(bookabilityOf(slotId, EARLY)).resolves.toEqual({kind: 'not_bookable'});
-    }
-  );
+    await expect(bookabilityOf(slotId, EARLY)).resolves.toEqual({kind: 'cancelled'});
+  });
+
+  // What happened to the workout matters more to the client than that its time has come.
+  it('shows a cancelled slot as cancelled at its start too', async () => {
+    const slotId = await createSlot({status: SLOT_STATUS.CANCELLED});
+
+    await expect(bookabilityOf(slotId, SLOT_START)).resolves.toEqual({kind: 'cancelled'});
+  });
+
+  it('shows a completed slot as not bookable', async () => {
+    const slotId = await createSlot({status: SLOT_STATUS.COMPLETED});
+
+    await expect(bookabilityOf(slotId, EARLY)).resolves.toEqual({kind: 'not_bookable'});
+  });
 
   // The schedule lists slots from `now` on, so a slot that has begun shows only at its start.
   it('shows a slot as not bookable at its start', async () => {
