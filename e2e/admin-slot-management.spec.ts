@@ -132,4 +132,23 @@ test.describe.serial('Admin Slot Management', () => {
     await expect(page.getByTestId('edit-slot-btn')).not.toBeVisible();
     await expect(page.getByTestId('cancel-slot-btn')).not.toBeVisible();
   });
+
+  // Scenario 6: Started slot can be corrected, but not cancelled or moved
+  test('Started slot shows only the edit button, and its start is read-only', async ({page}) => {
+    // The completed slot from seed.sql, two days ago:
+    await page.goto('/admin/slots/aaaa0000-0000-0000-0000-000000000001');
+
+    const editBtn = page.getByTestId('edit-slot-btn');
+    await expect(editBtn).toBeVisible();
+    await expect(page.getByTestId('cancel-slot-btn')).not.toBeVisible();
+
+    await editBtn.click();
+    await expect(page.getByTestId('slot-form-fixed-start')).not.toBeEditable();
+    await expect(page.getByTestId('slot-form-date')).not.toBeVisible();
+
+    await page.getByTestId('slot-form-capacity').fill('9');
+    await page.getByTestId('slot-form-submit-btn').click();
+    await expect(page.getByTestId('edit-dialog-title')).not.toBeVisible();
+    await expect(page.getByText(/ \/ 9$/)).toBeVisible();
+  });
 });

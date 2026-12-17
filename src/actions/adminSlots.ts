@@ -41,7 +41,7 @@ export const editSlotAction = defineAction({
     await updateAdminSlot(slotId, slot);
     return ok();
   },
-  domainErrors: ['OVERLAP', 'NOT_FOUND', 'CAPACITY_BELOW_BOOKINGS'],
+  domainErrors: ['OVERLAP', 'NOT_FOUND', 'CAPACITY_BELOW_BOOKINGS', 'STARTED', 'SLOT_CANCELLED'],
   invalidates: SLOT_PAGES
 });
 
@@ -65,7 +65,7 @@ export const cancelSlotAction = defineAction({
     await cancelAdminSlot(slotId);
     return ok();
   },
-  domainErrors: ['NOT_FOUND'],
+  domainErrors: ['NOT_FOUND', 'STARTED'],
   invalidates: SLOT_PAGES
 });
 

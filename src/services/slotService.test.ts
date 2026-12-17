@@ -12,6 +12,7 @@ import {cancelAdminSlot, createSlot, getAdminSlots, getSlotDetails, updateAdminS
 import {DomainError} from './types';
 
 const START_TIME = '2026-07-27T10:00:00.000Z';
+const BEFORE_START = new Date('2026-07-27T09:59:59.999Z');
 
 function slotWithBookings(bookings: {id: string; status: RawAdminSlotDetails['bookings'][number]['status']}[]) {
   return {
@@ -118,7 +119,7 @@ describe('slotService', () => {
     });
 
     it('saves only the given fields, when the capacity still holds the confirmed bookings', async () => {
-      await updateAdminSlot('slot-1', updates, mockRepos);
+      await updateAdminSlot('slot-1', updates, BEFORE_START, mockRepos);
 
       expect(mockRepos.slot.updateSlot).toHaveBeenCalledExactlyOnceWith('slot-1', {
         start_time: '2026-07-27T12:00:00.000Z',
@@ -131,12 +132,16 @@ describe('slotService', () => {
     it('refuses with NOT_FOUND when the slot no longer exists', async () => {
       mockRepos.slot.getAdminSlotDetails.mockResolvedValue(null);
 
-      await expect(updateAdminSlot('slot-1', updates, mockRepos)).rejects.toMatchObject({code: 'NOT_FOUND'});
+      await expect(updateAdminSlot('slot-1', updates, BEFORE_START, mockRepos)).rejects.toMatchObject({
+        code: 'NOT_FOUND'
+      });
       expect(mockRepos.slot.updateSlot).not.toHaveBeenCalled();
     });
 
     it('refuses with CAPACITY_BELOW_BOOKINGS when the capacity is below the confirmed bookings', async () => {
-      await expect(updateAdminSlot('slot-1', {...updates, max_capacity: 1}, mockRepos)).rejects.toMatchObject({
+      await expect(
+        updateAdminSlot('slot-1', {...updates, max_capacity: 1}, BEFORE_START, mockRepos)
+      ).rejects.toMatchObject({
         code: 'CAPACITY_BELOW_BOOKINGS'
       });
       expect(mockRepos.slot.updateSlot).not.toHaveBeenCalled();
@@ -145,7 +150,9 @@ describe('slotService', () => {
     it('refuses with OVERLAP when another slot takes the new time', async () => {
       mockRepos.slot.findOverlappingSlots.mockResolvedValue([{id: 'slot-2'}]);
 
-      await expect(updateAdminSlot('slot-1', updates, mockRepos)).rejects.toMatchObject({code: 'OVERLAP'});
+      await expect(updateAdminSlot('slot-1', updates, BEFORE_START, mockRepos)).rejects.toMatchObject({
+        code: 'OVERLAP'
+      });
       expect(mockRepos.slot.updateSlot).not.toHaveBeenCalled();
     });
 
@@ -155,7 +162,10 @@ describe('slotService', () => {
     ])('refuses with $code when $change gets in between the check and the update', async ({databaseCode, code}) => {
       mockRepos.slot.updateSlot.mockRejectedValue(databaseError(databaseCode));
 
-      await expect(updateAdminSlot('slot-1', updates, mockRepos)).rejects.toMatchObject({name: 'DomainError', code});
+      await expect(updateAdminSlot('slot-1', updates, BEFORE_START, mockRepos)).rejects.toMatchObject({
+        name: 'DomainError',
+        code
+      });
     });
 
     it.each(['getAdminSlotDetails', 'findOverlappingSlots', 'updateSlot'] as const)(
@@ -164,7 +174,7 @@ describe('slotService', () => {
         const error = new Error('connection reset');
         mockRepos.slot[method].mockRejectedValue(error);
 
-        await expect(updateAdminSlot('slot-1', updates, mockRepos)).rejects.toBe(error);
+        await expect(updateAdminSlot('slot-1', updates, BEFORE_START, mockRepos)).rejects.toBe(error);
       }
     );
   });
@@ -184,6 +194,13 @@ describe('slotService', () => {
 
       await expect(cancelAdminSlot('slot-1', mockRepos)).rejects.toMatchObject({code: 'NOT_FOUND'});
       expect(mockRepos.slot.updateSlotStatus).not.toHaveBeenCalled();
+    });
+
+    it('refuses with STARTED when the database says the slot has started', async () => {
+      mockRepos.slot.getAdminSlotDetails.mockResolvedValue(slotWithBookings([]));
+      mockRepos.slot.updateSlotStatus.mockRejectedValue(databaseError('P0007'));
+
+      await expect(cancelAdminSlot('slot-1', mockRepos)).rejects.toMatchObject({name: 'DomainError', code: 'STARTED'});
     });
 
     it('lets the database error through unwrapped if the update fails', async () => {

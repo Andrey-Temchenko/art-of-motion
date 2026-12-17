@@ -143,7 +143,10 @@ describe('slot actions', () => {
     {name: 'edit', act: edit, service: updateAdminSlot, code: 'OVERLAP' as const},
     {name: 'edit', act: edit, service: updateAdminSlot, code: 'NOT_FOUND' as const},
     {name: 'edit', act: edit, service: updateAdminSlot, code: 'CAPACITY_BELOW_BOOKINGS' as const},
+    {name: 'edit', act: edit, service: updateAdminSlot, code: 'STARTED' as const},
+    {name: 'edit', act: edit, service: updateAdminSlot, code: 'SLOT_CANCELLED' as const},
     {name: 'cancel', act: cancel, service: cancelAdminSlot, code: 'NOT_FOUND' as const},
+    {name: 'cancel', act: cancel, service: cancelAdminSlot, code: 'STARTED' as const},
     {name: 'confirm', act: confirm, service: confirmOccurrence, code: 'OCCURRENCE_UNAVAILABLE' as const},
     {name: 'confirm', act: confirm, service: confirmOccurrence, code: 'OVERLAP' as const}
   ])('$name: answers the refusal $code with its code, and still refreshes the pages', async ({act, service, code}) => {
