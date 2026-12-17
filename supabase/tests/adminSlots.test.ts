@@ -1,6 +1,7 @@
 import {createClient} from '@supabase/supabase-js';
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 
+import {BOOKING_STATUS} from '@/constants/bookingStatus';
 import {CLUB_LOCATION} from '@/constants/locations';
 import {SLOT_STATUS} from '@/constants/slotStatus';
 
@@ -8,13 +9,17 @@ import type {Database} from '@/types/database.types';
 
 import {createClient as createServerClient} from '@/lib/supabase/server';
 
-import {createSlot, getSlotDetails, updateAdminSlot} from '@/services/slotService';
+import {cancelAdminSlot, createSlot, getSlotDetails, updateAdminSlot} from '@/services/slotService';
+import {DomainError} from '@/services/types';
 
-// The service inserts slots as the signed-in admin, so RLS on slots applies.
+// The service works as the signed-in person, so RLS applies: the admin, unless a test signs in the client.
 vi.mock('@/lib/supabase/server', () => ({createClient: vi.fn()}));
 
 // Seeded fixtures (supabase/seed.sql).
 const SEED_WORKOUT_TYPE_ID = '2335f652-e898-40d7-9486-a6a20f05b91a';
+const SEED_CLIENT = {id: '11111111-1111-1111-1111-111111111111', name: 'Test User', email: 'user@test.com'};
+const SEED_ADMIN = {id: '22222222-2222-2222-2222-222222222222', name: 'Test Admin', email: 'admin@test.com'};
+const MISSING_SLOT_ID = '00000000-0000-4000-8000-000000000000';
 /** Only the slots and templates of this file have this price, so it finds them and cleans them up. */
 const PRICE = 4321.09;
 
@@ -24,6 +29,7 @@ const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const noSession = {auth: {autoRefreshToken: false, persistSession: false}};
 const serviceRole = createClient<Database>(supabaseUrl, process.env.SUPABASE_SECRET_KEY!, noSession);
 const admin = createClient<Database>(supabaseUrl, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, noSession);
+const client = createClient<Database>(supabaseUrl, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, noSession);
 
 /** What the slot form sends. The dates are past ones, clear of the seeded slots around now. */
 const SLOT = {
@@ -77,6 +83,24 @@ async function existingSlot({
   return data.id;
 }
 
+/** Confirmed bookings of the client and of the admin on the slot. */
+async function bookedByBoth(slotId: string) {
+  const {error} = await serviceRole.from('bookings').insert(
+    [SEED_CLIENT, SEED_ADMIN].map(person => ({
+      slot_id: slotId,
+      client_id: person.id,
+      status: BOOKING_STATUS.CONFIRMED
+    }))
+  );
+  if (error) throw error;
+}
+
+async function storedBookingStatuses(slotId: string) {
+  const {data, error} = await serviceRole.from('bookings').select('status').eq('slot_id', slotId);
+  if (error) throw error;
+  return data.map(booking => booking.status);
+}
+
 async function existingTemplate() {
   const {data, error} = await serviceRole
     .from('slot_templates')
@@ -114,11 +138,16 @@ async function saveWith(slotId: string, change: Partial<typeof SLOT>) {
 }
 
 beforeAll(async () => {
-  const {error} = await admin.auth.signInWithPassword({
-    email: process.env.TEST_ADMIN_EMAIL ?? 'admin@test.com',
+  const {error: adminError} = await admin.auth.signInWithPassword({
+    email: process.env.TEST_ADMIN_EMAIL ?? SEED_ADMIN.email,
     password: process.env.TEST_ADMIN_PASSWORD ?? 'TestPass123!'
   });
-  if (error) throw error;
+  if (adminError) throw adminError;
+  const {error: clientError} = await client.auth.signInWithPassword({
+    email: process.env.TEST_USER_EMAIL ?? SEED_CLIENT.email,
+    password: process.env.TEST_USER_PASSWORD ?? 'TestPass123!'
+  });
+  if (clientError) throw clientError;
 });
 
 beforeEach(() => {
@@ -271,5 +300,90 @@ describe('an admin edits a slot', () => {
       slot_template_id: templateId,
       occurrence_date: '2026-07-29'
     });
+  });
+});
+
+describe('an admin works with a booked slot', () => {
+  it('sees who booked it, with names and emails', async () => {
+    const slotId = await existingSlot({});
+    await bookedByBoth(slotId);
+
+    const details = await getSlotDetails(slotId);
+
+    expect(details?.bookings).toHaveLength(2);
+    for (const {name, email} of [SEED_CLIENT, SEED_ADMIN]) {
+      expect(details?.bookings).toContainEqual(expect.objectContaining({clientName: name, clientEmail: email}));
+    }
+  });
+
+  it('cancels it with all its bookings', async () => {
+    const slotId = await existingSlot({});
+    await bookedByBoth(slotId);
+
+    await cancelAdminSlot(slotId);
+
+    await expect(storedSlot()).resolves.toMatchObject({status: SLOT_STATUS.CANCELLED});
+    await expect(storedBookingStatuses(slotId)).resolves.toEqual([BOOKING_STATUS.CANCELLED, BOOKING_STATUS.CANCELLED]);
+  });
+
+  it("is refused a capacity below everyone's bookings", async () => {
+    const slotId = await existingSlot({});
+    await bookedByBoth(slotId);
+
+    await expect(saveWith(slotId, {max_capacity: 1})).rejects.toMatchObject({code: 'CAPACITY_BELOW_BOOKINGS'});
+    await expect(storedSlot()).resolves.toMatchObject({max_capacity: 10});
+  });
+
+  it('is refused a time that another slot takes', async () => {
+    const slotId = await existingSlot({});
+    // Not found by storedSlot(), which expects one slot, so this test checks the refusal only.
+    await existingSlot({start: '2026-07-29T17:00:00Z', end: '2026-07-29T18:00:00Z'});
+
+    await expect(saveWith(slotId, {kyiv_start: '2026-07-29T20:30'})).rejects.toMatchObject({code: 'OVERLAP'});
+  });
+});
+
+describe('a slot that does not exist', () => {
+  it('has no details', async () => {
+    await expect(getSlotDetails(MISSING_SLOT_ID)).resolves.toBeNull();
+  });
+
+  it('is not found when the admin edits or cancels it', async () => {
+    await expect(updateAdminSlot(MISSING_SLOT_ID, SLOT)).rejects.toMatchObject({code: 'NOT_FOUND'});
+    await expect(cancelAdminSlot(MISSING_SLOT_ID)).rejects.toMatchObject({code: 'NOT_FOUND'});
+  });
+});
+
+// The actions let only an admin in; here the database alone has to stop the client.
+describe('a client who reaches the admin functions', () => {
+  beforeEach(() => {
+    vi.mocked(createServerClient).mockResolvedValue(client as ServerClient);
+  });
+
+  it("gets no one else's bookings in the slot details", async () => {
+    const slotId = await existingSlot({});
+    await bookedByBoth(slotId);
+
+    const details = await getSlotDetails(slotId);
+
+    expect(details?.bookings.map(booking => booking.clientEmail)).toEqual([SEED_CLIENT.email]);
+  });
+
+  it('cannot edit a slot: it fails, and not as a refusal the admin would see', async () => {
+    const slotId = await existingSlot({});
+    const before = await storedSlot();
+
+    await expect(saveWith(slotId, {max_capacity: 7})).rejects.not.toBeInstanceOf(DomainError);
+    await expect(storedSlot()).resolves.toEqual(before);
+  });
+
+  it('cannot cancel a slot: it fails, and the slot and its bookings stay', async () => {
+    const slotId = await existingSlot({});
+    await bookedByBoth(slotId);
+    const before = await storedSlot();
+
+    await expect(cancelAdminSlot(slotId)).rejects.not.toBeInstanceOf(DomainError);
+    await expect(storedSlot()).resolves.toEqual(before);
+    await expect(storedBookingStatuses(slotId)).resolves.toEqual([BOOKING_STATUS.CONFIRMED, BOOKING_STATUS.CONFIRMED]);
   });
 });

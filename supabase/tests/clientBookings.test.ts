@@ -13,7 +13,7 @@ import {createClient as createServerClient} from '@/lib/supabase/server';
 import {getClientBookings} from '@/services/bookingService';
 import {getSlotDetails, updateAdminSlot} from '@/services/slotService';
 
-// The service reads the bookings as the signed-in client, so RLS on my_bookings applies.
+// The services work as the signed-in person, so RLS applies: the client, except where the admin saves a slot.
 vi.mock('@/lib/supabase/server', () => ({createClient: vi.fn()}));
 
 // Seeded fixtures (supabase/seed.sql).
@@ -29,6 +29,9 @@ const serviceRole = createClient<Database>(supabaseUrl, process.env.SUPABASE_SEC
   auth: {autoRefreshToken: false, persistSession: false}
 });
 const client = createClient<Database>(supabaseUrl, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
+  auth: {autoRefreshToken: false, persistSession: false}
+});
+const admin = createClient<Database>(supabaseUrl, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
   auth: {autoRefreshToken: false, persistSession: false}
 });
 
@@ -97,6 +100,12 @@ beforeAll(async () => {
   });
   if (error) throw error;
   clientId = data.user.id;
+
+  const {error: adminError} = await admin.auth.signInWithPassword({
+    email: process.env.TEST_ADMIN_EMAIL ?? 'admin@test.com',
+    password: process.env.TEST_ADMIN_PASSWORD ?? 'TestPass123!'
+  });
+  if (adminError) throw adminError;
 });
 
 beforeEach(() => {
@@ -205,11 +214,13 @@ describe("a client's bookings page after an admin changed the slot", () => {
     });
   });
 
-  /** Saves the slot as the edit form does, with only the deadline changed. */
+  /** The admin saves the slot as the edit form does, with only the deadline changed; then the client is back. */
   async function saveDeadline(slotId: string, cancellation_deadline_hours: number) {
+    vi.mocked(createServerClient).mockResolvedValue(admin as ServerClient);
     const shown = await getSlotDetails(slotId);
     if (!shown) throw new Error(`slot ${slotId} does not exist`);
     await updateAdminSlot(slotId, {...shown, cancellation_deadline_hours});
+    vi.mocked(createServerClient).mockResolvedValue(client as ServerClient);
   }
 
   it('shows the booking as no longer cancellable when the admin saved a longer deadline', async () => {

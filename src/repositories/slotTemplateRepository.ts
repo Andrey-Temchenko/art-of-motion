@@ -3,7 +3,8 @@ import {createClient} from '@/lib/supabase/server';
 import type {RawSlotTemplateData, CreateSlotTemplateData, OccurrenceKey, UpdateSlotTemplateData} from './types';
 import {allSlotTemplatesQuery} from './types';
 
-// Uses standard client for DB operations (RLS enforced)
+// Every query runs as the signed-in person, so RLS applies. RLS does not refuse a forbidden update, it
+// changes no rows; single() after an update makes that an error.
 
 export async function getAllSlotTemplates(): Promise<RawSlotTemplateData[]> {
   const supabase = await createClient();
@@ -36,7 +37,7 @@ export async function insertSlotTemplate(templateData: CreateSlotTemplateData): 
 export async function updateSlotTemplate(id: string, templateData: UpdateSlotTemplateData): Promise<void> {
   const supabase = await createClient();
 
-  const {error} = await supabase.from('slot_templates').update(templateData).eq('id', id);
+  const {error} = await supabase.from('slot_templates').update(templateData).eq('id', id).select('id').single();
 
   if (error) throw error;
 }
@@ -55,7 +56,12 @@ export async function toggleSlotTemplateActive(id: string): Promise<boolean> {
 
   const newState = !(current as {is_active: boolean}).is_active;
 
-  const {error: updateError} = await supabase.from('slot_templates').update({is_active: newState}).eq('id', id);
+  const {error: updateError} = await supabase
+    .from('slot_templates')
+    .update({is_active: newState})
+    .eq('id', id)
+    .select('id')
+    .single();
 
   if (updateError) throw updateError;
 
