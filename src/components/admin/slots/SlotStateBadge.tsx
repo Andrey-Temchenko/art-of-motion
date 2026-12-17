@@ -12,14 +12,14 @@ interface SlotStateBadgeProps {
 }
 
 const STATE_VIEW = {
-  cancelled: {text: 'statusCancelled', color: 'bg-red-100 text-red-700'},
-  started: {text: 'statusStarted', color: 'bg-gray-100 text-gray-700'},
-  full: {text: 'statusFull', color: 'bg-orange-100 text-orange-700'},
-  bookable: {text: 'statusActive', color: 'bg-green-100 text-green-700'}
-} as const satisfies Record<SlotState['kind'], {text: keyof Dictionary['admin']['slotDetailsPage']; color: string}>;
+  cancelled: {textKey: 'statusCancelled', color: 'bg-red-100 text-red-700'},
+  started: {textKey: 'statusStarted', color: 'bg-gray-100 text-gray-700'},
+  full: {textKey: 'statusFull', color: 'bg-orange-100 text-orange-700'},
+  bookable: {textKey: 'statusActive', color: 'bg-green-100 text-green-700'}
+} as const satisfies Record<SlotState['kind'], {textKey: keyof Dictionary['admin']['slotDetailsPage']; color: string}>;
 
 export function SlotStateBadge({state, dict}: SlotStateBadgeProps) {
-  const {text, color} = STATE_VIEW[state.kind];
+  const {textKey, color} = STATE_VIEW[state.kind];
 
-  return <Badge className={color}>{dict.admin.slotDetailsPage[text]}</Badge>;
+  return <Badge className={color}>{dict.admin.slotDetailsPage[textKey]}</Badge>;
 }

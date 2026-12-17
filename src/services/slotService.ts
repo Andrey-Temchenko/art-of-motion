@@ -44,7 +44,7 @@ export async function createOccurrenceSlot(
   await insertSlot(slot, occurrence, repos);
 }
 
-/** The slots that have not started by `now`, earliest first; `now` is a parameter for tests. */
+/** The slots that start at `now` or later, earliest first; `now` is a parameter for tests. */
 export async function getAdminSlots(now = new Date(), repos = getRepositories()): Promise<ProcessedAdminSlot[]> {
   try {
     const rawSlots = await repos.slot.getAdminSlotsList(now.toISOString());
