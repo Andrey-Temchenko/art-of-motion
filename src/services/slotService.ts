@@ -216,12 +216,18 @@ function toAdminBooking(raw: RawAdminSlotDetails['bookings'][number], hasSlotSta
   };
 }
 
-/** A constraint keeps cancelled_by set exactly when the booking is cancelled. */
-function bookingState({cancelled_by}: Pick<RawAdminSlotDetails['bookings'][number], 'cancelled_by'>): BookingState {
+/**
+ * A constraint keeps cancelled_by set exactly when the booking is cancelled. A mismatch means a bug
+ * in the database, so it is not a state of the booking.
+ */
+function bookingState({id, status, cancelled_by}: RawAdminSlotDetails['bookings'][number]): BookingState {
+  if ((status === BOOKING_STATUS.CANCELLED) !== (cancelled_by !== null)) {
+    throw new Error(`booking ${id} is ${status}, cancelled by ${String(cancelled_by)}`);
+  }
   return cancelled_by ? {kind: 'cancelled', by: cancelled_by} : {kind: 'confirmed'};
 }
 
-/** A booking that the client or an admin had cancelled earlier keeps its author, so it is not one. */
+/** A booking that the client or an admin had cancelled earlier keeps its author, so it does not count. */
 function wasCancelledWithSlot({state}: ProcessedAdminBooking): boolean {
   return state.kind === 'cancelled' && state.by === BOOKING_CANCELLED_BY.SLOT;
 }

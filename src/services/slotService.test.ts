@@ -1,6 +1,7 @@
 import {describe, it, expect, beforeEach} from 'vitest';
 
 import {BOOKING_CANCELLED_BY} from '@/constants/bookingCancelledBy';
+import type {BookingCancelledByType} from '@/constants/bookingCancelledBy';
 import {BOOKING_STATUS} from '@/constants/bookingStatus';
 import {CLUB_LOCATION} from '@/constants/locations';
 import {SLOT_STATUS} from '@/constants/slotStatus';
@@ -15,7 +16,12 @@ import {DomainError} from './types';
 const START_TIME = '2026-07-27T10:00:00.000Z';
 const BEFORE_START = new Date('2026-07-27T09:59:59.999Z');
 
-function slotWithBookings(bookings: {id: string; status: RawAdminSlotDetails['bookings'][number]['status']}[]) {
+type RawAdminBooking = RawAdminSlotDetails['bookings'][number];
+
+/** A cancelled booking is cancelled by the client, unless the test says by whom. */
+function slotWithBookings(
+  bookings: {id: string; status: RawAdminBooking['status']; cancelled_by?: BookingCancelledByType | null}[]
+) {
   return {
     id: 'slot-1',
     location: CLUB_LOCATION.ALPHA,
@@ -28,8 +34,8 @@ function slotWithBookings(bookings: {id: string; status: RawAdminSlotDetails['bo
     workout_type_id: 'wt-1',
     workout_type: {title: 'mfr'},
     bookings: bookings.map(b => ({
-      ...b,
       cancelled_by: b.status === BOOKING_STATUS.CANCELLED ? BOOKING_CANCELLED_BY.CLIENT : null,
+      ...b,
       created_at: '2026-07-20T10:00:00.000Z',
       profiles: {id: `client-of-${b.id}`, full_name: 'Test User', email: 'user@test.com'}
     }))
@@ -313,6 +319,55 @@ describe('slotService', () => {
       const details = await getSlotDetails('slot-1', new Date(START_TIME), mockRepos);
 
       expect(details?.bookings[0].isCancellable).toBe(false);
+    });
+
+    const CANCELLED_BY_EACH = [
+      {id: 'by-client', status: BOOKING_STATUS.CANCELLED, cancelled_by: BOOKING_CANCELLED_BY.CLIENT},
+      {id: 'by-admin', status: BOOKING_STATUS.CANCELLED, cancelled_by: BOOKING_CANCELLED_BY.ADMIN},
+      {id: 'by-slot', status: BOOKING_STATUS.CANCELLED, cancelled_by: BOOKING_CANCELLED_BY.SLOT}
+    ];
+
+    it('lists as lost places only the bookings cancelled together with the slot', async () => {
+      mockRepos.slot.getAdminSlotDetails.mockResolvedValue({
+        ...slotWithBookings(CANCELLED_BY_EACH),
+        status: SLOT_STATUS.CANCELLED
+      });
+
+      const details = await getSlotDetails('slot-1', BEFORE_START, mockRepos);
+
+      expect(details?.lost_places.map(b => b.id)).toEqual(['by-slot']);
+    });
+
+    it('lists no lost places while the slot is not cancelled', async () => {
+      mockRepos.slot.getAdminSlotDetails.mockResolvedValue(slotWithBookings(CANCELLED_BY_EACH));
+
+      const details = await getSlotDetails('slot-1', BEFORE_START, mockRepos);
+
+      expect(details?.lost_places).toEqual([]);
+    });
+
+    it('says whether each booking is confirmed or who cancelled it', async () => {
+      mockRepos.slot.getAdminSlotDetails.mockResolvedValue(
+        slotWithBookings([{id: 'confirmed', status: BOOKING_STATUS.CONFIRMED}, ...CANCELLED_BY_EACH])
+      );
+
+      const details = await getSlotDetails('slot-1', BEFORE_START, mockRepos);
+
+      expect(details?.bookings.map(b => [b.id, b.state])).toEqual([
+        ['confirmed', {kind: 'confirmed'}],
+        ['by-client', {kind: 'cancelled', by: 'client'}],
+        ['by-admin', {kind: 'cancelled', by: 'admin'}],
+        ['by-slot', {kind: 'cancelled', by: 'slot'}]
+      ]);
+    });
+
+    it.each([
+      {what: 'cancelled by nobody', status: BOOKING_STATUS.CANCELLED, cancelled_by: null},
+      {what: 'confirmed but cancelled by someone', status: BOOKING_STATUS.CONFIRMED, cancelled_by: 'client' as const}
+    ])('fails on a booking $what, which the database forbids', async ({status, cancelled_by}) => {
+      mockRepos.slot.getAdminSlotDetails.mockResolvedValue(slotWithBookings([{id: 'b-1', status, cancelled_by}]));
+
+      await expect(getSlotDetails('slot-1', BEFORE_START, mockRepos)).rejects.toThrow('Failed to load slot details');
     });
   });
 });

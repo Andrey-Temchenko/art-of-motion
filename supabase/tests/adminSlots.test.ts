@@ -630,7 +630,7 @@ describe('an admin sees who lost their place when the slot was cancelled', () =>
       await cancelAdminSlot(slotId);
 
       const details = await getSlotDetails(slotId);
-      expect(details?.lost_places.map(person => person.clientEmail)).toEqual([SEED_ADMIN.email]);
+      expect(details?.lost_places.map(booking => booking.clientEmail)).toEqual([SEED_ADMIN.email]);
       expect(Object.fromEntries(details!.bookings.map(booking => [booking.clientEmail, booking.state]))).toEqual({
         [SEED_CLIENT.email]: {kind: 'cancelled', by: cancelledBy},
         [SEED_ADMIN.email]: {kind: 'cancelled', by: BOOKING_CANCELLED_BY.SLOT}
@@ -661,6 +661,17 @@ describe('an admin sees who lost their place when the slot was cancelled', () =>
       [SEED_CLIENT.email]: {kind: 'cancelled', by: BOOKING_CANCELLED_BY.CLIENT},
       [SEED_ADMIN.email]: {kind: 'confirmed'}
     });
+  });
+
+  it('lists nobody on a slot that is scheduled again after a cancellation', async () => {
+    const slotId = await existingSlot(FUTURE);
+    await bookedByBoth(slotId);
+    await cancelAdminSlot(slotId);
+    // The app never restores a slot, but the database lets a trusted context do it.
+    const {error} = await serviceRole.from('slots').update({status: SLOT_STATUS.SCHEDULED}).eq('id', slotId);
+    if (error) throw error;
+
+    await expect(getSlotDetails(slotId)).resolves.toMatchObject({state: {kind: 'bookable'}, lost_places: []});
   });
 });
 
@@ -699,7 +710,7 @@ describe('a client who reaches the admin functions', () => {
 
     const details = await getSlotDetails(slotId);
 
-    expect(details?.lost_places.map(person => person.clientEmail)).toEqual([SEED_CLIENT.email]);
+    expect(details?.lost_places.map(booking => booking.clientEmail)).toEqual([SEED_CLIENT.email]);
     expect(details?.bookings.map(booking => booking.clientEmail)).toEqual([SEED_CLIENT.email]);
   });
 
