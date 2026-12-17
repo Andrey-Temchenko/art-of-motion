@@ -8,12 +8,12 @@ import {BOOKING_OUTCOME} from '@/constants/bookingOutcome';
 
 import {bookSlotAction} from '@/actions/clientBookings';
 
-import ru from '@/locales/generated/ru.json';
+import en from '@/locales/generated/en.json';
 
 import {BookingButton} from './BookingButton';
 
-// The component reads the locale from the route, as on /ru/dashboard/schedule.
-vi.mock('next/navigation', () => ({useParams: () => ({locale: 'ru'})}));
+// The component reads the locale from the route, as on /en/dashboard/schedule.
+vi.mock('next/navigation', () => ({useParams: () => ({locale: 'en'})}));
 vi.mock('@/actions/clientBookings', () => ({bookSlotAction: vi.fn()}));
 vi.mock('sonner', () => ({
   toast: {
@@ -22,7 +22,7 @@ vi.mock('sonner', () => ({
   }
 }));
 
-const texts = ru.dashboardArea.booking;
+const texts = en.dashboardArea.booking;
 const SLOT_ID = '11111111-1111-4111-8111-111111111111';
 
 function book() {
@@ -40,16 +40,16 @@ describe('BookingButton', () => {
 
     book();
 
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Тренировка успешно забронирована!'));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Slot booked successfully!'));
     expect(bookSlotAction).toHaveBeenCalledWith({slotId: SLOT_ID});
   });
 
   it.each([
-    {code: BOOKING_OUTCOME.SLOT_FULL, text: 'Извините, эта тренировка только что заполнилась!'},
-    {code: BOOKING_OUTCOME.SLOT_NOT_BOOKABLE, text: 'Эта тренировка уже недоступна для бронирования'},
-    {code: BOOKING_OUTCOME.ALREADY_BOOKED, text: 'Вы уже забронировали эту тренировку'},
-    {code: 'VALIDATION' as const, text: 'Данные не приняты. Проверьте их и попробуйте ещё раз'},
-    {code: 'UNEXPECTED' as const, text: 'Что-то пошло не так. Попробуйте позже'}
+    {code: BOOKING_OUTCOME.SLOT_FULL, text: 'Sorry, this slot just filled up!'},
+    {code: BOOKING_OUTCOME.SLOT_NOT_BOOKABLE, text: 'This slot is no longer available for booking'},
+    {code: BOOKING_OUTCOME.ALREADY_BOOKED, text: 'You have already booked this slot'},
+    {code: 'VALIDATION' as const, text: 'The data was not accepted. Check it and try again'},
+    {code: 'UNEXPECTED' as const, text: 'Something went wrong. Please try again later'}
   ])('tells the person why the booking failed with $code', async ({code, text}) => {
     vi.mocked(bookSlotAction).mockResolvedValue({success: false, error: code});
 
@@ -65,7 +65,7 @@ describe('BookingButton', () => {
 
     book();
 
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Что-то пошло не так. Попробуйте позже'));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Something went wrong. Please try again later'));
     expect(screen.getByRole('button', {name: texts.buttonBookNow})).toBeEnabled();
   });
 

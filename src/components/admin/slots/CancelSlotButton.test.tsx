@@ -9,7 +9,7 @@ import {DictionaryProvider} from '@/providers/dictionaryProvider';
 
 import {cancelSlotAction} from '@/actions/adminSlots';
 
-import uk from '@/locales/generated/uk.json';
+import en from '@/locales/generated/en.json';
 
 import {CancelSlotButton} from './CancelSlotButton';
 
@@ -27,14 +27,14 @@ const SLOT_ID = '22222222-2222-4222-8222-222222222222';
 
 async function cancel() {
   render(
-    <DictionaryProvider dict={uk}>
+    <DictionaryProvider dict={en}>
       <RedirectCatcher>
         <CancelSlotButton slotId={SLOT_ID} />
       </RedirectCatcher>
     </DictionaryProvider>
   );
   fireEvent.click(screen.getByTestId('cancel-slot-btn'));
-  fireEvent.click(await screen.findByRole('button', {name: 'Так, скасувати слот'}));
+  fireEvent.click(await screen.findByRole('button', {name: 'Yes, cancel slot'}));
 }
 
 describe('CancelSlotButton', () => {
@@ -51,16 +51,16 @@ describe('CancelSlotButton', () => {
 
     await cancel();
 
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Слот і всі броні на нього скасовано'));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('The slot and every booking on it are cancelled'));
     expect(cancelSlotAction).toHaveBeenCalledWith({slotId: SLOT_ID});
-    await waitFor(() => expect(screen.queryByRole('button', {name: 'Так, скасувати слот'})).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole('button', {name: 'Yes, cancel slot'})).not.toBeInTheDocument());
   });
 
   it.each([
-    {code: 'NOT_FOUND' as const, text: 'Цього слоту вже не існує. Оновіть сторінку'},
-    {code: 'STARTED' as const, text: 'Тренування вже почалося, слот не можна скасувати'},
-    {code: 'VALIDATION' as const, text: 'Дані не прийнято. Перевірте їх і спробуйте ще раз'},
-    {code: 'UNEXPECTED' as const, text: 'Щось пішло не так. Спробуйте пізніше'}
+    {code: 'NOT_FOUND' as const, text: 'This slot no longer exists. Please refresh the page'},
+    {code: 'STARTED' as const, text: 'The workout has already started, so the slot cannot be cancelled'},
+    {code: 'VALIDATION' as const, text: 'The data was not accepted. Check it and try again'},
+    {code: 'UNEXPECTED' as const, text: 'Something went wrong. Please try again later'}
   ])('tells the admin why the cancellation failed with $code, and keeps the dialog open', async ({code, text}) => {
     vi.mocked(cancelSlotAction).mockResolvedValue({success: false, error: code});
 
@@ -68,7 +68,7 @@ describe('CancelSlotButton', () => {
 
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith(text));
     expect(toast.success).not.toHaveBeenCalled();
-    expect(await screen.findByRole('button', {name: 'Так, скасувати слот'})).toBeInTheDocument();
+    expect(await screen.findByRole('button', {name: 'Yes, cancel slot'})).toBeInTheDocument();
   });
 
   it('shows the general message when the action cannot be reached', async () => {
@@ -77,7 +77,7 @@ describe('CancelSlotButton', () => {
 
     await cancel();
 
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Щось пішло не так. Спробуйте пізніше'));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Something went wrong. Please try again later'));
   });
 
   it('lets the redirect to sign in through without an error message', async () => {

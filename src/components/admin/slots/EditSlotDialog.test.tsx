@@ -12,7 +12,7 @@ import type {ProcessedAdminSlotDetails} from '@/services/types';
 
 import {editSlotAction} from '@/actions/adminSlots';
 
-import uk from '@/locales/generated/uk.json';
+import en from '@/locales/generated/en.json';
 
 import {EditSlotDialog} from './EditSlotDialog';
 
@@ -45,16 +45,16 @@ const CANCELLED_BOOKING: ProcessedAdminSlotDetails['bookings'][number] = {
 };
 
 const WARNINGS = [
-  /Якщо ви зміните час, клуб або тренування, повідомте клієнтів вручну/,
-  /зміна ціни для слоту з існуючими записами/,
-  /новий дедлайн скасування одразу діятиме для наявних записів/
+  /If you change the time, the club or the workout, you must notify the clients manually/,
+  /changing the price for a slot with existing bookings/,
+  /a new cancellation deadline applies to the existing bookings at once/
 ];
 
-const START_LABEL = 'Дата та час';
+const START_LABEL = 'Date & Time';
 
 function dialogFor(slot: ProcessedAdminSlotDetails) {
   return (
-    <DictionaryProvider dict={uk}>
+    <DictionaryProvider dict={en}>
       <EditSlotDialog slot={slot} workoutTypes={[]} locationOptions={[]} />
     </DictionaryProvider>
   );
@@ -79,7 +79,7 @@ describe('EditSlotDialog', () => {
   it("shows the slot's cancellation deadline", async () => {
     await openDialog({});
 
-    expect(screen.getByLabelText('Дедлайн скасування (годин)')).toHaveValue(12);
+    expect(screen.getByLabelText('Cancellation Deadline (hours)')).toHaveValue(12);
   });
 
   it('warns about the time, club and workout, the price and the deadline when somebody holds a place', async () => {
@@ -111,7 +111,7 @@ describe('EditSlotDialog', () => {
     const start = screen.getByRole('textbox', {name: START_LABEL});
     expect(start).toHaveValue('27.07.2026 18:00');
     expect(start).toHaveAttribute('readonly');
-    expect(start).toHaveAccessibleDescription('Тренування вже почалося, час початку не можна змінити');
+    expect(start).toHaveAccessibleDescription('The workout has already started, so its start cannot be changed');
     expect(screen.queryByTestId('slot-form-date')).not.toBeInTheDocument();
     expect(screen.queryByTestId('slot-form-hour')).not.toBeInTheDocument();
     expect(screen.queryByTestId('slot-form-minute')).not.toBeInTheDocument();

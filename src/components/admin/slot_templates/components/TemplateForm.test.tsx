@@ -14,7 +14,7 @@ import {DictionaryProvider} from '@/providers/dictionaryProvider';
 
 import {createSlotTemplateAction, updateSlotTemplateAction} from '@/actions/adminSlotTemplates';
 
-import uk from '@/locales/generated/uk.json';
+import en from '@/locales/generated/en.json';
 
 import {TemplateForm} from './TemplateForm';
 
@@ -47,12 +47,12 @@ const TEMPLATE: SlotTemplateInput = {
 
 const onSuccess = vi.fn();
 
-const WORKOUT_TYPES = [{id: TEMPLATE.workout_type_id, title: 'МФР', duration_minutes: 45, default_price: 300}];
+const WORKOUT_TYPES = [{id: TEMPLATE.workout_type_id, title: 'MFR', duration_minutes: 45, default_price: 300}];
 
 /** Shows the form of an existing template when it has an id, of a new one otherwise. */
 function renderForm({templateId, template}: {templateId?: string; template?: SlotTemplateInput} = {}) {
   render(
-    <DictionaryProvider dict={uk}>
+    <DictionaryProvider dict={en}>
       <RedirectCatcher>
         <TemplateForm
           workoutTypes={WORKOUT_TYPES}
@@ -69,16 +69,16 @@ function renderForm({templateId, template}: {templateId?: string; template?: Slo
 /** Submits a filled-in form: an existing template when it has an id, a new one otherwise. */
 function submit(templateId?: string) {
   renderForm({templateId, template: TEMPLATE});
-  fireEvent.click(screen.getByRole('button', {name: templateId ? 'Зберегти' : 'Створити шаблон'}));
+  fireEvent.click(screen.getByRole('button', {name: templateId ? 'Save' : 'Create Template'}));
 }
 
 /** The button that shows a date of the period and opens its calendar. */
-const START_DATE = /^Дата початку/;
-const END_DATE = /^Дата завершення/;
+const START_DATE = /^Start Date/;
+const END_DATE = /^End Date/;
 
 async function pickWorkout() {
   fireEvent.click(screen.getAllByRole('combobox')[0]);
-  const option = await screen.findByRole('option', {name: 'МФР'});
+  const option = await screen.findByRole('option', {name: 'MFR'});
   // The select takes a click only on the option under the pointer.
   fireEvent.mouseMove(option);
   await waitFor(() => expect(option).toHaveAttribute('data-highlighted'));
@@ -118,7 +118,7 @@ describe('TemplateForm', () => {
       expect(screen.getByRole('button', {name: START_DATE})).toHaveTextContent('July 30th, 2026');
 
       await pickWorkout();
-      fireEvent.click(screen.getByRole('button', {name: 'Створити шаблон'}));
+      fireEvent.click(screen.getByRole('button', {name: 'Create Template'}));
 
       await waitFor(() =>
         expect(createSlotTemplateAction).toHaveBeenCalledWith(
@@ -143,12 +143,12 @@ describe('TemplateForm', () => {
       await pickWorkout();
 
       await pickDay(START_DATE, /July 1st, 2026/);
-      fireEvent.click(screen.getByLabelText('Безстроково'));
+      fireEvent.click(screen.getByLabelText('Indefinite'));
       await pickDay(END_DATE, /July 31st, 2026/);
 
       expect(screen.getByRole('button', {name: START_DATE})).toHaveTextContent('July 1st, 2026');
       expect(screen.getByRole('button', {name: END_DATE})).toHaveTextContent('July 31st, 2026');
-      fireEvent.click(screen.getByRole('button', {name: 'Створити шаблон'}));
+      fireEvent.click(screen.getByRole('button', {name: 'Create Template'}));
       await waitFor(() =>
         expect(createSlotTemplateAction).toHaveBeenCalledWith(
           expect.objectContaining({recurrence_start_date: '2026-07-01', recurrence_end_date: '2026-07-31'})
@@ -163,7 +163,7 @@ describe('TemplateForm', () => {
 
       expect(screen.getByRole('button', {name: START_DATE})).toHaveTextContent('August 1st, 2026');
       expect(screen.getByRole('button', {name: END_DATE})).toHaveTextContent('January 1st, 2027');
-      fireEvent.click(screen.getByRole('button', {name: 'Зберегти'}));
+      fireEvent.click(screen.getByRole('button', {name: 'Save'}));
       await waitFor(() => expect(updateSlotTemplateAction).toHaveBeenCalledWith({templateId: TEMPLATE_ID, template}));
     });
 
@@ -172,12 +172,12 @@ describe('TemplateForm', () => {
       const template = {...TEMPLATE, recurrence_end_date: '2027-01-01'};
       renderForm({templateId: TEMPLATE_ID, template});
 
-      fireEvent.click(screen.getByLabelText('Безстроково'));
+      fireEvent.click(screen.getByLabelText('Indefinite'));
       expect(screen.queryByRole('button', {name: END_DATE})).not.toBeInTheDocument();
-      fireEvent.click(screen.getByLabelText('Безстроково'));
+      fireEvent.click(screen.getByLabelText('Indefinite'));
 
       expect(screen.getByRole('button', {name: END_DATE})).toHaveTextContent('January 1st, 2027');
-      fireEvent.click(screen.getByRole('button', {name: 'Зберегти'}));
+      fireEvent.click(screen.getByRole('button', {name: 'Save'}));
       await waitFor(() => expect(updateSlotTemplateAction).toHaveBeenCalledWith({templateId: TEMPLATE_ID, template}));
     });
   });
@@ -187,7 +187,7 @@ describe('TemplateForm', () => {
 
     submit();
 
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Шаблон створено'));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Template created'));
     expect(createSlotTemplateAction).toHaveBeenCalledWith(TEMPLATE);
     expect(updateSlotTemplateAction).not.toHaveBeenCalled();
     expect(onSuccess).toHaveBeenCalledOnce();
@@ -198,15 +198,15 @@ describe('TemplateForm', () => {
 
     submit(TEMPLATE_ID);
 
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Шаблон оновлено'));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Template updated'));
     expect(updateSlotTemplateAction).toHaveBeenCalledWith({templateId: TEMPLATE_ID, template: TEMPLATE});
     expect(createSlotTemplateAction).not.toHaveBeenCalled();
     expect(onSuccess).toHaveBeenCalledOnce();
   });
 
   it.each([
-    {code: 'VALIDATION' as const, text: 'Дані не прийнято. Перевірте їх і спробуйте ще раз'},
-    {code: 'UNEXPECTED' as const, text: 'Щось пішло не так. Спробуйте пізніше'}
+    {code: 'VALIDATION' as const, text: 'The data was not accepted. Check it and try again'},
+    {code: 'UNEXPECTED' as const, text: 'Something went wrong. Please try again later'}
   ])('shows the $code text when saving fails, and does not report success', async ({code, text}) => {
     vi.mocked(updateSlotTemplateAction).mockResolvedValue({success: false, error: code});
 
@@ -223,7 +223,7 @@ describe('TemplateForm', () => {
 
     submit();
 
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Щось пішло не так. Спробуйте пізніше'));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Something went wrong. Please try again later'));
     expect(onSuccess).not.toHaveBeenCalled();
   });
 

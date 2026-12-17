@@ -7,12 +7,12 @@ import type {AdminClientData} from '@/services/types';
 
 import {ClientsTable} from './ClientsTable';
 
-// The component reads the locale from the route, as on /uk/admin/clients.
-vi.mock('next/navigation', () => ({useParams: () => ({locale: 'uk'})}));
+// The component reads the locale from the route, as on /en/admin/clients.
+vi.mock('next/navigation', () => ({useParams: () => ({locale: 'en'})}));
 
 const CLIENT: AdminClientData = {
   id: '22222222-2222-4222-8222-222222222222',
-  fullName: 'Олена Коваль',
+  fullName: 'Olena Koval',
   email: 'olena@example.com',
   phone: '+380501234567',
   totalBookings: 3,
