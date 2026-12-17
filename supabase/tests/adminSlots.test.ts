@@ -1,6 +1,7 @@
 import {createClient} from '@supabase/supabase-js';
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 
+import {BOOKING_CANCELLED_BY} from '@/constants/bookingCancelledBy';
 import {BOOKING_STATUS} from '@/constants/bookingStatus';
 import {CLUB_LOCATION} from '@/constants/locations';
 import {SLOT_STATUS} from '@/constants/slotStatus';
@@ -110,10 +111,11 @@ async function bookedByBoth(slotId: string) {
   if (error) throw error;
 }
 
+/** The client's own cancellation, written the way a trusted context does. */
 async function cancelBookingOf(slotId: string, clientId: string) {
   const {error} = await serviceRole
     .from('bookings')
-    .update({status: BOOKING_STATUS.CANCELLED})
+    .update({status: BOOKING_STATUS.CANCELLED, cancelled_by: BOOKING_CANCELLED_BY.CLIENT})
     .eq('slot_id', slotId)
     .eq('client_id', clientId);
   if (error) throw error;

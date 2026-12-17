@@ -1,3 +1,4 @@
+import type {BookingCancelledByType} from '@/constants/bookingCancelledBy';
 import type {ClubLocationType} from '@/constants/locations';
 
 export type DashboardStats = {
@@ -89,7 +90,7 @@ export type Cancelability =
   | {kind: 'past_deadline'; deadlineHours: number}
   /** Confirmed, and the slot has begun. */
   | {kind: 'started'}
-  | {kind: 'cancelled'};
+  | {kind: 'cancelled'; by: BookingCancelledByType};
 
 export type ProcessedClientBooking = {
   id: string;
@@ -102,6 +103,13 @@ export type ProcessedClientBooking = {
     price: number;
     workout_title_key: string;
   };
+};
+
+export type ClientBookings = {
+  /** Still ahead of the client, earliest first. */
+  upcoming: ProcessedClientBooking[];
+  /** Started or cancelled, latest start first. */
+  history: ProcessedClientBooking[];
 };
 
 export type ProcessedAdminBooking = {

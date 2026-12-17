@@ -27,7 +27,7 @@ test.describe.serial('Admin Slot Management', () => {
     await expect(cancelBtn).not.toBeVisible();
     await expect(page.getByTestId('edit-slot-btn')).not.toBeVisible();
 
-    // Now verify the client sees the booking as cancelled
+    // Now verify the client reads that the studio cancelled the workout
     const userContext = await browser.newContext({storageState: 'playwright/.auth/user.json'});
     const userPage = await userContext.newPage();
 
@@ -36,11 +36,10 @@ test.describe.serial('Admin Slot Management', () => {
     // Navigate to history tab where cancelled bookings appear
     await userPage.getByTestId('tab-history').click();
 
-    // The booking cascaded from slot cancellation should appear as cancelled.
-    // Check for the localized "Cancelled" status text (ru: "Отменено", uk: "Скасовано", en: "Cancelled").
-    await expect(userPage.locator('text=Отменено').first().or(userPage.locator('text=Cancelled').first())).toBeVisible({
-      timeout: 10000
-    });
+    // It is the client's only cancelled booking, so the text belongs to it.
+    await expect(
+      userPage.getByText(/^(Студия отменила тренировку|Студія скасувала тренування|The studio cancelled the workout)$/)
+    ).toBeVisible({timeout: 10000});
 
     await userContext.close();
   });

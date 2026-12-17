@@ -1,6 +1,6 @@
+import type {BookingCancelledByType} from '@/constants/bookingCancelledBy';
 import type {BookSlotOutcomeType, CancelBookingOutcomeType} from '@/constants/bookingOutcome';
 import {BOOK_SLOT_OUTCOME_VALUES, BOOKING_OUTCOME, CANCEL_BOOKING_OUTCOME_VALUES} from '@/constants/bookingOutcome';
-import type {BookingStatusType} from '@/constants/bookingStatus';
 import {BOOKING_STATUS} from '@/constants/bookingStatus';
 import {SLOT_STATUS} from '@/constants/slotStatus';
 
@@ -14,6 +14,7 @@ import type {RawBookingData, RawBookingResult, RawScheduleSlotData} from '@/repo
 import type {
   Bookability,
   Cancelability,
+  ClientBookings,
   GroupedScheduleSlots,
   ProcessedClientBooking,
   ProcessedScheduleSlot
@@ -129,23 +130,33 @@ function bookabilityAt(now: Date, slot: RawScheduleSlotData): Bookability {
   return {kind: 'bookable', pastCancellationDeadline: now >= new Date(slot.cancellable_until)};
 }
 
+/** A booking still ahead of the client; the rest (started or cancelled) is history. */
+const UPCOMING_KINDS: readonly Cancelability['kind'][] = ['cancellable', 'past_deadline'];
+
 /**
- * The client's bookings, earliest first, each with what the client may do about it at `now`.
- * The deadline comes from my_bookings; the only time logic here is comparing `now` with it and
- * with the start, because time passes while the page is open. cancel_booking still decides.
+ * The client's bookings, split into upcoming and history, each with what the client may do about it
+ * at `now`. The deadline comes from my_bookings; the only time logic here is comparing `now` with it
+ * and with the start, because time passes while the page is open. cancel_booking still decides.
  */
 export async function getClientBookings(
   userId: string,
   now = new Date(),
   repos = getRepositories()
-): Promise<ProcessedClientBooking[]> {
+): Promise<ClientBookings> {
   const rawBookings = await repos.booking.getClientBookingsList(userId);
-  return rawBookings.map(raw => toClientBooking(raw, now));
+  const earliestFirst = rawBookings.map(raw => toClientBooking(raw, now));
+  const isUpcoming = (booking: ProcessedClientBooking) => UPCOMING_KINDS.includes(booking.cancelability.kind);
+
+  return {
+    upcoming: earliestFirst.filter(isUpcoming),
+    history: earliestFirst.filter(booking => !isUpcoming(booking)).reverse()
+  };
 }
 
 /**
- * The view makes every column nullable, but each one comes from a NOT NULL column through inner
- * joins. A missing value means a bug in my_bookings, so it is not a state of the booking.
+ * The view makes every column nullable, but each one except cancelled_by comes from a NOT NULL
+ * column through inner joins, and a constraint keeps cancelled_by set exactly when the booking is
+ * cancelled. A missing value means a bug in the database, so it is not a state of the booking.
  */
 function toClientBooking(raw: RawBookingData, now: Date): ProcessedClientBooking {
   const {
@@ -158,7 +169,8 @@ function toClientBooking(raw: RawBookingData, now: Date): ProcessedClientBooking
     price,
     cancellation_deadline_hours,
     cancellable_until,
-    workout_title
+    workout_title,
+    cancelled_by
   } = raw;
   if (
     !id ||
@@ -174,11 +186,14 @@ function toClientBooking(raw: RawBookingData, now: Date): ProcessedClientBooking
   ) {
     throw new Error(`my_bookings answered booking ${String(id)} without its slot`);
   }
+  if ((status === BOOKING_STATUS.CANCELLED) !== (cancelled_by !== null)) {
+    throw new Error(`my_bookings answered booking ${id} as ${status}, cancelled by ${String(cancelled_by)}`);
+  }
 
   return {
     id,
     cancelability: cancelabilityAt(now, {
-      status,
+      cancelledBy: cancelled_by,
       start: new Date(start_time),
       until: new Date(cancellable_until),
       deadlineHours: cancellation_deadline_hours
@@ -190,9 +205,9 @@ function toClientBooking(raw: RawBookingData, now: Date): ProcessedClientBooking
 /** Strictly before the deadline, as in cancel_booking. */
 function cancelabilityAt(
   now: Date,
-  booking: {status: BookingStatusType; start: Date; until: Date; deadlineHours: number}
+  booking: {cancelledBy: BookingCancelledByType | null; start: Date; until: Date; deadlineHours: number}
 ): Cancelability {
-  if (booking.status === BOOKING_STATUS.CANCELLED) return {kind: 'cancelled'};
+  if (booking.cancelledBy) return {kind: 'cancelled', by: booking.cancelledBy};
   if (now >= booking.start) return {kind: 'started'};
   if (now >= booking.until) return {kind: 'past_deadline', deadlineHours: booking.deadlineHours};
   return {kind: 'cancellable', until: booking.until.toISOString()};

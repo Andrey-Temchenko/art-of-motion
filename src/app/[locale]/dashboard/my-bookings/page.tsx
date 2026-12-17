@@ -5,23 +5,16 @@ import {getDictionary} from '@/lib/i18n/getDictionary';
 import {requireUser} from '@/lib/supabase/session';
 
 import {getClientBookings} from '@/services/bookingService';
-import type {Cancelability} from '@/services/types';
 
 import {BookingHistoryList} from '@/components/dashboard/my_bookings/BookingHistoryList';
 import {BookingsList} from '@/components/dashboard/my_bookings/BookingsList';
-
-/** A booking still ahead of the client; the rest (started or cancelled) is history. */
-const UPCOMING_KINDS: readonly Cancelability['kind'][] = ['cancellable', 'past_deadline'];
 
 export default async function MyBookingsPage(props: {params: Promise<{locale: Locale}>}) {
   const params = await props.params;
   const dict = await getDictionary(params.locale);
 
   const user = await requireUser();
-  const bookings = await getClientBookings(user.id);
-
-  const upcoming = bookings.filter(b => UPCOMING_KINDS.includes(b.cancelability.kind));
-  const history = bookings.filter(b => !UPCOMING_KINDS.includes(b.cancelability.kind));
+  const {upcoming, history} = await getClientBookings(user.id);
 
   return (
     <div className="space-y-10">

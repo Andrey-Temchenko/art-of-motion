@@ -1765,7 +1765,19 @@
         "history": {"uk": "Історія", "ru": "История", "en": "History"}
       },
       "badges": {
-        "cancelled": {"uk": "Скасовано", "ru": "Отменено", "en": "Cancelled"},
+        "cancelledBy": {
+          "client": {"uk": "Ви скасували бронь", "ru": "Вы отменили бронь", "en": "You cancelled this booking"},
+          "admin": {
+            "uk": "Студія скасувала вашу бронь",
+            "ru": "Студия отменила вашу бронь",
+            "en": "The studio cancelled your booking"
+          },
+          "slot": {
+            "uk": "Студія скасувала тренування",
+            "ru": "Студия отменила тренировку",
+            "en": "The studio cancelled the workout"
+          }
+        },
         "started": {"uk": "Тренування почалося", "ru": "Тренировка началась", "en": "Started"}
       },
       "cancelButton": {
