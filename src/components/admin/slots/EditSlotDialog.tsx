@@ -43,8 +43,6 @@ export function EditSlotDialog({slot, workoutTypes, locationOptions}: EditSlotDi
     cancellation_deadline_hours: slot.cancellation_deadline_hours
   };
 
-  const hasBookings = slot.bookings.length > 0;
-
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger render={<Button variant="outline" size="sm" data-testid="edit-slot-btn" />}>
@@ -57,7 +55,7 @@ export function EditSlotDialog({slot, workoutTypes, locationOptions}: EditSlotDi
           <DialogDescription>{dict.editDialog.desc}</DialogDescription>
         </DialogHeader>
 
-        {hasBookings && (
+        {slot.bookings_count > 0 && (
           <div className="mb-4 space-y-2">
             {(['time', 'price', 'deadline'] as const).map(subject => (
               <div
@@ -75,6 +73,7 @@ export function EditSlotDialog({slot, workoutTypes, locationOptions}: EditSlotDi
           locationOptions={locationOptions}
           slotId={slot.id}
           initialData={initialData}
+          fixedStart={slot.state.kind === 'started' ? slot.kyiv_start : undefined}
           onSuccess={() => setOpen(false)}
         />
       </DialogContent>

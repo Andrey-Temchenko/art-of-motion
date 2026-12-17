@@ -1037,6 +1037,16 @@
           "uk": "Цього слоту вже не існує. Оновіть сторінку",
           "ru": "Этого слота больше не существует. Обновите страницу",
           "en": "This slot no longer exists. Please refresh the page"
+        },
+        "startedCannotCancel": {
+          "uk": "Тренування вже почалося, слот не можна скасувати",
+          "ru": "Тренировка уже началась, слот нельзя отменить",
+          "en": "The workout has already started, so the slot cannot be cancelled"
+        },
+        "startedCannotMove": {
+          "uk": "Тренування вже почалося, час початку не можна змінити",
+          "ru": "Тренировка уже началась, время начала нельзя изменить",
+          "en": "The workout has already started, so its start cannot be changed"
         }
       },
       "form": {
@@ -1524,9 +1534,9 @@
           "en": "Make changes to the workout slot."
         },
         "timeWarning": {
-          "uk": "Увага: у цього слоту вже є записи. Зміна часу вимагатиме від вас ручного повідомлення клієнтів.",
-          "ru": "Внимание: у этого слота уже есть записи. Изменение времени потребует от вас ручного уведомления клиентов.",
-          "en": "Warning: this slot already has bookings. Changing the time will require you to manually notify the clients."
+          "uk": "Увага: у цього слоту вже є записи. Якщо ви зміните час, клуб або тренування, повідомте клієнтів вручну.",
+          "ru": "Внимание: у этого слота уже есть записи. Если вы измените время, клуб или тренировку, уведомите клиентов вручную.",
+          "en": "Warning: this slot already has bookings. If you change the time, the club or the workout, you must notify the clients manually."
         },
         "priceWarning": {
           "uk": "Увага: зміна ціни для слоту з існуючими записами змінить історичні показники доходу.",
@@ -1872,6 +1882,11 @@
       "uk": "Не знайдено. Оновіть сторінку",
       "ru": "Не найдено. Обновите страницу",
       "en": "Not found. Please refresh the page"
+    },
+    "SLOT_CANCELLED": {
+      "uk": "Цей слот скасовано, його вже не можна змінити",
+      "ru": "Этот слот отменён, его уже нельзя изменить",
+      "en": "This slot is cancelled and can no longer be changed"
     },
     "OVERLAP": {
       "uk": "На цей час уже заплановано інше тренування",

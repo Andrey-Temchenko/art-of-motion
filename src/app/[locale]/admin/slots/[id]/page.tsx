@@ -74,7 +74,7 @@ export default async function SlotDetailsPage({params}: SlotDetailsPageProps) {
         {slotDetails.state.kind !== 'cancelled' && (
           <div className="flex items-center gap-2">
             <EditSlotDialog slot={slotDetails} workoutTypes={localizedWorkoutTypes} locationOptions={locationOptions} />
-            <CancelSlotButton slotId={slotDetails.id} />
+            {slotDetails.state.kind !== 'started' && <CancelSlotButton slotId={slotDetails.id} />}
           </div>
         )}
       </div>

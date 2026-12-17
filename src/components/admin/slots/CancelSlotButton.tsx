@@ -29,7 +29,11 @@ export function CancelSlotButton({slotId}: CancelSlotButtonProps) {
   const dictionary = useDictionary();
   const dict = dictionary.admin.slotDetailsPage;
   const resultTexts = dictionary.admin.slotsPage.actionResult;
-  const errorTexts = {...dictionary.actionErrors, NOT_FOUND: resultTexts.notFound};
+  const errorTexts = {
+    ...dictionary.actionErrors,
+    NOT_FOUND: resultTexts.notFound,
+    STARTED: resultTexts.startedCannotCancel
+  };
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
 

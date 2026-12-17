@@ -9,6 +9,7 @@ import type {SlotStatusType} from '@/constants/slotStatus';
 import type {Database} from '@/types/database.types';
 
 import {createClient as createServerClient} from '@/lib/supabase/server';
+import type {CreateSlotInput} from '@/lib/validators/slots';
 
 import {cancelAdminSlot, createSlot, getAdminSlots, getSlotDetails, updateAdminSlot} from '@/services/slotService';
 import {DomainError} from '@/services/types';
@@ -34,7 +35,7 @@ const admin = createClient<Database>(supabaseUrl, process.env.NEXT_PUBLIC_SUPABA
 const client = createClient<Database>(supabaseUrl, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, noSession);
 
 /** What the slot form sends. The dates are past ones, clear of the seeded slots around now. */
-const SLOT = {
+const SLOT: CreateSlotInput = {
   workout_type_id: SEED_WORKOUT_TYPE_ID,
   location: CLUB_LOCATION.ALPHA,
   kyiv_start: '2026-07-29T18:00',
@@ -43,6 +44,14 @@ const SLOT = {
   price: PRICE,
   cancellation_deadline_hours: 24
 };
+
+/** Around the start of `SLOT`, which is also where `existingSlot` puts a slot by default. */
+const BEFORE_START = new Date('2026-07-29T14:59:59.999Z');
+const AT_START = new Date('2026-07-29T15:00:00Z');
+const AFTER_START = new Date('2026-07-29T15:00:00.001Z');
+
+/** The database compares a slot's start with its own clock, so a slot that a test cancels is years ahead. */
+const FUTURE = {start: '2032-07-28T15:00:00Z', end: '2032-07-28T16:00:00Z'};
 
 /** The one slot this test has in the database, with its times as exact moments. */
 async function storedSlot() {
@@ -135,21 +144,25 @@ async function existingTemplate() {
 }
 
 /** Saves the slot as the edit form does: what the form was opened with, and the admin's change. */
-async function saveWith(slotId: string, change: Partial<typeof SLOT>) {
+async function saveWith(slotId: string, change: Partial<CreateSlotInput>, now = BEFORE_START) {
   const shown = await getSlotDetails(slotId);
   if (!shown) throw new Error(`slot ${slotId} does not exist`);
   const {workout_type_id, location, kyiv_start, duration_minutes, max_capacity, price, cancellation_deadline_hours} =
     shown;
-  await updateAdminSlot(slotId, {
-    workout_type_id,
-    location,
-    kyiv_start,
-    duration_minutes,
-    max_capacity,
-    price,
-    cancellation_deadline_hours,
-    ...change
-  });
+  await updateAdminSlot(
+    slotId,
+    {
+      workout_type_id,
+      location,
+      kyiv_start,
+      duration_minutes,
+      max_capacity,
+      price,
+      cancellation_deadline_hours,
+      ...change
+    },
+    now
+  );
 }
 
 beforeAll(async () => {
@@ -332,7 +345,7 @@ describe('an admin works with a booked slot', () => {
   });
 
   it('cancels it with all its bookings', async () => {
-    const slotId = await existingSlot({});
+    const slotId = await existingSlot(FUTURE);
     await bookedByBoth(slotId);
 
     await cancelAdminSlot(slotId);
@@ -362,11 +375,147 @@ describe('an admin works with a booked slot', () => {
   });
 });
 
-describe('an admin sees how full a slot is and its state', () => {
-  const BEFORE_START = new Date('2026-07-29T14:59:59.999Z');
-  const AT_START = new Date('2026-07-29T15:00:00Z');
-  const AFTER_START = new Date('2026-07-29T15:00:00.001Z');
+describe('an admin edits a slot that has started', () => {
+  it.each([
+    {what: 'into the future', kyiv_start: '2032-07-28T18:00'},
+    {what: 'by a quarter of an hour', kyiv_start: '2026-07-29T18:15'},
+    {what: 'into the past', kyiv_start: '2026-07-28T18:00'}
+  ])('is refused to move it $what, from the moment of its start', async ({kyiv_start}) => {
+    const slotId = await existingSlot({});
+    const before = await storedSlot();
 
+    await expect(saveWith(slotId, {kyiv_start, max_capacity: 7}, AT_START)).rejects.toMatchObject({
+      name: 'DomainError',
+      code: 'STARTED'
+    });
+
+    await expect(storedSlot()).resolves.toEqual(before);
+  });
+
+  it('can still move it a moment before its start', async () => {
+    const slotId = await existingSlot({});
+
+    await saveWith(slotId, {kyiv_start: '2026-07-29T18:15'}, BEFORE_START);
+
+    await expect(storedSlot()).resolves.toMatchObject({start: '2026-07-29T15:15:00.000Z'});
+  });
+
+  it('corrects everything but the start, which stays the exact moment it was', async () => {
+    // The form shows no seconds.
+    const slotId = await existingSlot({start: '2026-07-29T14:07:42.500Z', end: '2026-07-29T15:07:42.500Z'});
+    await bookedByBoth(slotId);
+    const {data: otherWorkout, error} = await serviceRole
+      .from('workout_types')
+      .select('id')
+      .neq('id', SEED_WORKOUT_TYPE_ID)
+      .limit(1)
+      .single();
+    if (error) throw error;
+    const change = {
+      workout_type_id: otherWorkout.id,
+      location: CLUB_LOCATION.TOP_GUN,
+      max_capacity: 2,
+      cancellation_deadline_hours: 3
+    };
+
+    await saveWith(slotId, {...change, duration_minutes: 45}, AFTER_START);
+
+    await expect(storedSlot()).resolves.toMatchObject({
+      ...change,
+      start: '2026-07-29T14:07:42.500Z',
+      end: '2026-07-29T14:52:42.500Z'
+    });
+    await expect(storedBookingStatuses(slotId)).resolves.toEqual([BOOKING_STATUS.CONFIRMED, BOOKING_STATUS.CONFIRMED]);
+  });
+
+  it('corrects its price', async () => {
+    const slotId = await existingSlot({});
+
+    await saveWith(slotId, {price: 1234.56}, AFTER_START);
+
+    const details = await getSlotDetails(slotId);
+    // afterEach finds this file's slots by their price.
+    await saveWith(slotId, {price: PRICE}, AFTER_START);
+    expect(details).toMatchObject({price: 1234.56});
+  });
+
+  it('is still refused a capacity below the bookings and a duration that runs into another slot', async () => {
+    const slotId = await existingSlot({});
+    await bookedByBoth(slotId);
+    await existingSlot({start: '2026-07-29T16:30:00Z', end: '2026-07-29T17:30:00Z'});
+
+    await expect(saveWith(slotId, {max_capacity: 1}, AFTER_START)).rejects.toMatchObject({
+      code: 'CAPACITY_BELOW_BOOKINGS'
+    });
+    await expect(saveWith(slotId, {duration_minutes: 120}, AFTER_START)).rejects.toMatchObject({code: 'OVERLAP'});
+  });
+});
+
+describe('an admin edits a slot that is cancelled', () => {
+  it.each([
+    {what: 'a new capacity', change: {max_capacity: 7}, now: BEFORE_START},
+    {what: 'a new start', change: {kyiv_start: '2026-07-30T18:00'}, now: BEFORE_START},
+    {what: 'no change at all', change: {}, now: BEFORE_START},
+    {what: 'a new start, after the old one', change: {kyiv_start: '2026-07-30T18:00'}, now: AFTER_START}
+  ])('is refused $what', async ({change, now}) => {
+    const slotId = await existingSlot({status: SLOT_STATUS.CANCELLED});
+    const before = await storedSlot();
+
+    await expect(saveWith(slotId, change, now)).rejects.toMatchObject({name: 'DomainError', code: 'SLOT_CANCELLED'});
+
+    await expect(storedSlot()).resolves.toEqual(before);
+  });
+});
+
+describe('an admin cancels a slot that has started', () => {
+  it('is refused, and the slot and its bookings stay as they were', async () => {
+    const slotId = await existingSlot({});
+    await bookedByBoth(slotId);
+    const before = await storedSlot();
+
+    await expect(cancelAdminSlot(slotId)).rejects.toMatchObject({name: 'DomainError', code: 'STARTED'});
+
+    await expect(storedSlot()).resolves.toEqual(before);
+    await expect(storedBookingStatuses(slotId)).resolves.toEqual([BOOKING_STATUS.CONFIRMED, BOOKING_STATUS.CONFIRMED]);
+  });
+
+  it.each([
+    {what: 'a direct update', change: {}},
+    {
+      what: 'a direct update that also moves it into the future',
+      change: {start_time: FUTURE.start, end_time: FUTURE.end}
+    }
+  ])('is refused by the database after $what, past the service', async ({change}) => {
+    const slotId = await existingSlot({});
+    await bookedByBoth(slotId);
+    const before = await storedSlot();
+
+    const {error} = await admin
+      .from('slots')
+      .update({status: SLOT_STATUS.CANCELLED, ...change})
+      .eq('id', slotId);
+
+    expect(error).toMatchObject({code: 'P0007', message: 'SLOT_STARTED'});
+    await expect(storedSlot()).resolves.toEqual(before);
+    await expect(storedBookingStatuses(slotId)).resolves.toEqual([BOOKING_STATUS.CONFIRMED, BOOKING_STATUS.CONFIRMED]);
+  });
+});
+
+describe('an admin cancels a slot that is already cancelled', () => {
+  it.each([
+    {when: 'before its start', times: FUTURE},
+    {when: 'after its start', times: {}}
+  ])('succeeds $when and changes nothing', async ({times}) => {
+    const slotId = await existingSlot({...times, status: SLOT_STATUS.CANCELLED});
+    const before = await storedSlot();
+
+    await expect(cancelAdminSlot(slotId)).resolves.toBeUndefined();
+
+    await expect(storedSlot()).resolves.toEqual(before);
+  });
+});
+
+describe('an admin sees how full a slot is and its state', () => {
   it('in the slot list and on the slot page, with cancelled bookings left out', async () => {
     const slotId = await existingSlot({});
     await bookedByBoth(slotId);
@@ -429,12 +578,12 @@ describe('an admin sees how full a slot is and its state', () => {
   });
 
   it('shows a full slot as cancelled after cancelling it, with no places taken', async () => {
-    const slotId = await existingSlot({capacity: 2});
+    const slotId = await existingSlot({...FUTURE, capacity: 2});
     await bookedByBoth(slotId);
 
     await cancelAdminSlot(slotId);
 
-    await expect(getSlotDetails(slotId, BEFORE_START)).resolves.toMatchObject({
+    await expect(getSlotDetails(slotId)).resolves.toMatchObject({
       bookings_count: 0,
       state: {kind: 'cancelled'}
     });
@@ -476,7 +625,7 @@ describe('a client who reaches the admin functions', () => {
   });
 
   it('cannot cancel a slot: it fails, and the slot and its bookings stay', async () => {
-    const slotId = await existingSlot({});
+    const slotId = await existingSlot(FUTURE);
     await bookedByBoth(slotId);
     const before = await storedSlot();
 
