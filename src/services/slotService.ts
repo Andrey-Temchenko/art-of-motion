@@ -133,7 +133,7 @@ export async function cancelAdminSlot(slotId: string, repos = getRepositories())
 
 /**
  * Saves an admin's edit. A cancelled slot takes none, and one that has started keeps its start, so
- * that visits do not turn back into upcoming bookings; `now` is a parameter for tests.
+ * that started bookings do not become upcoming again; `now` is a parameter for tests.
  */
 export async function updateAdminSlot(
   slotId: string,

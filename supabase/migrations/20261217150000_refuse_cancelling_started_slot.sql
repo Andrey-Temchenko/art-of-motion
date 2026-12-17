@@ -2,7 +2,7 @@
 -- A slot that has started cannot be cancelled (#95).
 --
 -- Cancelling a slot cancels every confirmed booking on it, so cancelling one
--- that has started removes real visits from the attendance numbers.
+-- that has started removes started bookings from the attendance numbers.
 -- cancel_booking already refuses an admin who cancels one such booking; this
 -- closes the same hole for the whole slot.
 --
