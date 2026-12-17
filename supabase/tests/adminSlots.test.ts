@@ -4,13 +4,15 @@ import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest
 import {BOOKING_STATUS} from '@/constants/bookingStatus';
 import {CLUB_LOCATION} from '@/constants/locations';
 import {SLOT_STATUS} from '@/constants/slotStatus';
+import type {SlotStatusType} from '@/constants/slotStatus';
 
 import type {Database} from '@/types/database.types';
 
 import {createClient as createServerClient} from '@/lib/supabase/server';
 
-import {cancelAdminSlot, createSlot, getSlotDetails, updateAdminSlot} from '@/services/slotService';
+import {cancelAdminSlot, createSlot, getAdminSlots, getSlotDetails, updateAdminSlot} from '@/services/slotService';
 import {DomainError} from '@/services/types';
+import type {SlotState} from '@/services/types';
 
 // The service works as the signed-in person, so RLS applies: the admin, unless a test signs in the client.
 vi.mock('@/lib/supabase/server', () => ({createClient: vi.fn()}));
@@ -55,13 +57,17 @@ async function existingSlot({
   end = '2026-07-29T16:00:00Z',
   templateId,
   occurrenceDate,
-  deadlineHours
+  deadlineHours,
+  capacity = 10,
+  status = SLOT_STATUS.SCHEDULED
 }: {
   start?: string;
   end?: string;
   templateId?: string;
   occurrenceDate?: string;
   deadlineHours?: number;
+  capacity?: number;
+  status?: SlotStatusType;
 }) {
   const {data, error} = await serviceRole
     .from('slots')
@@ -70,9 +76,9 @@ async function existingSlot({
       location: CLUB_LOCATION.ALPHA,
       start_time: start,
       end_time: end,
-      max_capacity: 10,
+      max_capacity: capacity,
       price: PRICE,
-      status: SLOT_STATUS.SCHEDULED,
+      status,
       slot_template_id: templateId,
       occurrence_date: occurrenceDate,
       cancellation_deadline_hours: deadlineHours
@@ -92,6 +98,15 @@ async function bookedByBoth(slotId: string) {
       status: BOOKING_STATUS.CONFIRMED
     }))
   );
+  if (error) throw error;
+}
+
+async function cancelBookingOf(slotId: string, clientId: string) {
+  const {error} = await serviceRole
+    .from('bookings')
+    .update({status: BOOKING_STATUS.CANCELLED})
+    .eq('slot_id', slotId)
+    .eq('client_id', clientId);
   if (error) throw error;
 }
 
@@ -344,6 +359,85 @@ describe('an admin works with a booked slot', () => {
     const {error} = await serviceRole.from('slots').delete().eq('id', otherSlotId);
     if (error) throw error;
     await expect(storedSlot()).resolves.toMatchObject({id: slotId, start: '2026-07-29T15:00:00.000Z'});
+  });
+});
+
+describe('an admin sees how full a slot is and its state', () => {
+  const BEFORE_START = new Date('2026-07-29T14:59:59.999Z');
+  const AT_START = new Date('2026-07-29T15:00:00Z');
+  const AFTER_START = new Date('2026-07-29T15:00:00.001Z');
+
+  it('in the slot list and on the slot page, with cancelled bookings left out', async () => {
+    const slotId = await existingSlot({});
+    await bookedByBoth(slotId);
+    await cancelBookingOf(slotId, SEED_CLIENT.id);
+
+    const slots = await getAdminSlots(BEFORE_START);
+
+    expect(slots.find(slot => slot.id === slotId)).toMatchObject({bookings_count: 1});
+    await expect(getSlotDetails(slotId, BEFORE_START)).resolves.toMatchObject({bookings_count: 1});
+  });
+
+  // Two bookings on every slot, so a capacity of 2 makes it full.
+  it.each<{what: string; slot: {capacity: number; status?: SlotStatusType}; now: Date; state: SlotState['kind']}>([
+    {what: 'with a free place', slot: {capacity: 3}, now: BEFORE_START, state: 'bookable'},
+    {what: 'without a free place', slot: {capacity: 2}, now: BEFORE_START, state: 'full'},
+    {what: 'at the moment of its start', slot: {capacity: 3}, now: AT_START, state: 'started'},
+    {what: 'that is full, at the moment of its start', slot: {capacity: 2}, now: AT_START, state: 'started'},
+    {
+      what: 'that is completed',
+      slot: {capacity: 3, status: SLOT_STATUS.COMPLETED},
+      now: BEFORE_START,
+      state: 'started'
+    },
+    {
+      what: 'that is cancelled',
+      slot: {capacity: 3, status: SLOT_STATUS.CANCELLED},
+      now: BEFORE_START,
+      state: 'cancelled'
+    },
+    {
+      what: 'that is full and cancelled',
+      slot: {capacity: 2, status: SLOT_STATUS.CANCELLED},
+      now: BEFORE_START,
+      state: 'cancelled'
+    },
+    {
+      what: 'that is cancelled, at the moment of its start',
+      slot: {capacity: 3, status: SLOT_STATUS.CANCELLED},
+      now: AT_START,
+      state: 'cancelled'
+    }
+  ])('shows a slot $what as $state, in the list and on its page', async ({slot, now, state}) => {
+    const slotId = await existingSlot(slot);
+    await bookedByBoth(slotId);
+
+    const slots = await getAdminSlots(now);
+
+    const expected = {bookings_count: 2, state: {kind: state}};
+    expect(slots.find(listed => listed.id === slotId)).toMatchObject(expected);
+    await expect(getSlotDetails(slotId, now)).resolves.toMatchObject(expected);
+  });
+
+  it('leaves a slot that has started out of the list, and its page shows it as started', async () => {
+    const slotId = await existingSlot({});
+
+    const slots = await getAdminSlots(AFTER_START);
+
+    expect(slots.map(slot => slot.id)).not.toContain(slotId);
+    await expect(getSlotDetails(slotId, AFTER_START)).resolves.toMatchObject({state: {kind: 'started'}});
+  });
+
+  it('shows a full slot as cancelled after cancelling it, with no places taken', async () => {
+    const slotId = await existingSlot({capacity: 2});
+    await bookedByBoth(slotId);
+
+    await cancelAdminSlot(slotId);
+
+    await expect(getSlotDetails(slotId, BEFORE_START)).resolves.toMatchObject({
+      bookings_count: 0,
+      state: {kind: 'cancelled'}
+    });
   });
 });
 

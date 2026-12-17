@@ -1,5 +1,4 @@
 import type {ClubLocationType} from '@/constants/locations';
-import type {SlotStatusType} from '@/constants/slotStatus';
 
 export type DashboardStats = {
   totalUsers: number;
@@ -22,6 +21,19 @@ export type AdminClientData = {
   lastBookingAt: string | null;
 };
 
+/**
+ * What the admin pages show about a slot. The first case that fits wins, in this order: a
+ * cancelled slot stays cancelled after its start, and a full one is started once it begins.
+ */
+export type SlotState =
+  | {kind: 'cancelled'}
+  /** Its start has been reached, or it is completed. */
+  | {kind: 'started'}
+  /** Scheduled and not started, but every place is taken. */
+  | {kind: 'full'}
+  /** Scheduled and not started, with a free place. */
+  | {kind: 'bookable'};
+
 export type ProcessedAdminSlot = {
   id: string;
   location: string;
@@ -29,8 +41,9 @@ export type ProcessedAdminSlot = {
   end_time: string;
   max_capacity: number;
   price: number;
-  status: SlotStatusType;
+  state: SlotState;
   workout_title_key: string;
+  /** Confirmed bookings only. */
   bookings_count: number;
 };
 
@@ -112,9 +125,11 @@ export type ProcessedAdminSlotDetails = {
   max_capacity: number;
   price: number;
   cancellation_deadline_hours: number;
-  status: SlotStatusType;
+  state: SlotState;
   workout_type_id: string;
   workout_title_key: string;
+  /** Confirmed bookings only. */
+  bookings_count: number;
   bookings: ProcessedAdminBooking[];
 };
 

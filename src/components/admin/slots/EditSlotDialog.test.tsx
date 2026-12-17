@@ -5,7 +5,6 @@ import {describe, expect, it, vi} from 'vitest';
 
 import {BOOKING_STATUS} from '@/constants/bookingStatus';
 import {CLUB_LOCATION} from '@/constants/locations';
-import {SLOT_STATUS} from '@/constants/slotStatus';
 
 import {DictionaryProvider} from '@/providers/dictionaryProvider';
 
@@ -39,9 +38,10 @@ async function openDialog(bookings: ProcessedAdminBooking[]) {
     max_capacity: 10,
     price: 500,
     cancellation_deadline_hours: 12,
-    status: SLOT_STATUS.SCHEDULED,
+    state: {kind: 'bookable'},
     workout_type_id: '33333333-3333-4333-8333-333333333333',
     workout_title_key: 'mfr',
+    bookings_count: bookings.length,
     bookings
   };
   render(
