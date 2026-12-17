@@ -56,6 +56,10 @@ _Avoid_: Restore, reactivation
 A client or an admin calling off one booking.
 _Avoid_: Unbooking, deletion
 
+**Lost place**:
+A booking cancelled by the cancellation of its slot; an admin warns these clients by hand.
+_Avoid_: Affected booking
+
 **Cancellation deadline**:
 The moment before a slot's start after which a client may no longer cancel their booking; it does not bind admins.
 _Avoid_: Cancellation window, cutoff
