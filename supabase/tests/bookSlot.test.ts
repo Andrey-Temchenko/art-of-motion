@@ -1,6 +1,7 @@
 import {createClient} from '@supabase/supabase-js';
 import {afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 
+import {BOOKING_CANCELLED_BY} from '@/constants/bookingCancelledBy';
 import {BOOKING_OUTCOME} from '@/constants/bookingOutcome';
 import type {BookingStatusType} from '@/constants/bookingStatus';
 import {BOOKING_STATUS} from '@/constants/bookingStatus';
@@ -94,9 +95,14 @@ async function startTimeOf(slotId: string): Promise<string> {
   return data.start_time;
 }
 
-/** Records a booking the way a trusted context (seed, service role) does, outside book_slot. */
+/** Records a booking the way a trusted context (seed, service role) does, outside book_slot. A cancelled one was cancelled by its holder. */
 async function holdBooking(slotId: string, holderId: string, status: BookingStatusType) {
-  const {error} = await admin.from('bookings').insert({slot_id: slotId, client_id: holderId, status});
+  const {error} = await admin.from('bookings').insert({
+    slot_id: slotId,
+    client_id: holderId,
+    status,
+    cancelled_by: status === BOOKING_STATUS.CANCELLED ? BOOKING_CANCELLED_BY.CLIENT : null
+  });
   if (error) throw error;
 }
 

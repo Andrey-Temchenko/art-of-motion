@@ -1,6 +1,7 @@
 import {createClient} from '@supabase/supabase-js';
 import {afterEach, beforeAll, describe, expect, it} from 'vitest';
 
+import {BOOKING_CANCELLED_BY} from '@/constants/bookingCancelledBy';
 import {BOOKING_OUTCOME} from '@/constants/bookingOutcome';
 import type {BookingStatusType} from '@/constants/bookingStatus';
 import {BOOKING_STATUS} from '@/constants/bookingStatus';
@@ -18,6 +19,8 @@ const SEED_WORKOUT_TYPE_ID = '2335f652-e898-40d7-9486-a6a20f05b91a';
 const DAY_MS = 24 * 60 * 60 * 1000;
 // Postgres insufficient_privilege: the role may not write the table at all.
 const PERMISSION_DENIED = '42501';
+// Postgres check_violation.
+const CHECK_VIOLATION = '23514';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const serviceRole = createClient<Database>(supabaseUrl, process.env.SUPABASE_SECRET_KEY!, {
@@ -68,11 +71,16 @@ async function bookingsOn(slotId: string): Promise<Record<string, BookingStatusT
   return Object.fromEntries(data.map(booking => [booking.client_id, booking.status]));
 }
 
-/** Records a booking the way a trusted context (seed, service role) does, outside the booking functions. */
+/** Records a booking the way a trusted context (seed, service role) does, outside the booking functions. A cancelled one was cancelled by its holder. */
 async function holdBooking(slotId: string, holderId: string, status: BookingStatusType): Promise<string> {
   const {data, error} = await serviceRole
     .from('bookings')
-    .insert({slot_id: slotId, client_id: holderId, status})
+    .insert({
+      slot_id: slotId,
+      client_id: holderId,
+      status,
+      cancelled_by: status === BOOKING_STATUS.CANCELLED ? BOOKING_CANCELLED_BY.CLIENT : null
+    })
     .select('id')
     .single();
   if (error) throw error;
@@ -132,6 +140,32 @@ describe('a signed-in user writing bookings directly', () => {
 
     expect(error?.code).toBe(PERMISSION_DENIED);
     expect(await bookingsOn(slotId)).toEqual({[someoneElseId]: BOOKING_STATUS.CONFIRMED});
+  });
+});
+
+describe('a trusted context writing a booking directly', () => {
+  it.each([
+    {
+      what: 'a cancelled booking without who cancelled it',
+      startsInDays: 97,
+      status: BOOKING_STATUS.CANCELLED,
+      by: null
+    },
+    {
+      what: 'a confirmed booking with who cancelled it',
+      startsInDays: 98,
+      status: BOOKING_STATUS.CONFIRMED,
+      by: BOOKING_CANCELLED_BY.CLIENT
+    }
+  ])('is refused $what', async ({startsInDays, status, by}) => {
+    const slotId = await createSlot(startsInDays);
+
+    const {error} = await serviceRole
+      .from('bookings')
+      .insert({slot_id: slotId, client_id: clientId, status, cancelled_by: by});
+
+    expect(error?.code).toBe(CHECK_VIOLATION);
+    expect(await bookingsOn(slotId)).toEqual({});
   });
 });
 

@@ -130,7 +130,7 @@ export interface ISlotRepository {
   insertSlot(slotData: CreateSlotData): Promise<void>;
   updateSlotStatus(slotId: string, status: SlotStatusType): Promise<void>;
   updateSlot(slotId: string, slotData: UpdateSlotData): Promise<void>;
-  getAdminSlotsList(): Promise<RawSlotData[]>;
+  getAdminSlotsList(startsFrom: string): Promise<RawSlotData[]>;
   getScheduleSlotsList(periodStart: string, periodEnd: string): Promise<RawScheduleSlotData[]>;
   getAdminSlotDetails(slotId: string): Promise<RawAdminSlotDetails | null>;
 }

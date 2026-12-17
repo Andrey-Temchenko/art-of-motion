@@ -1,5 +1,5 @@
+import type {BookingCancelledByType} from '@/constants/bookingCancelledBy';
 import type {ClubLocationType} from '@/constants/locations';
-import type {SlotStatusType} from '@/constants/slotStatus';
 
 export type DashboardStats = {
   totalUsers: number;
@@ -22,6 +22,19 @@ export type AdminClientData = {
   lastBookingAt: string | null;
 };
 
+/**
+ * What the admin pages show about a slot. The first case that fits wins, in this order: a
+ * cancelled slot stays cancelled after its start, and a full one is started once it begins.
+ */
+export type SlotState =
+  | {kind: 'cancelled'}
+  /** Its start has been reached, or it is completed. */
+  | {kind: 'started'}
+  /** Scheduled and not started, but every place is taken. */
+  | {kind: 'full'}
+  /** Scheduled and not started, with a free place. */
+  | {kind: 'bookable'};
+
 export type ProcessedAdminSlot = {
   id: string;
   location: string;
@@ -29,8 +42,9 @@ export type ProcessedAdminSlot = {
   end_time: string;
   max_capacity: number;
   price: number;
-  status: SlotStatusType;
+  state: SlotState;
   workout_title_key: string;
+  /** Confirmed bookings only. */
   bookings_count: number;
 };
 
@@ -48,7 +62,8 @@ export type ProcessedScheduleSlot = {
 
 /**
  * What the client may do about a slot on the schedule right now. Only book_slot decides a booking;
- * this is what the schedule shows. The TypeScript copy of "bookable" goes away with #7.
+ * this is what the schedule shows. The TypeScript copy of "bookable" stays for display:
+ * schedule_slots compares nothing with the current time on purpose.
  */
 export type Bookability =
   /**
@@ -60,7 +75,9 @@ export type Bookability =
   | {kind: 'full'}
   /** Scheduled and not started, and the client already holds a place on it, even the last one. */
   | {kind: 'booked_by_you'}
-  /** Cancelled, completed or already started. */
+  /** Called off by an admin, whether or not its start has been reached. */
+  | {kind: 'cancelled'}
+  /** Completed or already started. */
   | {kind: 'not_bookable'};
 
 export type GroupedScheduleSlots = Record<string, ProcessedScheduleSlot[]>;
@@ -76,7 +93,7 @@ export type Cancelability =
   | {kind: 'past_deadline'; deadlineHours: number}
   /** Confirmed, and the slot has begun. */
   | {kind: 'started'}
-  | {kind: 'cancelled'};
+  | {kind: 'cancelled'; by: BookingCancelledByType};
 
 export type ProcessedClientBooking = {
   id: string;
@@ -91,9 +108,19 @@ export type ProcessedClientBooking = {
   };
 };
 
+export type ClientBookings = {
+  /** Still ahead of the client, earliest first. */
+  upcoming: ProcessedClientBooking[];
+  /** Started or cancelled, latest start first. */
+  history: ProcessedClientBooking[];
+};
+
+/** Whether a booking holds its place, or who cancelled it. */
+export type BookingState = {kind: 'confirmed'} | {kind: 'cancelled'; by: BookingCancelledByType};
+
 export type ProcessedAdminBooking = {
   id: string;
-  status: string;
+  state: BookingState;
   createdAt: string;
   clientName: string | null;
   clientEmail: string | null;
@@ -112,10 +139,17 @@ export type ProcessedAdminSlotDetails = {
   max_capacity: number;
   price: number;
   cancellation_deadline_hours: number;
-  status: SlotStatusType;
+  state: SlotState;
   workout_type_id: string;
   workout_title_key: string;
+  /** Confirmed bookings only. */
+  bookings_count: number;
   bookings: ProcessedAdminBooking[];
+  /**
+   * The bookings cancelled together with the slot: whom the admin has to warn. Empty while the slot
+   * is not cancelled.
+   */
+  lost_places: ProcessedAdminBooking[];
 };
 
 export type UpdateSlotInput = {
@@ -133,6 +167,8 @@ export type DomainErrorCode =
   | 'OVERLAP'
   | 'NOT_FOUND'
   | 'CAPACITY_BELOW_BOOKINGS'
+  | 'STARTED'
+  | 'SLOT_CANCELLED'
   | 'OCCURRENCE_UNAVAILABLE'
   | 'INVALID_CREDENTIALS'
   | 'EMAIL_TAKEN'

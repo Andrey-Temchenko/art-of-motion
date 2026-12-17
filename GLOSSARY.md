@@ -27,7 +27,7 @@ Two slots that are not cancelled and share any moment of time, at any club; the 
 _Avoid_: Conflict, clash
 
 **Slot cancellation**:
-An admin calling off a whole slot, which cancels every booking on it.
+An admin calling off a whole slot before it starts, which cancels every booking on it.
 _Avoid_: Slot deletion
 
 **Template**:
@@ -56,10 +56,14 @@ _Avoid_: Restore, reactivation
 A client or an admin calling off one booking.
 _Avoid_: Unbooking, deletion
 
+**Lost place**:
+A booking cancelled by the cancellation of its slot; an admin warns these clients by hand.
+_Avoid_: Affected booking
+
 **Cancellation deadline**:
 The moment before a slot's start after which a client may no longer cancel their booking; it does not bind admins.
 _Avoid_: Cancellation window, cutoff
 
 **Started**:
-A booking whose slot has already begun.
+A slot that has already begun, or a booking on such a slot.
 _Avoid_: Completed (that word belongs to the slot's own status), past

@@ -14,7 +14,7 @@ import type {ProcessedSlotTemplate} from '@/services/types';
 
 import {deleteSlotTemplateAction, toggleSlotTemplateActiveAction} from '@/actions/adminSlotTemplates';
 
-import uk from '@/locales/generated/uk.json';
+import en from '@/locales/generated/en.json';
 
 import {TemplatesTable} from './TemplatesTable';
 
@@ -36,7 +36,7 @@ vi.mock('sonner', () => ({
 const TEMPLATE: ProcessedSlotTemplate = {
   id: '22222222-2222-4222-8222-222222222222',
   workout_type_id: '33333333-3333-4333-8333-333333333333',
-  workout_title_key: 'Бокс',
+  workout_title_key: 'Boxing',
   location: CLUB_LOCATION.ALPHA,
   day_of_week: DAY_OF_WEEK.MONDAY,
   start_time_local: '18:00:00',
@@ -50,13 +50,13 @@ const TEMPLATE: ProcessedSlotTemplate = {
 };
 
 const FAILURES = [
-  {code: 'VALIDATION' as const, text: 'Дані не прийнято. Перевірте їх і спробуйте ще раз'},
-  {code: 'UNEXPECTED' as const, text: 'Щось пішло не так. Спробуйте пізніше'}
+  {code: 'VALIDATION' as const, text: 'The data was not accepted. Check it and try again'},
+  {code: 'UNEXPECTED' as const, text: 'Something went wrong. Please try again later'}
 ];
 
 function renderTable(template = TEMPLATE) {
   render(
-    <DictionaryProvider dict={uk}>
+    <DictionaryProvider dict={en}>
       <RedirectCatcher>
         <TemplatesTable templates={[template]} workoutTypes={[]} locationOptions={[]} />
       </RedirectCatcher>
@@ -71,9 +71,9 @@ function toggle() {
 
 async function deleteTemplate() {
   renderTable();
-  fireEvent.click(screen.getByRole('button', {name: 'Видалити шаблон'}));
+  fireEvent.click(screen.getByRole('button', {name: 'Delete Template'}));
   const dialog = await screen.findByRole('alertdialog');
-  fireEvent.click(within(dialog).getByRole('button', {name: 'Видалити шаблон'}));
+  fireEvent.click(within(dialog).getByRole('button', {name: 'Delete Template'}));
 }
 
 describe('TemplatesTable', () => {
@@ -88,18 +88,18 @@ describe('TemplatesTable', () => {
   // These tests run in America/New_York, where midnight in UTC is still the day before.
   it.each([
     {what: 'both its dates', start: '2026-08-01', end: '2026-12-31', period: '01.08.2026- 31.12.2026'},
-    {what: 'no end date', start: '2027-01-01', end: null, period: '01.01.2027- Безстроково'}
+    {what: 'no end date', start: '2027-01-01', end: null, period: '01.01.2027- Indefinite'}
   ])('shows the period of a template with $what as it is stored', ({start, end, period}) => {
     renderTable({...TEMPLATE, recurrence_start_date: start, recurrence_end_date: end});
 
-    const column = screen.getAllByRole('columnheader').findIndex(header => header.textContent === 'Період');
+    const column = screen.getAllByRole('columnheader').findIndex(header => header.textContent === 'Period');
     expect(screen.getAllByRole('cell')[column]).toHaveTextContent(period);
   });
 
   describe('activating and deactivating a template', () => {
     it.each([
-      {isActive: true, text: 'Шаблон активовано'},
-      {isActive: false, text: 'Шаблон деактивовано'}
+      {isActive: true, text: 'Template activated'},
+      {isActive: false, text: 'Template deactivated'}
     ])('says which of the two happened when the template is now active: $isActive', async ({isActive, text}) => {
       vi.mocked(toggleSlotTemplateActiveAction).mockResolvedValue({success: true, data: isActive});
 
@@ -124,7 +124,7 @@ describe('TemplatesTable', () => {
 
       toggle();
 
-      await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Щось пішло не так. Спробуйте пізніше'));
+      await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Something went wrong. Please try again later'));
     });
 
     it('lets the redirect to sign in through without an error message', async () => {
@@ -144,7 +144,7 @@ describe('TemplatesTable', () => {
 
       await deleteTemplate();
 
-      await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Шаблон видалено'));
+      await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Template deleted'));
       expect(deleteSlotTemplateAction).toHaveBeenCalledWith({templateId: TEMPLATE.id});
     });
 
@@ -163,7 +163,7 @@ describe('TemplatesTable', () => {
 
       await deleteTemplate();
 
-      await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Щось пішло не так. Спробуйте пізніше'));
+      await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Something went wrong. Please try again later'));
     });
 
     it('lets the redirect to sign in through without an error message', async () => {

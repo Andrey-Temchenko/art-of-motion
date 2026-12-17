@@ -5,7 +5,6 @@ import {ROUTES, buildRoute} from '@/config/navigation';
 import {DATE_FORMATS} from '@/constants/dateFormats';
 import {CLUB_LOCATION_VALUES} from '@/constants/locations';
 import {USER_ROLE} from '@/constants/roles';
-import {SLOT_STATUS_VALUES} from '@/constants/slotStatus';
 
 import type {Locale} from '@/lib/i18n/config';
 import {getDictionary} from '@/lib/i18n/getDictionary';
@@ -17,6 +16,7 @@ import {getAdminSlots} from '@/services/slotService';
 import {getWorkoutTypes} from '@/services/workoutTypeService';
 
 import {CreateSlotDialog} from '@/components/admin/slots/CreateSlotDialog';
+import {SlotStateBadge} from '@/components/admin/slots/SlotStateBadge';
 
 export default async function AdminSlotsPage(props: {params: Promise<{locale: Locale}>}) {
   const {locale} = await props.params;
@@ -75,8 +75,6 @@ export default async function AdminSlotsPage(props: {params: Promise<{locale: Lo
 
                   const locationLabel = getLocationLabel(dict, slot.location);
 
-                  const [STATUS_SCHEDULED, STATUS_CANCELLED] = SLOT_STATUS_VALUES;
-
                   return (
                     <tr key={slot.id} className="hover:bg-muted/50 transition-colors">
                       <td className="px-4 py-3 font-medium">
@@ -93,16 +91,7 @@ export default async function AdminSlotsPage(props: {params: Promise<{locale: Lo
                         {slot.bookings_count} / {slot.max_capacity}
                       </td>
                       <td className="px-4 py-3">
-                        <span
-                          className={`inline-flex items-center rounded px-2 py-0.5 text-xs font-medium ${
-                            slot.status === STATUS_SCHEDULED
-                              ? 'bg-blue-100 text-blue-800'
-                              : slot.status === STATUS_CANCELLED
-                                ? 'bg-red-100 text-red-800'
-                                : 'bg-gray-100 text-gray-800'
-                          }`}>
-                          {slot.status}
-                        </span>
+                        <SlotStateBadge state={slot.state} dict={dict} />
                       </td>
                     </tr>
                   );

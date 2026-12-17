@@ -22,6 +22,7 @@ import {Input} from '@/components/ui/input';
 import {Label} from '@/components/ui/label';
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select';
 
+import {FixedSlotStart} from './FixedSlotStart';
 import {KyivDatePicker} from './KyivDatePicker';
 
 export type WorkoutType = {
@@ -40,14 +41,20 @@ interface SlotFormProps {
   locationOptions: {value: string; label: string}[];
   slotId?: string;
   initialData?: CreateSlotInput;
+  /** The Kyiv start of a slot that can no longer be moved: shown read-only, and the only one sent. */
+  fixedStart?: string;
   onSuccess?: () => void;
 }
 
-export function SlotForm({workoutTypes, locationOptions, slotId, initialData, onSuccess}: SlotFormProps) {
+export function SlotForm({workoutTypes, locationOptions, slotId, initialData, fixedStart, onSuccess}: SlotFormProps) {
   const dictionary = useDictionary();
   const dict = dictionary.admin.slotsPage.form;
   const resultTexts = dictionary.admin.slotsPage.actionResult;
-  const errorTexts = {...dictionary.actionErrors, NOT_FOUND: resultTexts.notFound};
+  const errorTexts = {
+    ...dictionary.actionErrors,
+    NOT_FOUND: resultTexts.notFound,
+    STARTED: resultTexts.startedCannotMove
+  };
   const [isPending, startTransition] = useTransition();
 
   const defaultLocation = locationOptions[0]?.value || CLUB_LOCATION_VALUES[0];
@@ -92,7 +99,10 @@ export function SlotForm({workoutTypes, locationOptions, slotId, initialData, on
     }
   };
 
-  const onSubmit = (slot: CreateSlotInput) => {
+  const onSubmit = (values: CreateSlotInput) => {
+    // The slot may have started while the form was open, after the admin had picked another start.
+    const slot = fixedStart ? {...values, kyiv_start: fixedStart} : values;
+
     startTransition(async () => {
       try {
         const result = slotId ? await editSlotAction({slotId, slot}) : await createSlotAction(slot);
@@ -171,48 +181,52 @@ export function SlotForm({workoutTypes, locationOptions, slotId, initialData, on
         </div>
 
         {/* Date and Time Picker */}
-        <div className="space-y-2">
-          <Label id="slot-form-date-label">{dict.dateTime}</Label>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <KyivDatePicker
-              data-testid="slot-form-date"
-              labelId="slot-form-date-label"
-              value={date}
-              onChange={newDate => changeStart(newDate, time)}
-              placeholder={dict.pickDate}
-              className="sm:w-auto sm:flex-1"
-            />
+        {fixedStart ? (
+          <FixedSlotStart start={fixedStart} label={dict.dateTime} reason={resultTexts.startedCannotMove} />
+        ) : (
+          <div className="space-y-2">
+            <Label id="slot-form-date-label">{dict.dateTime}</Label>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <KyivDatePicker
+                data-testid="slot-form-date"
+                labelId="slot-form-date-label"
+                value={date}
+                onChange={newDate => changeStart(newDate, time)}
+                placeholder={dict.pickDate}
+                className="sm:w-auto sm:flex-1"
+              />
 
-            <div className="flex items-center gap-2">
-              <Select value={hour} onValueChange={v => v && changeStart(date, `${v}:${minute}`)}>
-                <SelectTrigger className="w-[80px]" data-testid="slot-form-hour">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="min-w-[80px]">
-                  {HOURS.map(h => (
-                    <SelectItem key={h} value={h}>
-                      {h}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <span className="font-bold">:</span>
-              <Select value={minute} onValueChange={v => v && changeStart(date, `${hour}:${v}`)}>
-                <SelectTrigger className="w-[80px]" data-testid="slot-form-minute">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="min-w-[80px]">
-                  {minutes.map(m => (
-                    <SelectItem key={m} value={m}>
-                      {m}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <div className="flex items-center gap-2">
+                <Select value={hour} onValueChange={v => v && changeStart(date, `${v}:${minute}`)}>
+                  <SelectTrigger className="w-[80px]" data-testid="slot-form-hour">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="min-w-[80px]">
+                    {HOURS.map(h => (
+                      <SelectItem key={h} value={h}>
+                        {h}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <span className="font-bold">:</span>
+                <Select value={minute} onValueChange={v => v && changeStart(date, `${hour}:${v}`)}>
+                  <SelectTrigger className="w-[80px]" data-testid="slot-form-minute">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="min-w-[80px]">
+                    {minutes.map(m => (
+                      <SelectItem key={m} value={m}>
+                        {m}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
+            {form.formState.errors.kyiv_start && <p className="text-sm text-red-500">{dict.dateRequired}</p>}
           </div>
-          {form.formState.errors.kyiv_start && <p className="text-sm text-red-500">{dict.dateRequired}</p>}
-        </div>
+        )}
         {/* Duration */}
         <div className="space-y-2">
           <Label htmlFor="slot-form-duration">{dict.duration}</Label>

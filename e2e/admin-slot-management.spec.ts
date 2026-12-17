@@ -27,7 +27,15 @@ test.describe.serial('Admin Slot Management', () => {
     await expect(cancelBtn).not.toBeVisible();
     await expect(page.getByTestId('edit-slot-btn')).not.toBeVisible();
 
-    // Now verify the client sees the booking as cancelled
+    // The admin reads whom to warn, and still does after a reload
+    const lostPlaces = page.getByTestId('lost-places');
+    await expect(lostPlaces.getByRole('heading')).toHaveText(/: 1$/);
+    await page.reload();
+    await expect(lostPlaces.getByRole('heading')).toHaveText(/: 1$/);
+    await expect(lostPlaces.getByRole('listitem')).toHaveText(/Test User.*user@test\.com/);
+    await expect(lostPlaces.getByRole('button')).toBeVisible();
+
+    // Now verify the client reads that the studio cancelled the workout
     const userContext = await browser.newContext({storageState: 'playwright/.auth/user.json'});
     const userPage = await userContext.newPage();
 
@@ -36,11 +44,10 @@ test.describe.serial('Admin Slot Management', () => {
     // Navigate to history tab where cancelled bookings appear
     await userPage.getByTestId('tab-history').click();
 
-    // The booking cascaded from slot cancellation should appear as cancelled.
-    // Check for the localized "Cancelled" status text (ru: "Отменено", uk: "Скасовано", en: "Cancelled").
-    await expect(userPage.locator('text=Отменено').first().or(userPage.locator('text=Cancelled').first())).toBeVisible({
-      timeout: 10000
-    });
+    // It is the client's only cancelled booking, so the text belongs to it.
+    await expect(
+      userPage.getByText(/^(Студия отменила тренировку|Студія скасувала тренування|The studio cancelled the workout)$/)
+    ).toBeVisible({timeout: 10000});
 
     await userContext.close();
   });
@@ -131,5 +138,24 @@ test.describe.serial('Admin Slot Management', () => {
     // The edit and cancel buttons should not be visible for a cancelled slot
     await expect(page.getByTestId('edit-slot-btn')).not.toBeVisible();
     await expect(page.getByTestId('cancel-slot-btn')).not.toBeVisible();
+  });
+
+  // Scenario 6: Started slot can be corrected, but not cancelled or moved
+  test('Started slot shows only the edit button, and its start is read-only', async ({page}) => {
+    // The completed slot from seed.sql, two days ago:
+    await page.goto('/admin/slots/aaaa0000-0000-0000-0000-000000000001');
+
+    const editBtn = page.getByTestId('edit-slot-btn');
+    await expect(editBtn).toBeVisible();
+    await expect(page.getByTestId('cancel-slot-btn')).not.toBeVisible();
+
+    await editBtn.click();
+    await expect(page.getByTestId('slot-form-fixed-start')).not.toBeEditable();
+    await expect(page.getByTestId('slot-form-date')).not.toBeVisible();
+
+    await page.getByTestId('slot-form-capacity').fill('9');
+    await page.getByTestId('slot-form-submit-btn').click();
+    await expect(page.getByTestId('edit-dialog-title')).not.toBeVisible();
+    await expect(page.getByText(/ \/ 9$/)).toBeVisible();
   });
 });

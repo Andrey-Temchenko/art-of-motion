@@ -43,7 +43,7 @@ export function MyBookingAction({bookingId, cancelability}: MyBookingActionProps
     case 'cancelled':
       return (
         <div className="bg-muted text-muted-foreground w-full rounded-md py-2 text-center text-sm font-medium">
-          {texts.badges.cancelled}
+          {texts.badges.cancelledBy[cancelability.by]}
         </div>
       );
     case 'started':

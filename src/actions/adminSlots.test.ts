@@ -31,6 +31,7 @@ vi.mock('@/services/slotService', () => ({createSlot: vi.fn(), updateAdminSlot: 
 
 const BOOKING_ID = '22222222-2222-4222-8222-222222222222';
 const STALE_PAGES = [
+  ['/[locale]/admin/slots', 'page'],
   ['/[locale]/admin/slots/[id]', 'page'],
   ['/[locale]/dashboard/my-bookings', 'page'],
   ['/[locale]/dashboard/schedule', 'page']
@@ -48,7 +49,7 @@ afterEach(() => {
 
 describe('cancelBookingAction (the admin cancels a client booking)', () => {
   it.each([BOOKING_OUTCOME.CANCELLED, BOOKING_OUTCOME.ALREADY_CANCELLED])(
-    'answers %s as success data, and refreshes the slot details, my-bookings and schedule pages',
+    'answers %s as success data, and refreshes the slot list, slot details, my-bookings and schedule pages',
     async outcome => {
       vi.mocked(cancelBooking).mockResolvedValue(outcome);
 
@@ -143,7 +144,10 @@ describe('slot actions', () => {
     {name: 'edit', act: edit, service: updateAdminSlot, code: 'OVERLAP' as const},
     {name: 'edit', act: edit, service: updateAdminSlot, code: 'NOT_FOUND' as const},
     {name: 'edit', act: edit, service: updateAdminSlot, code: 'CAPACITY_BELOW_BOOKINGS' as const},
+    {name: 'edit', act: edit, service: updateAdminSlot, code: 'STARTED' as const},
+    {name: 'edit', act: edit, service: updateAdminSlot, code: 'SLOT_CANCELLED' as const},
     {name: 'cancel', act: cancel, service: cancelAdminSlot, code: 'NOT_FOUND' as const},
+    {name: 'cancel', act: cancel, service: cancelAdminSlot, code: 'STARTED' as const},
     {name: 'confirm', act: confirm, service: confirmOccurrence, code: 'OCCURRENCE_UNAVAILABLE' as const},
     {name: 'confirm', act: confirm, service: confirmOccurrence, code: 'OVERLAP' as const}
   ])('$name: answers the refusal $code with its code, and still refreshes the pages', async ({act, service, code}) => {

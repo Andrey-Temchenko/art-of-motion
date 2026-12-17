@@ -13,7 +13,7 @@ import {DictionaryProvider} from '@/providers/dictionaryProvider';
 
 import {createSlotAction, editSlotAction} from '@/actions/adminSlots';
 
-import uk from '@/locales/generated/uk.json';
+import en from '@/locales/generated/en.json';
 
 import {SlotForm} from './SlotForm';
 
@@ -38,7 +38,7 @@ const SLOT: CreateSlotInput = {
   cancellation_deadline_hours: 0
 };
 
-const WORKOUT_TYPES = [{id: SLOT.workout_type_id, title: 'МФР', duration_minutes: 45, default_price: 300}];
+const WORKOUT_TYPES = [{id: SLOT.workout_type_id, title: 'MFR', duration_minutes: 45, default_price: 300}];
 
 const onSuccess = vi.fn();
 
@@ -54,7 +54,7 @@ async function pick(testId: string, option: string) {
 
 function renderForm({slotId, slot}: {slotId?: string; slot?: CreateSlotInput}) {
   render(
-    <DictionaryProvider dict={uk}>
+    <DictionaryProvider dict={en}>
       <RedirectCatcher>
         <SlotForm
           workoutTypes={WORKOUT_TYPES}
@@ -89,7 +89,7 @@ describe('SlotForm', () => {
 
     submit({capacity: '7'});
 
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Слот створено'));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Slot created'));
     expect(createSlotAction).toHaveBeenCalledWith({...SLOT, max_capacity: 7});
     expect(editSlotAction).not.toHaveBeenCalled();
     expect(onSuccess).toHaveBeenCalledOnce();
@@ -100,7 +100,7 @@ describe('SlotForm', () => {
 
     submit({slotId: SLOT_ID, capacity: '7'});
 
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Слот оновлено'));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Slot updated'));
     expect(editSlotAction).toHaveBeenCalledWith({slotId: SLOT_ID, slot: {...SLOT, max_capacity: 7}});
     expect(createSlotAction).not.toHaveBeenCalled();
     expect(onSuccess).toHaveBeenCalledOnce();
@@ -134,7 +134,7 @@ describe('SlotForm', () => {
     expect(screen.getByTestId('slot-form-date')).toHaveTextContent(date);
     expect(screen.getByTestId('slot-form-hour')).toHaveTextContent(hour);
     expect(screen.getByTestId('slot-form-minute')).toHaveTextContent(minute);
-    expect(screen.getByLabelText('Тривалість (хвилин)')).toHaveValue(90);
+    expect(screen.getByLabelText('Duration (minutes)')).toHaveValue(90);
     await waitFor(() =>
       expect(editSlotAction).toHaveBeenCalledWith({slotId: SLOT_ID, slot: {...slot, max_capacity: 7}})
     );
@@ -148,7 +148,7 @@ describe('SlotForm', () => {
     fireEvent.click(await screen.findByRole('button', {name: /July 31st, 2026/}));
     await pick('slot-form-hour', '23');
     await pick('slot-form-minute', '45');
-    fireEvent.change(screen.getByLabelText('Тривалість (хвилин)'), {target: {value: '30'}});
+    fireEvent.change(screen.getByLabelText('Duration (minutes)'), {target: {value: '30'}});
     fireEvent.click(screen.getByTestId('slot-form-submit-btn'));
 
     await waitFor(() =>
@@ -162,19 +162,19 @@ describe('SlotForm', () => {
   it("takes a new slot's duration from its workout type", async () => {
     renderForm({});
 
-    await pick('slot-form-workout-type', 'МФР');
+    await pick('slot-form-workout-type', 'MFR');
 
-    expect(screen.getByLabelText('Тривалість (хвилин)')).toHaveValue(45);
+    expect(screen.getByLabelText('Duration (minutes)')).toHaveValue(45);
   });
 
   it('offers a deadline of 24 hours for a new slot and sends it', async () => {
     vi.mocked(createSlotAction).mockResolvedValue({success: true, data: undefined});
     renderForm({});
-    expect(screen.getByLabelText('Дедлайн скасування (годин)')).toHaveValue(24);
+    expect(screen.getByLabelText('Cancellation Deadline (hours)')).toHaveValue(24);
 
     fireEvent.click(screen.getByTestId('slot-form-date'));
     fireEvent.click(await screen.findByRole('button', {name: /15th/}));
-    await pick('slot-form-workout-type', 'МФР');
+    await pick('slot-form-workout-type', 'MFR');
     fireEvent.click(screen.getByTestId('slot-form-submit-btn'));
 
     await waitFor(() =>
@@ -185,7 +185,7 @@ describe('SlotForm', () => {
   it("shows an existing slot's deadline and sends the one the admin typed", async () => {
     vi.mocked(editSlotAction).mockResolvedValue({success: true, data: undefined});
     renderForm({slotId: SLOT_ID, slot: {...SLOT, cancellation_deadline_hours: 12}});
-    const deadline = screen.getByLabelText('Дедлайн скасування (годин)');
+    const deadline = screen.getByLabelText('Cancellation Deadline (hours)');
     expect(deadline).toHaveValue(12);
 
     fireEvent.change(deadline, {target: {value: '0'}});
@@ -199,45 +199,47 @@ describe('SlotForm', () => {
   it.each(['', '-1', '1.5'])('does not save a slot with the deadline "%s" and says why', async deadline => {
     renderForm({slotId: SLOT_ID, slot: SLOT});
 
-    fireEvent.change(screen.getByLabelText('Дедлайн скасування (годин)'), {target: {value: deadline}});
+    fireEvent.change(screen.getByLabelText('Cancellation Deadline (hours)'), {target: {value: deadline}});
     // Submitted directly, as for the duration above.
     fireEvent.submit(screen.getByTestId('slot-form-submit-btn'));
 
-    expect(await screen.findByText('Вкажіть цілу кількість годин, не менше 0')).toBeInTheDocument();
+    expect(await screen.findByText('Enter a whole number of hours, at least 0')).toBeInTheDocument();
     expect(editSlotAction).not.toHaveBeenCalled();
   });
 
   it('does not send a new slot until the admin picks its date', async () => {
     renderForm({});
-    await pick('slot-form-workout-type', 'МФР');
+    await pick('slot-form-workout-type', 'MFR');
     await pick('slot-form-hour', '20');
 
     fireEvent.click(screen.getByTestId('slot-form-submit-btn'));
 
-    expect(await screen.findByText('Оберіть дату тренування')).toBeInTheDocument();
+    expect(await screen.findByText('Pick the workout date')).toBeInTheDocument();
     expect(createSlotAction).not.toHaveBeenCalled();
   });
 
   it.each(['', '0', '45.5'])('does not save a slot with the duration "%s" and says why', async duration => {
     renderForm({slotId: SLOT_ID, slot: SLOT});
 
-    fireEvent.change(screen.getByLabelText('Тривалість (хвилин)'), {target: {value: duration}});
+    fireEvent.change(screen.getByLabelText('Duration (minutes)'), {target: {value: duration}});
     // Submitted directly: the browser's own check of the number would stop the click first.
     fireEvent.submit(screen.getByTestId('slot-form-submit-btn'));
 
-    expect(await screen.findByText('Вкажіть цілу кількість хвилин, не менше 1')).toBeInTheDocument();
+    expect(await screen.findByText('Enter a whole number of minutes, at least 1')).toBeInTheDocument();
     expect(editSlotAction).not.toHaveBeenCalled();
   });
 
   it.each([
-    {code: 'OVERLAP' as const, text: 'На цей час уже заплановано інше тренування'},
+    {code: 'OVERLAP' as const, text: 'Another workout already takes this time'},
     {
       code: 'CAPACITY_BELOW_BOOKINGS' as const,
-      text: 'Місць не може бути менше, ніж підтверджених броней. Спершу скасуйте зайві броні'
+      text: 'Capacity cannot be lower than the number of confirmed bookings. Cancel some bookings first'
     },
-    {code: 'NOT_FOUND' as const, text: 'Цього слоту вже не існує. Оновіть сторінку'},
-    {code: 'VALIDATION' as const, text: 'Дані не прийнято. Перевірте їх і спробуйте ще раз'},
-    {code: 'UNEXPECTED' as const, text: 'Щось пішло не так. Спробуйте пізніше'}
+    {code: 'NOT_FOUND' as const, text: 'This slot no longer exists. Please refresh the page'},
+    {code: 'STARTED' as const, text: 'The workout has already started, so its start cannot be changed'},
+    {code: 'SLOT_CANCELLED' as const, text: 'This slot is cancelled and can no longer be changed'},
+    {code: 'VALIDATION' as const, text: 'The data was not accepted. Check it and try again'},
+    {code: 'UNEXPECTED' as const, text: 'Something went wrong. Please try again later'}
   ])('shows the $code text when saving fails, and does not report success', async ({code, text}) => {
     vi.mocked(editSlotAction).mockResolvedValue({success: false, error: code});
 
@@ -254,7 +256,7 @@ describe('SlotForm', () => {
 
     submit({capacity: '7'});
 
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Щось пішло не так. Спробуйте пізніше'));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Something went wrong. Please try again later'));
     expect(onSuccess).not.toHaveBeenCalled();
   });
 

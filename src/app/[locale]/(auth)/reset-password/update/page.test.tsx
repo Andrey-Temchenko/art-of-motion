@@ -17,7 +17,7 @@ const push = vi.hoisted(() => vi.fn());
 vi.mock('@/actions/auth', () => ({setNewPasswordAction: vi.fn()}));
 vi.mock('next/navigation', async importActual => ({
   ...(await importActual<object>()),
-  useParams: () => ({locale: 'ru'}),
+  useParams: () => ({locale: 'en'}),
   useRouter: () => ({push})
 }));
 
@@ -27,9 +27,9 @@ function submit(password: string, confirmPassword = password) {
       <UpdatePasswordPage />
     </RedirectCatcher>
   );
-  fireEvent.change(screen.getByLabelText('Новый пароль'), {target: {value: password}});
-  fireEvent.change(screen.getByLabelText('Подтвердите пароль'), {target: {value: confirmPassword}});
-  fireEvent.click(screen.getByRole('button', {name: 'Обновить пароль'}));
+  fireEvent.change(screen.getByLabelText('New Password'), {target: {value: password}});
+  fireEvent.change(screen.getByLabelText('Confirm Password'), {target: {value: confirmPassword}});
+  fireEvent.click(screen.getByRole('button', {name: 'Update Password'}));
 }
 
 describe('UpdatePasswordPage', () => {
@@ -44,8 +44,8 @@ describe('UpdatePasswordPage', () => {
   });
 
   it.each([
-    [USER_ROLE.CLIENT, '/ru/dashboard/schedule'],
-    [USER_ROLE.ADMIN, '/ru/admin']
+    [USER_ROLE.CLIENT, '/en/dashboard/schedule'],
+    [USER_ROLE.ADMIN, '/en/admin']
   ])('leads to the default page for the role after a new password: %s', async (role, path) => {
     vi.mocked(setNewPasswordAction).mockResolvedValue({success: true, data: role});
 
@@ -59,8 +59,8 @@ describe('UpdatePasswordPage', () => {
   });
 
   it.each([
-    ['SAME_PASSWORD' as const, 'Это ваш текущий пароль. Придумайте другой'],
-    ['WEAK_PASSWORD' as const, 'Пароль слишком слабый. Придумайте более надёжный']
+    ['SAME_PASSWORD' as const, 'This is your current password. Choose a different one'],
+    ['WEAK_PASSWORD' as const, 'This password is too weak. Choose a stronger one']
   ])('says why the password was refused and stays: %s', async (error, text) => {
     vi.mocked(setNewPasswordAction).mockResolvedValue({success: false, error});
 
@@ -83,13 +83,13 @@ describe('UpdatePasswordPage', () => {
 
     submit('new-password');
 
-    expect(await screen.findByText('Что-то пошло не так. Попробуйте позже')).toBeInTheDocument();
+    expect(await screen.findByText('Something went wrong. Please try again later')).toBeInTheDocument();
   });
 
   it('asks to repeat the same password, and sends nothing', async () => {
     submit('new-password', 'other-password');
 
-    expect(await screen.findByText('Пароли не совпадают')).toBeInTheDocument();
+    expect(await screen.findByText('Passwords do not match')).toBeInTheDocument();
     expect(setNewPasswordAction).not.toHaveBeenCalled();
   });
 });

@@ -36,7 +36,7 @@ export const clientBookingsListQuery = (client: SupabaseClient<Database>, userId
   client
     .from('my_bookings')
     .select(
-      'id, status, slot_id, start_time, end_time, location, price, cancellation_deadline_hours, cancellable_until, workout_title'
+      'id, status, slot_id, start_time, end_time, location, price, cancellation_deadline_hours, cancellable_until, workout_title, cancelled_by'
     )
     .eq('client_id', userId)
     .order('start_time');

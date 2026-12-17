@@ -1037,6 +1037,16 @@
           "uk": "Цього слоту вже не існує. Оновіть сторінку",
           "ru": "Этого слота больше не существует. Обновите страницу",
           "en": "This slot no longer exists. Please refresh the page"
+        },
+        "startedCannotCancel": {
+          "uk": "Тренування вже почалося, слот не можна скасувати",
+          "ru": "Тренировка уже началась, слот нельзя отменить",
+          "en": "The workout has already started, so the slot cannot be cancelled"
+        },
+        "startedCannotMove": {
+          "uk": "Тренування вже почалося, час початку не можна змінити",
+          "ru": "Тренировка уже началась, время начала нельзя изменить",
+          "en": "The workout has already started, so its start cannot be changed"
         }
       },
       "form": {
@@ -1524,9 +1534,9 @@
           "en": "Make changes to the workout slot."
         },
         "timeWarning": {
-          "uk": "Увага: у цього слоту вже є записи. Зміна часу вимагатиме від вас ручного повідомлення клієнтів.",
-          "ru": "Внимание: у этого слота уже есть записи. Изменение времени потребует от вас ручного уведомления клиентов.",
-          "en": "Warning: this slot already has bookings. Changing the time will require you to manually notify the clients."
+          "uk": "Увага: у цього слоту вже є записи. Якщо ви зміните час, клуб або тренування, повідомте клієнтів вручну.",
+          "ru": "Внимание: у этого слота уже есть записи. Если вы измените время, клуб или тренировку, уведомите клиентов вручную.",
+          "en": "Warning: this slot already has bookings. If you change the time, the club or the workout, you must notify the clients manually."
         },
         "priceWarning": {
           "uk": "Увага: зміна ціни для слоту з існуючими записами змінить історичні показники доходу.",
@@ -1615,6 +1625,38 @@
           "en": "Booking not found"
         }
       },
+      "bookingStates": {
+        "confirmed": {"uk": "Підтверджено", "ru": "Подтверждено", "en": "Confirmed"},
+        "cancelledBy": {
+          "client": {"uk": "Скасовано клієнтом", "ru": "Отменено клиентом", "en": "Cancelled by the client"},
+          "admin": {"uk": "Скасовано адміністратором", "ru": "Отменено администратором", "en": "Cancelled by an admin"},
+          "slot": {
+            "uk": "Скасовано разом зі слотом",
+            "ru": "Отменено вместе со слотом",
+            "en": "Cancelled with the slot"
+          }
+        }
+      },
+      "lostPlaces": {
+        "title": {
+          "uk": "Клієнти, які втратили місце: {count}",
+          "ru": "Клиенты, которые потеряли место: {count}",
+          "en": "Clients who lost their place: {count}"
+        },
+        "desc": {
+          "uk": "Їхні броні скасовано разом зі слотом. Попередьте їх самостійно.",
+          "ru": "Их брони отменены вместе со слотом. Предупредите их самостоятельно.",
+          "en": "Their bookings were cancelled with the slot. You must warn them yourself."
+        },
+        "noEmail": {"uk": "Немає email", "ru": "Нет email", "en": "No email"},
+        "copyEmails": {"uk": "Скопіювати всі email", "ru": "Скопировать все email", "en": "Copy all emails"},
+        "copied": {"uk": "Email скопійовано", "ru": "Email скопированы", "en": "The emails are copied"},
+        "copyFailed": {
+          "uk": "Не вдалося скопіювати. Виділіть email і скопіюйте вручну",
+          "ru": "Не удалось скопировать. Выделите email и скопируйте вручную",
+          "en": "Could not copy. Select the emails and copy them by hand"
+        }
+      },
       "noBookings": {
         "uk": "Поки немає записів",
         "ru": "Пока нет записей",
@@ -1649,6 +1691,11 @@
         "uk": "Скасовано",
         "ru": "Отменено",
         "en": "Cancelled"
+      },
+      "statusStarted": {
+        "uk": "Почався",
+        "ru": "Начался",
+        "en": "Started"
       },
       "statusFull": {
         "uk": "Заповнено",
@@ -1750,7 +1797,19 @@
         "history": {"uk": "Історія", "ru": "История", "en": "History"}
       },
       "badges": {
-        "cancelled": {"uk": "Скасовано", "ru": "Отменено", "en": "Cancelled"},
+        "cancelledBy": {
+          "client": {"uk": "Ви скасували бронь", "ru": "Вы отменили бронь", "en": "You cancelled this booking"},
+          "admin": {
+            "uk": "Студія скасувала вашу бронь",
+            "ru": "Студия отменила вашу бронь",
+            "en": "The studio cancelled your booking"
+          },
+          "slot": {
+            "uk": "Студія скасувала тренування",
+            "ru": "Студия отменила тренировку",
+            "en": "The studio cancelled the workout"
+          }
+        },
         "started": {"uk": "Тренування почалося", "ru": "Тренировка началась", "en": "Started"}
       },
       "cancelButton": {
@@ -1815,6 +1874,11 @@
         "ru": "Забронировать",
         "en": "Book Now"
       },
+      "buttonCancelled": {
+        "uk": "Тренування скасовано",
+        "ru": "Тренировка отменена",
+        "en": "Workout cancelled"
+      },
       "buttonNotBookable": {
         "uk": "Бронювання закрите",
         "ru": "Бронирование закрыто",
@@ -1867,6 +1931,11 @@
       "uk": "Не знайдено. Оновіть сторінку",
       "ru": "Не найдено. Обновите страницу",
       "en": "Not found. Please refresh the page"
+    },
+    "SLOT_CANCELLED": {
+      "uk": "Цей слот скасовано, його вже не можна змінити",
+      "ru": "Этот слот отменён, его уже нельзя изменить",
+      "en": "This slot is cancelled and can no longer be changed"
     },
     "OVERLAP": {
       "uk": "На цей час уже заплановано інше тренування",

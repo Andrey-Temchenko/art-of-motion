@@ -35,6 +35,12 @@ export function BookingButton({slotId, bookability}: BookingButtonProps) {
           {texts.buttonFull}
         </Button>
       );
+    case 'cancelled':
+      return (
+        <Button disabled className="w-full">
+          {texts.buttonCancelled}
+        </Button>
+      );
     case 'not_bookable':
       return (
         <Button disabled className="w-full">

@@ -19,6 +19,11 @@ vi.mock('@/services/bookingService', () => ({bookSlot: vi.fn(), cancelBooking: v
 
 const SLOT_ID = '11111111-1111-4111-8111-111111111111';
 const BOOKING_ID = '22222222-2222-4222-8222-222222222222';
+/** Both show the client's own bookings, so both actions refresh them. */
+const STALE_PAGES = [
+  ['/[locale]/dashboard/my-bookings', 'page'],
+  ['/[locale]/dashboard/schedule', 'page']
+];
 
 describe('client booking actions', () => {
   beforeEach(() => {
@@ -28,21 +33,21 @@ describe('client booking actions', () => {
   });
 
   describe('bookSlotAction', () => {
-    it('books the slot and answers success', async () => {
+    it('books the slot, answers success and refreshes the bookings and the schedule', async () => {
       vi.mocked(bookSlot).mockResolvedValue(BOOKING_OUTCOME.BOOKED);
 
       await expect(bookSlotAction({slotId: SLOT_ID})).resolves.toEqual({success: true, data: undefined});
       expect(bookSlot).toHaveBeenCalledWith(SLOT_ID);
-      expect(revalidatePath).toHaveBeenCalledExactlyOnceWith('/[locale]/dashboard/schedule', 'page');
+      expect(vi.mocked(revalidatePath).mock.calls).toEqual(STALE_PAGES);
     });
 
     it.each([BOOKING_OUTCOME.SLOT_FULL, BOOKING_OUTCOME.SLOT_NOT_BOOKABLE, BOOKING_OUTCOME.ALREADY_BOOKED])(
-      'answers %s as a failure, and refreshes the schedule so it shows the slot as it is now',
+      'answers %s as a failure, and refreshes the bookings and the schedule so they show the slot as it is now',
       async outcome => {
         vi.mocked(bookSlot).mockResolvedValue(outcome);
 
         await expect(bookSlotAction({slotId: SLOT_ID})).resolves.toEqual({success: false, error: outcome});
-        expect(revalidatePath).toHaveBeenCalledExactlyOnceWith('/[locale]/dashboard/schedule', 'page');
+        expect(vi.mocked(revalidatePath).mock.calls).toEqual(STALE_PAGES);
       }
     );
 
@@ -60,10 +65,7 @@ describe('client booking actions', () => {
 
         await expect(cancelBookingAction({bookingId: BOOKING_ID})).resolves.toEqual({success: true, data: outcome});
         expect(cancelBooking).toHaveBeenCalledWith(BOOKING_ID);
-        expect(vi.mocked(revalidatePath).mock.calls).toEqual([
-          ['/[locale]/dashboard/my-bookings', 'page'],
-          ['/[locale]/dashboard/schedule', 'page']
-        ]);
+        expect(vi.mocked(revalidatePath).mock.calls).toEqual(STALE_PAGES);
       }
     );
 
@@ -73,7 +75,7 @@ describe('client booking actions', () => {
         vi.mocked(cancelBooking).mockResolvedValue(outcome);
 
         await expect(cancelBookingAction({bookingId: BOOKING_ID})).resolves.toEqual({success: false, error: outcome});
-        expect(revalidatePath).toHaveBeenCalledTimes(2);
+        expect(vi.mocked(revalidatePath).mock.calls).toEqual(STALE_PAGES);
       }
     );
 

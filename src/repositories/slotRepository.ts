@@ -82,9 +82,8 @@ export async function updateSlot(slotId: string, slotData: UpdateSlotData): Prom
   }
 }
 
-export const adminSlotsListQuery = (client: SupabaseClient<Database>) => {
-  const nowUtc = new Date().toISOString();
-  return client
+export const adminSlotsListQuery = (client: SupabaseClient<Database>, startsFrom: string) =>
+  client
     .from('slots')
     .select(
       `
@@ -99,13 +98,13 @@ export const adminSlotsListQuery = (client: SupabaseClient<Database>) => {
       bookings(id, status)
     `
     )
-    .gte('start_time', nowUtc)
+    .gte('start_time', startsFrom)
     .order('start_time', {ascending: true});
-};
 
-export async function getAdminSlotsList(): Promise<RawSlotData[]> {
+/** The slots that start at `startsFrom` or later, earliest first. */
+export async function getAdminSlotsList(startsFrom: string): Promise<RawSlotData[]> {
   const supabase = await createClient();
-  const slotsQuery = adminSlotsListQuery(supabase);
+  const slotsQuery = adminSlotsListQuery(supabase, startsFrom);
 
   const {data, error} = await slotsQuery;
 
@@ -145,6 +144,7 @@ export const adminSlotDetailsQuery = (client: SupabaseClient<Database>, slotId: 
       bookings(
         id,
         status,
+        cancelled_by,
         created_at,
         profiles(
           id,

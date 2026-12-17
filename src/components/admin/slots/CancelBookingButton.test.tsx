@@ -10,7 +10,7 @@ import {DictionaryProvider} from '@/providers/dictionaryProvider';
 
 import {cancelBookingAction} from '@/actions/adminSlots';
 
-import uk from '@/locales/generated/uk.json';
+import en from '@/locales/generated/en.json';
 
 import {CancelBookingButton} from './CancelBookingButton';
 
@@ -26,12 +26,12 @@ const BOOKING_ID = '22222222-2222-4222-8222-222222222222';
 
 async function cancel() {
   render(
-    <DictionaryProvider dict={uk}>
+    <DictionaryProvider dict={en}>
       <CancelBookingButton bookingId={BOOKING_ID} />
     </DictionaryProvider>
   );
-  fireEvent.click(screen.getByRole('button', {name: 'Скасувати'}));
-  fireEvent.click(await screen.findByRole('button', {name: 'Так, скасувати'}));
+  fireEvent.click(screen.getByRole('button', {name: 'Cancel'}));
+  fireEvent.click(await screen.findByRole('button', {name: 'Yes, cancel'}));
 }
 
 describe('CancelBookingButton', () => {
@@ -44,8 +44,8 @@ describe('CancelBookingButton', () => {
   });
 
   it.each([
-    {outcome: BOOKING_OUTCOME.CANCELLED, text: 'Бронь клієнта скасовано'},
-    {outcome: BOOKING_OUTCOME.ALREADY_CANCELLED, text: 'Цю бронь уже скасовано'}
+    {outcome: BOOKING_OUTCOME.CANCELLED, text: "The client's booking is cancelled"},
+    {outcome: BOOKING_OUTCOME.ALREADY_CANCELLED, text: 'This booking is already cancelled'}
   ])('tells the admin the booking was $outcome, and closes the dialog', async ({outcome, text}) => {
     vi.mocked(cancelBookingAction).mockResolvedValue({success: true, data: outcome});
 
@@ -53,14 +53,14 @@ describe('CancelBookingButton', () => {
 
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith(text));
     expect(cancelBookingAction).toHaveBeenCalledWith({bookingId: BOOKING_ID});
-    await waitFor(() => expect(screen.queryByRole('button', {name: 'Так, скасувати'})).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole('button', {name: 'Yes, cancel'})).not.toBeInTheDocument());
   });
 
   it.each([
-    {code: BOOKING_OUTCOME.STARTED, text: 'Тренування вже почалося, бронь не можна скасувати'},
-    {code: BOOKING_OUTCOME.NOT_FOUND, text: 'Бронь не знайдено'},
-    {code: 'VALIDATION' as const, text: 'Дані не прийнято. Перевірте їх і спробуйте ще раз'},
-    {code: 'UNEXPECTED' as const, text: 'Щось пішло не так. Спробуйте пізніше'}
+    {code: BOOKING_OUTCOME.STARTED, text: 'The workout has already started, so the booking cannot be cancelled'},
+    {code: BOOKING_OUTCOME.NOT_FOUND, text: 'Booking not found'},
+    {code: 'VALIDATION' as const, text: 'The data was not accepted. Check it and try again'},
+    {code: 'UNEXPECTED' as const, text: 'Something went wrong. Please try again later'}
   ])('tells the admin why the cancellation failed with $code, and keeps the dialog open', async ({code, text}) => {
     vi.mocked(cancelBookingAction).mockResolvedValue({success: false, error: code});
 
@@ -68,7 +68,7 @@ describe('CancelBookingButton', () => {
 
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith(text));
     expect(toast.success).not.toHaveBeenCalled();
-    expect(await screen.findByRole('button', {name: 'Так, скасувати'})).toBeInTheDocument();
+    expect(await screen.findByRole('button', {name: 'Yes, cancel'})).toBeInTheDocument();
   });
 
   it('shows the general message when the action cannot be reached', async () => {
@@ -77,6 +77,6 @@ describe('CancelBookingButton', () => {
 
     await cancel();
 
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Щось пішло не так. Спробуйте пізніше'));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Something went wrong. Please try again later'));
   });
 });

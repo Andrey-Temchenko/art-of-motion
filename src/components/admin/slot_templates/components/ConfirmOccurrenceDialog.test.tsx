@@ -11,7 +11,7 @@ import {DictionaryProvider} from '@/providers/dictionaryProvider';
 
 import {confirmOccurrenceAction} from '@/actions/adminSlots';
 
-import uk from '@/locales/generated/uk.json';
+import en from '@/locales/generated/en.json';
 
 import {ConfirmOccurrenceDialog} from './ConfirmOccurrenceDialog';
 
@@ -25,31 +25,31 @@ const TEMPLATE_ID = '44444444-4444-4444-8444-444444444444';
 /** Opens the dialog of an occurrence the way the admin does, and gives the dialog. */
 async function openDialog() {
   render(
-    <DictionaryProvider dict={uk}>
+    <DictionaryProvider dict={en}>
       <RedirectCatcher>
         <ConfirmOccurrenceDialog
           occurrence={{
             templateId: TEMPLATE_ID,
             occurrenceDate: '2026-08-05',
             start_time_local: '06:20',
-            workout_title_key: 'МФР',
+            workout_title_key: 'MFR',
             location: CLUB_LOCATION.ALPHA,
             max_capacity: 7,
             price: 499.5,
             cancellation_deadline_hours: 12
           }}
-          locationLabel="Клуб Alpha"
+          locationLabel="Club Alpha"
         />
       </RedirectCatcher>
     </DictionaryProvider>
   );
-  fireEvent.click(screen.getByRole('button', {name: 'Підтвердити'}));
+  fireEvent.click(screen.getByRole('button', {name: 'Confirm'}));
   return within(await screen.findByRole('dialog'));
 }
 
 async function confirm() {
   const dialog = await openDialog();
-  fireEvent.click(dialog.getByRole('button', {name: 'Підтвердити'}));
+  fireEvent.click(dialog.getByRole('button', {name: 'Confirm'}));
 }
 
 describe('ConfirmOccurrenceDialog', () => {
@@ -67,13 +67,13 @@ describe('ConfirmOccurrenceDialog', () => {
 
     const summary = dialog.getAllByRole('term').map(term => [term.textContent, term.nextElementSibling?.textContent]);
     expect(summary).toEqual([
-      ['Дата', '05.08.2026'],
-      ['Час', '06:20'],
-      ['Тренування', 'МФР'],
-      ['Локація', 'Клуб Alpha'],
-      ['Місця', '7'],
-      ['Ціна', '499.5 ₴'],
-      ['Дедлайн скасування (годин)', '12']
+      ['Date', '05.08.2026'],
+      ['Time', '06:20'],
+      ['Workout', 'MFR'],
+      ['Location', 'Club Alpha'],
+      ['Capacity', '7'],
+      ['Price', '499.5 ₴'],
+      ['Cancellation Deadline (hours)', '12']
     ]);
     expect(dialog.queryAllByRole('textbox')).toEqual([]);
     expect(dialog.queryAllByRole('spinbutton')).toEqual([]);
@@ -85,7 +85,7 @@ describe('ConfirmOccurrenceDialog', () => {
 
     await confirm();
 
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Слот створено'));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Slot created'));
     expect(confirmOccurrenceAction).toHaveBeenCalledExactlyOnceWith({templateId: TEMPLATE_ID, date: '2026-08-05'});
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
@@ -96,7 +96,7 @@ describe('ConfirmOccurrenceDialog', () => {
 
     await confirm();
 
-    const button = await screen.findByRole('button', {name: 'Підтвердження...'});
+    const button = await screen.findByRole('button', {name: 'Confirming...'});
     expect(button).toBeDisabled();
     fireEvent.click(button);
     expect(confirmOccurrenceAction).toHaveBeenCalledOnce();
@@ -107,9 +107,9 @@ describe('ConfirmOccurrenceDialog', () => {
   });
 
   it.each([
-    {code: 'OCCURRENCE_UNAVAILABLE' as const, text: 'Це заняття вже підтверджено або більше не пропонується'},
-    {code: 'OVERLAP' as const, text: 'На цей час уже заплановано інше тренування'},
-    {code: 'UNEXPECTED' as const, text: 'Щось пішло не так. Спробуйте пізніше'}
+    {code: 'OCCURRENCE_UNAVAILABLE' as const, text: 'This session is already confirmed or no longer offered'},
+    {code: 'OVERLAP' as const, text: 'Another workout already takes this time'},
+    {code: 'UNEXPECTED' as const, text: 'Something went wrong. Please try again later'}
   ])('shows the $code text when it is refused, and does not report success', async ({code, text}) => {
     vi.mocked(confirmOccurrenceAction).mockResolvedValue({success: false, error: code});
 
@@ -125,7 +125,7 @@ describe('ConfirmOccurrenceDialog', () => {
 
     await confirm();
 
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Щось пішло не так. Спробуйте пізніше'));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Something went wrong. Please try again later'));
   });
 
   it('lets the redirect to sign in through without an error message', async () => {
