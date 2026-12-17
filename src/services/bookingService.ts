@@ -40,7 +40,8 @@ export async function bookSlot(slotId: string, repos = getRepositories()): Promi
  * Cancels the booking as the signed-in user: a client cancels their own booking before its
  * cancellation deadline, an admin any booking before its slot starts (cancel_booking picks the
  * rules). Expected refusals come back as the outcome; only unexpected failures (database down, a
- * bug in cancel_booking) throw. The admin is notified only about cancellations a client makes.
+ * bug in cancel_booking) throw. The admin is not notified about a cancellation an admin makes, their
+ * own booking included: cancelled_by_admin says who called, not what the booking's cancelled_by says.
  */
 export async function cancelBooking(bookingId: string, repos = getRepositories()): Promise<CancelBookingOutcomeType> {
   const result = await repos.booking.cancelBooking(bookingId);
