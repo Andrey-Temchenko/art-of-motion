@@ -30,7 +30,7 @@ export async function bookSlot(slotId: string, repos = getRepositories()): Promi
 
   if (outcome === BOOKING_OUTCOME.BOOKED) {
     const details = notificationDetails(result, 'book_slot');
-    void notifyAdmin(formatBookingCreatedMessage(details));
+    notifyAdmin(formatBookingCreatedMessage(details));
   }
 
   return outcome;
@@ -49,7 +49,7 @@ export async function cancelBooking(bookingId: string, repos = getRepositories()
 
   if (outcome === BOOKING_OUTCOME.CANCELLED && !result.cancelled_by_admin) {
     const details = notificationDetails(result, 'cancel_booking');
-    void notifyAdmin(formatBookingCancelledMessage(details));
+    notifyAdmin(formatBookingCancelledMessage(details));
   }
 
   return outcome;
