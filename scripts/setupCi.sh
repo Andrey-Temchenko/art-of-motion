@@ -204,7 +204,7 @@ TOTAL_STAGES=4
 
 # Production Supabase project (not a secret: it is part of the public API URL).
 PROJECT_REF="ofasewgyeurvywflhctd"
-REQUIRED_CHECKS=(verify build)
+REQUIRED_CHECKS=(verify build e2e)
 
 cd "$(git rev-parse --show-toplevel)"
 
@@ -280,14 +280,14 @@ pause "Press Enter to continue"
 stage "GitHub: protect main"
 say "This applies to $REPO, branch main:"
 step "Changes reach main only through a pull request (0 approvals: you work alone)."
-step "Required checks: verify (types, lint, unit tests) and build. e2e runs but does not block."
+step "Required checks: verify (types, lint, unit tests), build and e2e (database and end-to-end tests)."
 step "Admins included: nobody, you too, can merge with red checks or push to main directly."
 step "No force pushes, no deleting main."
 note "Undo any time: Settings -> Branches, or: gh api -X DELETE repos/$REPO/branches/main/protection"
 if confirm "Apply this protection to main now?"; then
   if gh api -X PUT "repos/$REPO/branches/main/protection" --input - >/dev/null <<'JSON'
 {
-  "required_status_checks": {"strict": false, "checks": [{"context": "verify"}, {"context": "build"}]},
+  "required_status_checks": {"strict": false, "checks": [{"context": "verify"}, {"context": "build"}, {"context": "e2e"}]},
   "enforce_admins": true,
   "required_pull_request_reviews": {"required_approving_review_count": 0},
   "restrictions": null,

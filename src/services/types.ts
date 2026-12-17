@@ -48,8 +48,7 @@ export type ProcessedScheduleSlot = {
 
 /**
  * What the client may do about a slot on the schedule right now. Only book_slot decides a booking;
- * this is what the schedule shows. The TypeScript copy of "bookable" and of the cancellation
- * deadline goes away with #7.
+ * this is what the schedule shows. The TypeScript copy of "bookable" goes away with #7.
  */
 export type Bookability =
   /**

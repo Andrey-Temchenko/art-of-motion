@@ -6,7 +6,12 @@ import {useClientDictionary} from '@/lib/i18n/useClientDictionary';
 
 import {Button} from '@/components/ui/button';
 
-export default function SlotDetailsError({error, reset}: {error: Error & {digest?: string}; reset: () => void}) {
+interface SlotDetailsErrorProps {
+  error: Error & {digest?: string};
+  retry: () => void;
+}
+
+export default function SlotDetailsError({error, retry}: SlotDetailsErrorProps) {
   const {dict} = useClientDictionary();
 
   useEffect(() => {
@@ -21,7 +26,7 @@ export default function SlotDetailsError({error, reset}: {error: Error & {digest
           {dict?.ui?.errorDesc || 'Failed to load slot details. Please try again.'}
         </p>
       </div>
-      <Button onClick={() => reset()}>{dict?.ui?.errorRetry || 'Try again'}</Button>
+      <Button onClick={() => retry()}>{dict?.ui?.errorRetry || 'Try again'}</Button>
     </div>
   );
 }

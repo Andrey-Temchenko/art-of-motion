@@ -6,11 +6,11 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
 import {USER_ROLE} from '@/constants/roles';
 
-import {completeSignIn} from '@/services/authService';
+import {completeSignIn, openResetLink} from '@/services/authService';
 
 import {GET} from './route';
 
-vi.mock('@/services/authService', () => ({completeSignIn: vi.fn()}));
+vi.mock('@/services/authService', () => ({completeSignIn: vi.fn(), openResetLink: vi.fn()}));
 
 const SITE = 'https://site.example';
 
@@ -26,6 +26,7 @@ async function open(query: Record<string, string>, headers: Record<string, strin
 describe('auth callback', () => {
   beforeEach(() => {
     vi.mocked(completeSignIn).mockReset().mockResolvedValue(USER_ROLE.CLIENT);
+    vi.mocked(openResetLink).mockReset().mockResolvedValue();
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
@@ -86,11 +87,12 @@ describe('auth callback', () => {
   });
 
   describe('a reset link', () => {
-    it('opens the new password page', async () => {
+    it('opens the new password page, and asks for no role, so a failure to read it does not waste the link', async () => {
       const address = await open({code: 'code-1', next: '/reset-password/update'}, {'accept-language': 'en'});
 
       expect(address.href).toBe(`${SITE}/en/reset-password/update`);
-      expect(completeSignIn).toHaveBeenCalledExactlyOnceWith('code-1');
+      expect(openResetLink).toHaveBeenCalledExactlyOnceWith('code-1');
+      expect(completeSignIn).not.toHaveBeenCalled();
     });
 
     it('keeps the language in its address', async () => {
@@ -101,7 +103,7 @@ describe('auth callback', () => {
 
     it('leads to the page for a new link with the code when it fails, and logs the cause', async () => {
       const cause = new AuthApiError('Any text', 404, 'flow_state_not_found');
-      vi.mocked(completeSignIn).mockRejectedValue(cause);
+      vi.mocked(openResetLink).mockRejectedValue(cause);
 
       const address = await open({code: 'code-1', next: '/reset-password/update'}, {'accept-language': 'en'});
 
@@ -118,7 +120,7 @@ describe('auth callback', () => {
       });
 
       expect(address.href).toBe(`${SITE}/ru/reset-password?error=RESET_LINK_INVALID`);
-      expect(completeSignIn).not.toHaveBeenCalled();
+      expect(openResetLink).not.toHaveBeenCalled();
     });
   });
 

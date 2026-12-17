@@ -4,23 +4,18 @@ import type {Mock} from 'vitest';
 import {CLUB_LOCATION} from '@/constants/locations';
 import {SLOT_STATUS} from '@/constants/slotStatus';
 
-import {findOverlappingSlots, insertSlot, getAdminSlotsList, getScheduleSlotsList} from './slotRepository';
+import {findOverlappingSlots, insertSlot, getAdminSlotsList} from './slotRepository';
 import type {CreateSlotData} from './types';
 
-// Mock Supabase clients
+// Mock the Supabase client
 vi.mock('@/lib/supabase/server', () => ({
   createClient: vi.fn()
 }));
-vi.mock('@/lib/supabase/admin', () => ({
-  createAdminClient: vi.fn()
-}));
 
-import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
 
 describe('slotRepository', () => {
   let mockSupabase: Record<string, Mock>;
-  let mockAdminSupabase: Record<string, Mock>;
 
   beforeEach(() => {
     // Mock chainable methods
@@ -35,16 +30,7 @@ describe('slotRepository', () => {
       insert: vi.fn(() => mockSupabase)
     };
 
-    mockAdminSupabase = {
-      from: vi.fn(() => mockAdminSupabase),
-      select: vi.fn(() => mockAdminSupabase),
-      gte: vi.fn(() => mockAdminSupabase),
-      lte: vi.fn(() => mockAdminSupabase),
-      order: vi.fn(() => mockAdminSupabase)
-    };
-
     vi.mocked(createClient, {partial: true}).mockResolvedValue(mockSupabase);
-    vi.mocked(createAdminClient, {partial: true}).mockReturnValue(mockAdminSupabase);
   });
 
   describe('findOverlappingSlots', () => {
@@ -151,38 +137,6 @@ describe('slotRepository', () => {
       mockSupabase.order.mockResolvedValue({data: null, error: dbError});
 
       await expect(getAdminSlotsList()).rejects.toThrow('Fetch Error');
-    });
-  });
-
-  describe('getScheduleSlotsList', () => {
-    it('should fetch schedule slots using admin client', async () => {
-      const mockData = [{id: 's-1'}];
-      mockAdminSupabase.order.mockResolvedValue({data: mockData, error: null});
-
-      const result = await getScheduleSlotsList('2026-07-27', '2026-08-02');
-
-      expect(createAdminClient).toHaveBeenCalled(); // Verify Admin client was used
-      expect(mockAdminSupabase.from).toHaveBeenCalledWith('slots');
-      expect(mockAdminSupabase.select).toHaveBeenCalled();
-      expect(mockAdminSupabase.gte).toHaveBeenCalledWith('start_time', '2026-07-27');
-      expect(mockAdminSupabase.lte).toHaveBeenCalledWith('start_time', '2026-08-02');
-      expect(mockAdminSupabase.order).toHaveBeenCalledWith('start_time', {ascending: true});
-
-      expect(result).toEqual(mockData);
-    });
-
-    it('should return empty array if data is null', async () => {
-      mockAdminSupabase.order.mockResolvedValue({data: null, error: null});
-
-      const result = await getScheduleSlotsList('d1', 'd2');
-      expect(result).toEqual([]);
-    });
-
-    it('should throw raw error if fetch fails', async () => {
-      const dbError = new Error('Schedule Fetch Error');
-      mockAdminSupabase.order.mockResolvedValue({data: null, error: dbError});
-
-      await expect(getScheduleSlotsList('d1', 'd2')).rejects.toThrow('Schedule Fetch Error');
     });
   });
 });

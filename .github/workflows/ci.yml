@@ -1,5 +1,5 @@
-# Gates merges into main. Branch protection requires the `verify` and `build` checks;
-# `e2e` runs on every PR too but does not block the merge (see docs/development.md).
+# Gates merges into main. Branch protection requires the `verify`, `build` and `e2e` checks;
+# `e2e` runs the database tests, then the end-to-end tests (see docs/development.md).
 name: CI
 
 on:
@@ -24,7 +24,6 @@ jobs:
       # src/env.ts validates these when a test imports it. No test talks to Supabase.
       NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder
-      SUPABASE_SECRET_KEY: ci-placeholder
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -48,7 +47,6 @@ jobs:
       # never calls Supabase. src/env.ts still validates the values, so they must be set.
       NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder
-      SUPABASE_SECRET_KEY: ci-placeholder
       NEXT_TELEMETRY_DISABLED: 1
     steps:
       - uses: actions/checkout@v7
@@ -86,6 +84,8 @@ jobs:
             echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$publishable_key"
             echo "SUPABASE_SECRET_KEY=$secret_key"
           } >> "$GITHUB_ENV"
+      # Before the end-to-end tests: `test:e2e` resets the database, so it starts clean after these.
+      - run: npm run test:db
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
       - run: npm run test:e2e

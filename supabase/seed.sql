@@ -6,6 +6,9 @@ GRANT ALL ON ALL ROUTINES IN SCHEMA public TO anon, authenticated, service_role;
 -- bookings that ADR-0001 closes (20261214110000_close_direct_booking_writes), so the
 -- local database refuses them like production does.
 REVOKE INSERT, UPDATE ON public.bookings FROM anon, authenticated;
+-- The same for schedule_slots, which only signed-in users may execute
+-- (20261217120000_schedule_slots_function).
+REVOKE EXECUTE ON FUNCTION public.schedule_slots(TIMESTAMPTZ, TIMESTAMPTZ) FROM anon, service_role;
 
 -- Enable pgcrypto for password hashing
 create extension if not exists pgcrypto;

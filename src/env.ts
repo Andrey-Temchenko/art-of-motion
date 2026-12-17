@@ -8,7 +8,6 @@ const clientSchema = z.object({
 });
 
 const serverSchema = z.object({
-  SUPABASE_SECRET_KEY: z.string().min(1),
   TELEGRAM_BOT_TOKEN: z.string().optional(),
   TELEGRAM_ADMIN_CHAT_ID: z.string().optional(),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development')
@@ -21,7 +20,6 @@ let envData: unknown;
 if (isServer) {
   const mergedSchema = serverSchema.extend(clientSchema.shape);
   const _env = mergedSchema.safeParse({
-    SUPABASE_SECRET_KEY: process.env.SUPABASE_SECRET_KEY,
     TELEGRAM_BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN,
     TELEGRAM_ADMIN_CHAT_ID: process.env.TELEGRAM_ADMIN_CHAT_ID,
     NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,

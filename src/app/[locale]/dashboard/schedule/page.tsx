@@ -17,10 +17,10 @@ export default async function SchedulePage(props: {params: Promise<{locale: Loca
   const dict = await getDictionary(locale);
 
   // 1. Authenticate user
-  const user = await requireUser();
+  await requireUser();
 
   // 2. Fetch slots directly from service (already grouped and processed)
-  const groupedSlots = await getScheduleSlots(user.id);
+  const groupedSlots = await getScheduleSlots();
 
   const sortedDates = Object.keys(groupedSlots).sort();
 

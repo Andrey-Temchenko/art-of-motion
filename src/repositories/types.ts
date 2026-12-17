@@ -6,11 +6,10 @@ import type {SlotStatusType} from '@/constants/slotStatus';
 
 import type {Database} from '@/types/database.types';
 
-import {createAdminClient} from '@/lib/supabase/admin';
 import type {Profile, UserRole} from '@/lib/supabase/types';
 
 import type {clientBookingsListQuery} from './bookingRepository';
-import type {adminSlotsListQuery, scheduleSlotsListQuery} from './slotRepository';
+import type {adminSlotDetailsQuery, adminSlotsListQuery} from './slotRepository';
 
 export interface RawDashboardKpis {
   total_clients: number | null;
@@ -72,7 +71,9 @@ export type UpdateSlotData = Partial<Omit<CreateSlotData, 'occurrence'>>;
 export type WorkoutType = Database['public']['Tables']['workout_types']['Row'];
 
 export type RawSlotData = QueryData<ReturnType<typeof adminSlotsListQuery>>[number];
-export type RawScheduleSlotData = QueryData<ReturnType<typeof scheduleSlotsListQuery>>[number];
+export type RawAdminSlotDetails = QueryData<ReturnType<typeof adminSlotDetailsQuery>>;
+/** What schedule_slots answers about a slot: how many places are taken, never by whom. */
+export type RawScheduleSlotData = Database['public']['Functions']['schedule_slots']['Returns'][number];
 export type RawBookingData = QueryData<ReturnType<typeof clientBookingsListQuery>>[number];
 
 export interface IAdminRepository {
@@ -118,8 +119,9 @@ export interface IBookingRepository {
   getClientBookingsList(userId: string): Promise<RawBookingData[]>;
 }
 
+/** Every account has a profile, so a missing one is an error as well: both methods throw the database's error. */
 export interface IProfileRepository {
-  getProfileById(userId: string): Promise<Profile | null>;
+  getProfileById(userId: string): Promise<Profile>;
   getProfileRoleById(userId: string): Promise<UserRole>;
 }
 
@@ -129,40 +131,9 @@ export interface ISlotRepository {
   updateSlotStatus(slotId: string, status: SlotStatusType): Promise<void>;
   updateSlot(slotId: string, slotData: UpdateSlotData): Promise<void>;
   getAdminSlotsList(): Promise<RawSlotData[]>;
-  getScheduleSlotsList(startDate: string, endDate: string): Promise<RawScheduleSlotData[]>;
+  getScheduleSlotsList(periodStart: string, periodEnd: string): Promise<RawScheduleSlotData[]>;
   getAdminSlotDetails(slotId: string): Promise<RawAdminSlotDetails | null>;
 }
-
-export const adminSlotDetailsQuery = () =>
-  createAdminClient()
-    .from('slots')
-    .select(
-      `
-      id,
-      location,
-      start_time,
-      end_time,
-      max_capacity,
-      price,
-      cancellation_deadline_hours,
-      status,
-      workout_type_id,
-      workout_type:workout_types(title),
-      bookings(
-        id,
-        status,
-        created_at,
-        profiles(
-          id,
-          full_name,
-          email
-        )
-      )
-    `
-    )
-    .single();
-
-export type RawAdminSlotDetails = QueryData<ReturnType<typeof adminSlotDetailsQuery>>;
 
 export interface IWorkoutTypeRepository {
   getAllWorkoutTypes(): Promise<WorkoutType[]>;
@@ -170,7 +141,7 @@ export interface IWorkoutTypeRepository {
 
 // Slot Templates
 
-export const allSlotTemplatesQuery = (client: SupabaseClient<Database> = createAdminClient()) =>
+export const allSlotTemplatesQuery = (client: SupabaseClient<Database>) =>
   client.from('slot_templates').select(
     `
       id,

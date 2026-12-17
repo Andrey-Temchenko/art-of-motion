@@ -41,10 +41,18 @@ export async function startGoogleSignIn(callbackUrl: string, repos = getReposito
   return repos.auth.getGoogleSignInUrl(callbackUrl);
 }
 
-/** Opens the session for the code that Google or a reset link brought back, and returns the person's role. */
+/** Opens the session for the code that Google brought back, and returns the person's role. */
 export async function completeSignIn(code: string, repos = getRepositories()): Promise<UserRoleType> {
   const user = await repos.auth.exchangeCode(code);
   return repos.profile.getProfileRoleById(user.id);
+}
+
+/**
+ * Opens the session for the code in a reset link. A code works once, so this reads nothing else: a failure
+ * after the code is spent would cost the person their link.
+ */
+export async function openResetLink(code: string, repos = getRepositories()): Promise<void> {
+  await repos.auth.exchangeCode(code);
 }
 
 /**

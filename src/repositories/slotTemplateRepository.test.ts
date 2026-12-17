@@ -97,7 +97,7 @@ describe('slotTemplateRepository', () => {
 
   describe('updateSlotTemplate', () => {
     it('should update template successfully', async () => {
-      mockSupabase.eq.mockResolvedValue({error: null});
+      mockSupabase.single.mockResolvedValue({data: {id: 'id-1'}, error: null});
       const templateData: UpdateSlotTemplateData = {location: CLUB_LOCATION.ALPHA};
 
       await expect(updateSlotTemplate('id-1', templateData)).resolves.toBeUndefined();
@@ -109,59 +109,42 @@ describe('slotTemplateRepository', () => {
 
     it('should throw raw error if update fails', async () => {
       const dbError = new Error('Update Error');
-      mockSupabase.eq.mockResolvedValue({error: dbError});
+      mockSupabase.single.mockResolvedValue({data: null, error: dbError});
 
       await expect(updateSlotTemplate('id-1', {})).rejects.toThrow('Update Error');
     });
   });
 
+  // The first answer is the current state, the second one is the update's.
   describe('toggleSlotTemplateActive', () => {
-    it('should toggle state to true if currently false', async () => {
-      mockSupabase.single.mockResolvedValue({data: {is_active: false}, error: null});
-      mockSupabase.eq.mockReturnValue({
-        single: mockSupabase.single,
-        then: (resolve: (value: unknown) => void) => resolve({error: null})
-      });
+    it.each([
+      {from: false, to: true},
+      {from: true, to: false}
+    ])('should toggle state from $from to $to', async ({from, to}) => {
+      mockSupabase.single
+        .mockResolvedValueOnce({data: {is_active: from}, error: null})
+        .mockResolvedValueOnce({data: {id: 'id-1'}, error: null});
 
       const result = await toggleSlotTemplateActive('id-1');
 
       expect(mockSupabase.from).toHaveBeenCalledWith('slot_templates');
       expect(mockSupabase.select).toHaveBeenCalledWith('is_active');
-      expect(mockSupabase.update).toHaveBeenCalledWith({is_active: true});
-      expect(result).toBe(true);
-    });
-
-    it('should toggle state to false if currently true', async () => {
-      mockSupabase.single.mockResolvedValue({data: {is_active: true}, error: null});
-      mockSupabase.eq.mockReturnValue({
-        single: mockSupabase.single,
-        then: (resolve: (value: unknown) => void) => resolve({error: null})
-      });
-
-      const result = await toggleSlotTemplateActive('id-1');
-
-      expect(mockSupabase.update).toHaveBeenCalledWith({is_active: false});
-      expect(result).toBe(false);
+      expect(mockSupabase.update).toHaveBeenCalledWith({is_active: to});
+      expect(result).toBe(to);
     });
 
     it('should throw raw error if fetching current state fails', async () => {
-      const dbError = new Error('Fetch Error');
-      mockSupabase.single.mockResolvedValue({data: null, error: dbError});
-      mockSupabase.eq.mockReturnValue({
-        single: mockSupabase.single,
-        then: (resolve: (value: unknown) => void) => resolve({error: null})
-      });
+      mockSupabase.single.mockResolvedValueOnce({data: null, error: new Error('Fetch Error')});
 
       await expect(toggleSlotTemplateActive('id-1')).rejects.toThrow('Fetch Error');
+      expect(mockSupabase.update).not.toHaveBeenCalled();
     });
 
+    // Also when the template was deleted after its state was read: the update then changes no rows.
     it('should throw raw error if update fails', async () => {
-      mockSupabase.single.mockResolvedValue({data: {is_active: false}, error: null});
-      const dbError = new Error('Update Error');
-      mockSupabase.eq.mockReturnValue({
-        single: mockSupabase.single,
-        then: (resolve: (value: unknown) => void) => resolve({error: dbError})
-      });
+      mockSupabase.single
+        .mockResolvedValueOnce({data: {is_active: false}, error: null})
+        .mockResolvedValueOnce({data: null, error: new Error('Update Error')});
 
       await expect(toggleSlotTemplateActive('id-1')).rejects.toThrow('Update Error');
     });
