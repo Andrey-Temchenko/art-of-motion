@@ -1,5 +1,6 @@
 import {describe, it, expect, beforeEach} from 'vitest';
 
+import {BOOKING_CANCELLED_BY} from '@/constants/bookingCancelledBy';
 import {BOOKING_STATUS} from '@/constants/bookingStatus';
 import {CLUB_LOCATION} from '@/constants/locations';
 import {SLOT_STATUS} from '@/constants/slotStatus';
@@ -28,6 +29,7 @@ function slotWithBookings(bookings: {id: string; status: RawAdminSlotDetails['bo
     workout_type: {title: 'mfr'},
     bookings: bookings.map(b => ({
       ...b,
+      cancelled_by: b.status === BOOKING_STATUS.CANCELLED ? BOOKING_CANCELLED_BY.CLIENT : null,
       created_at: '2026-07-20T10:00:00.000Z',
       profiles: {id: `client-of-${b.id}`, full_name: 'Test User', email: 'user@test.com'}
     }))

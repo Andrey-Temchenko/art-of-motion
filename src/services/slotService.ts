@@ -1,3 +1,4 @@
+import {BOOKING_CANCELLED_BY} from '@/constants/bookingCancelledBy';
 import {BOOKING_STATUS} from '@/constants/bookingStatus';
 import type {BookingStatusType} from '@/constants/bookingStatus';
 import type {ClubLocationType} from '@/constants/locations';
@@ -7,9 +8,22 @@ import {kyivStartToUtc, toKyivStart} from '@/lib/utils/kyivTime';
 
 import {getRepositories} from '@/repositories';
 import type {RepositoryRegistry} from '@/repositories';
-import type {CreateSlotData, OccurrenceKey, RawSlotData, UpdateSlotData} from '@/repositories/types';
+import type {
+  CreateSlotData,
+  OccurrenceKey,
+  RawAdminSlotDetails,
+  RawSlotData,
+  UpdateSlotData
+} from '@/repositories/types';
 
-import type {ProcessedAdminSlot, ProcessedAdminSlotDetails, SlotState, UpdateSlotInput} from './types';
+import type {
+  BookingState,
+  ProcessedAdminBooking,
+  ProcessedAdminSlot,
+  ProcessedAdminSlotDetails,
+  SlotState,
+  UpdateSlotInput
+} from './types';
 import {DomainError} from './types';
 
 /** Postgres's exclusion_violation; on slots it is the constraint `no_overlapping_active_slots`. */
@@ -84,6 +98,8 @@ export async function getSlotDetails(
     if (!rawSlot) return null;
 
     const wt = Array.isArray(rawSlot.workout_type) ? rawSlot.workout_type[0] : rawSlot.workout_type;
+    const state = slotStateAt(now, rawSlot);
+    const bookings = (rawSlot.bookings || []).map(b => toAdminBooking(b, hasStartedAt(now, rawSlot)));
 
     return {
       id: rawSlot.id,
@@ -95,21 +111,12 @@ export async function getSlotDetails(
       max_capacity: rawSlot.max_capacity,
       price: rawSlot.price,
       cancellation_deadline_hours: rawSlot.cancellation_deadline_hours,
-      state: slotStateAt(now, rawSlot),
+      state,
       workout_type_id: rawSlot.workout_type_id,
       workout_title_key: wt?.title || '',
       bookings_count: countConfirmed(rawSlot.bookings),
-      bookings: (rawSlot.bookings || []).map(b => {
-        const profile = Array.isArray(b.profiles) ? b.profiles[0] : b.profiles;
-        return {
-          id: b.id,
-          status: b.status,
-          createdAt: b.created_at,
-          clientName: profile?.full_name || null,
-          clientEmail: profile?.email || null,
-          isCancellable: b.status === BOOKING_STATUS.CONFIRMED && !hasStartedAt(now, rawSlot)
-        };
-      })
+      bookings,
+      lost_places: state.kind === 'cancelled' ? bookings.filter(wasCancelledWithSlot) : []
     };
   } catch {
     throw new Error('Failed to load slot details');
@@ -193,6 +200,30 @@ export async function updateAdminSlot(
 /** How many places of a slot are taken: a cancelled booking holds none. */
 function countConfirmed(bookings: {status: BookingStatusType}[]): number {
   return bookings.filter(booking => booking.status === BOOKING_STATUS.CONFIRMED).length;
+}
+
+function toAdminBooking(raw: RawAdminSlotDetails['bookings'][number], hasSlotStarted: boolean): ProcessedAdminBooking {
+  const profile = Array.isArray(raw.profiles) ? raw.profiles[0] : raw.profiles;
+  const state = bookingState(raw);
+
+  return {
+    id: raw.id,
+    state,
+    createdAt: raw.created_at,
+    clientName: profile?.full_name || null,
+    clientEmail: profile?.email || null,
+    isCancellable: state.kind === 'confirmed' && !hasSlotStarted
+  };
+}
+
+/** A constraint keeps cancelled_by set exactly when the booking is cancelled. */
+function bookingState({cancelled_by}: Pick<RawAdminSlotDetails['bookings'][number], 'cancelled_by'>): BookingState {
+  return cancelled_by ? {kind: 'cancelled', by: cancelled_by} : {kind: 'confirmed'};
+}
+
+/** A booking that the client or an admin had cancelled earlier keeps its author, so it is not one. */
+function wasCancelledWithSlot({state}: ProcessedAdminBooking): boolean {
+  return state.kind === 'cancelled' && state.by === BOOKING_CANCELLED_BY.SLOT;
 }
 
 /** A slot counts as started from the exact moment of its start, as in book_slot and cancel_booking. */

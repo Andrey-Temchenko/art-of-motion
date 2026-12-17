@@ -1625,6 +1625,38 @@
           "en": "Booking not found"
         }
       },
+      "bookingStates": {
+        "confirmed": {"uk": "Підтверджено", "ru": "Подтверждено", "en": "Confirmed"},
+        "cancelledBy": {
+          "client": {"uk": "Скасовано клієнтом", "ru": "Отменено клиентом", "en": "Cancelled by the client"},
+          "admin": {"uk": "Скасовано адміністратором", "ru": "Отменено администратором", "en": "Cancelled by an admin"},
+          "slot": {
+            "uk": "Скасовано разом зі слотом",
+            "ru": "Отменено вместе со слотом",
+            "en": "Cancelled with the slot"
+          }
+        }
+      },
+      "lostPlaces": {
+        "title": {
+          "uk": "Клієнти, які втратили місце: {count}",
+          "ru": "Клиенты, которые потеряли место: {count}",
+          "en": "Clients who lost their place: {count}"
+        },
+        "desc": {
+          "uk": "Їхні броні скасовано разом зі слотом. Попередьте їх самостійно.",
+          "ru": "Их брони отменены вместе со слотом. Предупредите их самостоятельно.",
+          "en": "Their bookings were cancelled with the slot. You must warn them yourself."
+        },
+        "noEmail": {"uk": "Немає email", "ru": "Нет email", "en": "No email"},
+        "copyEmails": {"uk": "Скопіювати всі email", "ru": "Скопировать все email", "en": "Copy all emails"},
+        "copied": {"uk": "Email скопійовано", "ru": "Email скопированы", "en": "The emails are copied"},
+        "copyFailed": {
+          "uk": "Не вдалося скопіювати. Виділіть email і скопіюйте вручну",
+          "ru": "Не удалось скопировать. Выделите email и скопируйте вручную",
+          "en": "Could not copy. Select the emails and copy them by hand"
+        }
+      },
       "noBookings": {
         "uk": "Поки немає записів",
         "ru": "Пока нет записей",

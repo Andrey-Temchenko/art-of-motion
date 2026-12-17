@@ -27,6 +27,14 @@ test.describe.serial('Admin Slot Management', () => {
     await expect(cancelBtn).not.toBeVisible();
     await expect(page.getByTestId('edit-slot-btn')).not.toBeVisible();
 
+    // The admin reads whom to warn, and still does after a reload
+    const lostPlaces = page.getByTestId('lost-places');
+    await expect(lostPlaces.getByRole('heading')).toHaveText(/: 1$/);
+    await page.reload();
+    await expect(lostPlaces.getByRole('heading')).toHaveText(/: 1$/);
+    await expect(lostPlaces.getByRole('listitem')).toHaveText(/Test User.*user@test\.com/);
+    await expect(lostPlaces.getByRole('button')).toBeVisible();
+
     // Now verify the client reads that the studio cancelled the workout
     const userContext = await browser.newContext({storageState: 'playwright/.auth/user.json'});
     const userPage = await userContext.newPage();

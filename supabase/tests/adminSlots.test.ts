@@ -2,6 +2,7 @@ import {createClient} from '@supabase/supabase-js';
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 
 import {BOOKING_CANCELLED_BY} from '@/constants/bookingCancelledBy';
+import type {BookingCancelledByType} from '@/constants/bookingCancelledBy';
 import {BOOKING_STATUS} from '@/constants/bookingStatus';
 import {CLUB_LOCATION} from '@/constants/locations';
 import {SLOT_STATUS} from '@/constants/slotStatus';
@@ -111,11 +112,15 @@ async function bookedByBoth(slotId: string) {
   if (error) throw error;
 }
 
-/** The client's own cancellation, written the way a trusted context does. */
-async function cancelBookingOf(slotId: string, clientId: string) {
+/** One cancelled booking, the person's own cancellation by default, written the way a trusted context does. */
+async function cancelBookingOf(
+  slotId: string,
+  clientId: string,
+  cancelledBy: BookingCancelledByType = BOOKING_CANCELLED_BY.CLIENT
+) {
   const {error} = await serviceRole
     .from('bookings')
-    .update({status: BOOKING_STATUS.CANCELLED, cancelled_by: BOOKING_CANCELLED_BY.CLIENT})
+    .update({status: BOOKING_STATUS.CANCELLED, cancelled_by: cancelledBy})
     .eq('slot_id', slotId)
     .eq('client_id', clientId);
   if (error) throw error;
@@ -601,6 +606,64 @@ describe('an admin sees how full a slot is and its state', () => {
   });
 });
 
+describe('an admin sees who lost their place when the slot was cancelled', () => {
+  it('lists everyone whose booking was cancelled together with it', async () => {
+    const slotId = await existingSlot(FUTURE);
+    await bookedByBoth(slotId);
+
+    await cancelAdminSlot(slotId);
+
+    const details = await getSlotDetails(slotId);
+    expect(details?.lost_places).toHaveLength(2);
+    for (const {name, email} of [SEED_CLIENT, SEED_ADMIN]) {
+      expect(details?.lost_places).toContainEqual(expect.objectContaining({clientName: name, clientEmail: email}));
+    }
+  });
+
+  it.each([BOOKING_CANCELLED_BY.CLIENT, BOOKING_CANCELLED_BY.ADMIN])(
+    'leaves out a booking cancelled earlier by the %s, and says who cancelled each one',
+    async cancelledBy => {
+      const slotId = await existingSlot(FUTURE);
+      await bookedByBoth(slotId);
+      await cancelBookingOf(slotId, SEED_CLIENT.id, cancelledBy);
+
+      await cancelAdminSlot(slotId);
+
+      const details = await getSlotDetails(slotId);
+      expect(details?.lost_places.map(person => person.clientEmail)).toEqual([SEED_ADMIN.email]);
+      expect(Object.fromEntries(details!.bookings.map(booking => [booking.clientEmail, booking.state]))).toEqual({
+        [SEED_CLIENT.email]: {kind: 'cancelled', by: cancelledBy},
+        [SEED_ADMIN.email]: {kind: 'cancelled', by: BOOKING_CANCELLED_BY.SLOT}
+      });
+    }
+  );
+
+  it('lists nobody when every booking was cancelled earlier', async () => {
+    const slotId = await existingSlot(FUTURE);
+    await bookedByBoth(slotId);
+    await cancelBookingOf(slotId, SEED_CLIENT.id);
+    await cancelBookingOf(slotId, SEED_ADMIN.id);
+
+    await cancelAdminSlot(slotId);
+
+    await expect(getSlotDetails(slotId)).resolves.toMatchObject({lost_places: []});
+  });
+
+  it('lists nobody while the slot is not cancelled', async () => {
+    const slotId = await existingSlot(FUTURE);
+    await bookedByBoth(slotId);
+    await cancelBookingOf(slotId, SEED_CLIENT.id);
+
+    const details = await getSlotDetails(slotId);
+
+    expect(details?.lost_places).toEqual([]);
+    expect(Object.fromEntries(details!.bookings.map(booking => [booking.clientEmail, booking.state]))).toEqual({
+      [SEED_CLIENT.email]: {kind: 'cancelled', by: BOOKING_CANCELLED_BY.CLIENT},
+      [SEED_ADMIN.email]: {kind: 'confirmed'}
+    });
+  });
+});
+
 describe('a slot that does not exist', () => {
   it('has no details', async () => {
     await expect(getSlotDetails(MISSING_SLOT_ID)).resolves.toBeNull();
@@ -624,6 +687,19 @@ describe('a client who reaches the admin functions', () => {
 
     const details = await getSlotDetails(slotId);
 
+    expect(details?.bookings.map(booking => booking.clientEmail)).toEqual([SEED_CLIENT.email]);
+  });
+
+  it('does not learn who else lost a place on a cancelled slot', async () => {
+    const slotId = await existingSlot(FUTURE);
+    await bookedByBoth(slotId);
+    vi.mocked(createServerClient).mockResolvedValue(admin as ServerClient);
+    await cancelAdminSlot(slotId);
+    vi.mocked(createServerClient).mockResolvedValue(client as ServerClient);
+
+    const details = await getSlotDetails(slotId);
+
+    expect(details?.lost_places.map(person => person.clientEmail)).toEqual([SEED_CLIENT.email]);
     expect(details?.bookings.map(booking => booking.clientEmail)).toEqual([SEED_CLIENT.email]);
   });
 
