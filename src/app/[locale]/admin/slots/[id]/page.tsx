@@ -30,7 +30,7 @@ interface SlotDetailsPageProps {
 export default async function SlotDetailsPage({params}: SlotDetailsPageProps) {
   const resolvedParams = await params;
   const {locale, id} = resolvedParams;
-  // The layout's check is not enough: the page renders alongside it, and these reads bypass RLS.
+  // The layout's check does not stop this page: both render at once. RLS protects the data, this sends others away.
   await requireRole([USER_ROLE.ADMIN]);
 
   const dict = await getDictionary(locale);

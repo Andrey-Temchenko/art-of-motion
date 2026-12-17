@@ -62,9 +62,10 @@ export async function insertSlot(slotData: CreateSlotData): Promise<void> {
 }
 
 export async function updateSlotStatus(slotId: string, status: SlotStatusType): Promise<void> {
-  const adminClient = createAdminClient();
+  const supabase = await createClient();
 
-  const {error} = await adminClient.from('slots').update({status}).eq('id', slotId);
+  // RLS does not refuse a forbidden update, it changes no rows; single() makes that an error.
+  const {error} = await supabase.from('slots').update({status}).eq('id', slotId).select('id').single();
 
   if (error) {
     throw error;
@@ -72,9 +73,10 @@ export async function updateSlotStatus(slotId: string, status: SlotStatusType): 
 }
 
 export async function updateSlot(slotId: string, slotData: UpdateSlotData): Promise<void> {
-  const adminClient = createAdminClient();
+  const supabase = await createClient();
 
-  const {error} = await adminClient.from('slots').update(slotData).eq('id', slotId);
+  // As in updateSlotStatus, single() makes an update that changed no rows an error.
+  const {error} = await supabase.from('slots').update(slotData).eq('id', slotId).select('id').single();
 
   if (error) {
     throw error;
@@ -134,10 +136,8 @@ export async function getScheduleSlotsList(startDate: string, endDate: string): 
   return data || [];
 }
 
-export async function getAdminSlotDetails(slotId: string): Promise<RawAdminSlotDetails | null> {
-  const adminClient = createAdminClient();
-
-  const {data, error} = await adminClient
+export const adminSlotDetailsQuery = (client: SupabaseClient<Database>, slotId: string) =>
+  client
     .from('slots')
     .select(
       `
@@ -165,6 +165,12 @@ export async function getAdminSlotDetails(slotId: string): Promise<RawAdminSlotD
     )
     .eq('id', slotId)
     .single();
+
+export async function getAdminSlotDetails(slotId: string): Promise<RawAdminSlotDetails | null> {
+  const supabase = await createClient();
+  const slotQuery = adminSlotDetailsQuery(supabase, slotId);
+
+  const {data, error} = await slotQuery;
 
   if (error) {
     if (error.code === 'PGRST116') return null;
