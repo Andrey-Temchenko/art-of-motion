@@ -115,10 +115,10 @@ export async function getAdminSlotsList(): Promise<RawSlotData[]> {
 }
 
 /** The slots that start in the period; schedule_slots counts their bookings and orders them. */
-export async function getScheduleSlotsList(startDate: string, endDate: string): Promise<RawScheduleSlotData[]> {
+export async function getScheduleSlotsList(periodStart: string, periodEnd: string): Promise<RawScheduleSlotData[]> {
   const supabase = await createClient();
 
-  const {data, error} = await supabase.rpc('schedule_slots', {period_start: startDate, period_end: endDate});
+  const {data, error} = await supabase.rpc('schedule_slots', {period_start: periodStart, period_end: periodEnd});
 
   if (error) {
     throw error;
