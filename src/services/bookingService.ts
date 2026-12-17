@@ -121,10 +121,11 @@ export async function getScheduleSlots(now = new Date(), repos = getRepositories
 }
 
 /**
- * In book_slot's order: not bookable, then already booked, then full. At the deadline a
- * cancellation is already refused, as in cancel_booking.
+ * Cancelled first, whatever the time is. The rest goes in book_slot's order: not bookable, then
+ * already booked, then full. At the deadline a cancellation is already refused, as in cancel_booking.
  */
 function bookabilityAt(now: Date, slot: RawScheduleSlotData): Bookability {
+  if (slot.status === SLOT_STATUS.CANCELLED) return {kind: 'cancelled'};
   if (slot.status !== SLOT_STATUS.SCHEDULED || now >= new Date(slot.start_time)) return {kind: 'not_bookable'};
   if (slot.booked_by_you) return {kind: 'booked_by_you'};
   if (slot.confirmed_bookings >= slot.max_capacity) return {kind: 'full'};

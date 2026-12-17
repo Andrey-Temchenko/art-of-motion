@@ -31,6 +31,7 @@ vi.mock('@/services/slotService', () => ({createSlot: vi.fn(), updateAdminSlot: 
 
 const BOOKING_ID = '22222222-2222-4222-8222-222222222222';
 const STALE_PAGES = [
+  ['/[locale]/admin/slots', 'page'],
   ['/[locale]/admin/slots/[id]', 'page'],
   ['/[locale]/dashboard/my-bookings', 'page'],
   ['/[locale]/dashboard/schedule', 'page']
@@ -48,7 +49,7 @@ afterEach(() => {
 
 describe('cancelBookingAction (the admin cancels a client booking)', () => {
   it.each([BOOKING_OUTCOME.CANCELLED, BOOKING_OUTCOME.ALREADY_CANCELLED])(
-    'answers %s as success data, and refreshes the slot details, my-bookings and schedule pages',
+    'answers %s as success data, and refreshes the slot list, slot details, my-bookings and schedule pages',
     async outcome => {
       vi.mocked(cancelBooking).mockResolvedValue(outcome);
 

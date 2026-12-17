@@ -91,5 +91,10 @@ export const cancelBookingAction = defineAction({
         throw new Error(`cancel_booking answered ${outcome} to an admin`);
     }
   },
-  invalidates: [ROUTES.ADMIN.SLOT_DETAILS_PATTERN, ROUTES.DASHBOARD.MY_BOOKINGS, ROUTES.DASHBOARD.SCHEDULE]
+  invalidates: [
+    ROUTES.ADMIN.SLOTS,
+    ROUTES.ADMIN.SLOT_DETAILS_PATTERN,
+    ROUTES.DASHBOARD.MY_BOOKINGS,
+    ROUTES.DASHBOARD.SCHEDULE
+  ]
 });
