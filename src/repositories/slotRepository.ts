@@ -5,7 +5,6 @@ import {SLOT_STATUS} from '@/constants/slotStatus';
 
 import type {Database} from '@/types/database.types';
 
-import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
 
 import type {CreateSlotData, RawSlotData, RawScheduleSlotData, RawAdminSlotDetails, UpdateSlotData} from './types';
@@ -115,25 +114,17 @@ export async function getAdminSlotsList(): Promise<RawSlotData[]> {
   return data || [];
 }
 
-export const scheduleSlotsListQuery = (client: SupabaseClient<Database>, startDate: string, endDate: string) =>
-  client
-    .from('slots')
-    .select('*, workout_type:workout_types(title), bookings(client_id, status)')
-    .gte('start_time', startDate)
-    .lte('start_time', endDate)
-    .order('start_time', {ascending: true});
-
+/** The slots that start in the period; schedule_slots counts their bookings and orders them. */
 export async function getScheduleSlotsList(startDate: string, endDate: string): Promise<RawScheduleSlotData[]> {
-  const adminClient = createAdminClient();
-  const slotsQuery = scheduleSlotsListQuery(adminClient, startDate, endDate);
+  const supabase = await createClient();
 
-  const {data, error} = await slotsQuery;
+  const {data, error} = await supabase.rpc('schedule_slots', {period_start: startDate, period_end: endDate});
 
   if (error) {
     throw error;
   }
 
-  return data || [];
+  return data;
 }
 
 export const adminSlotDetailsQuery = (client: SupabaseClient<Database>, slotId: string) =>

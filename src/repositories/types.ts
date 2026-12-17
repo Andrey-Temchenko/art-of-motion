@@ -9,7 +9,7 @@ import type {Database} from '@/types/database.types';
 import type {Profile, UserRole} from '@/lib/supabase/types';
 
 import type {clientBookingsListQuery} from './bookingRepository';
-import type {adminSlotDetailsQuery, adminSlotsListQuery, scheduleSlotsListQuery} from './slotRepository';
+import type {adminSlotDetailsQuery, adminSlotsListQuery} from './slotRepository';
 
 export interface RawDashboardKpis {
   total_clients: number | null;
@@ -72,7 +72,8 @@ export type WorkoutType = Database['public']['Tables']['workout_types']['Row'];
 
 export type RawSlotData = QueryData<ReturnType<typeof adminSlotsListQuery>>[number];
 export type RawAdminSlotDetails = QueryData<ReturnType<typeof adminSlotDetailsQuery>>;
-export type RawScheduleSlotData = QueryData<ReturnType<typeof scheduleSlotsListQuery>>[number];
+/** What schedule_slots answers about a slot: how many places are taken, never by whom. */
+export type RawScheduleSlotData = Database['public']['Functions']['schedule_slots']['Returns'][number];
 export type RawBookingData = QueryData<ReturnType<typeof clientBookingsListQuery>>[number];
 
 export interface IAdminRepository {

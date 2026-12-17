@@ -1,5 +1,5 @@
 import {createClient} from '@supabase/supabase-js';
-import {afterEach, describe, expect, it} from 'vitest';
+import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 
 import type {BookingStatusType} from '@/constants/bookingStatus';
 import {BOOKING_STATUS} from '@/constants/bookingStatus';
@@ -9,19 +9,30 @@ import {SLOT_STATUS} from '@/constants/slotStatus';
 
 import type {Database} from '@/types/database.types';
 
+import {createClient as createServerClient} from '@/lib/supabase/server';
+
 import {getScheduleSlots} from '@/services/bookingService';
+
+// The service works as the signed-in person: the client, unless a test signs in the admin.
+vi.mock('@/lib/supabase/server', () => ({createClient: vi.fn()}));
 
 // Seeded fixtures (supabase/seed.sql).
 const SEED_WORKOUT_TYPE_ID = '2335f652-e898-40d7-9486-a6a20f05b91a';
 const SEED_WORKOUT_TITLE = 'mfr';
 const SEED_CLIENT_ID = '11111111-1111-1111-1111-111111111111';
-const SEED_OTHER_USER_ID = '22222222-2222-2222-2222-222222222222';
+const SEED_ADMIN_ID = '22222222-2222-2222-2222-222222222222';
 const HOUR_MS = 60 * 60 * 1000;
 const DEADLINE_HOURS = 24;
 
-const serviceRole = createClient<Database>(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {
-  auth: {autoRefreshToken: false, persistSession: false}
-});
+type ServerClient = Awaited<ReturnType<typeof createServerClient>>;
+
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!;
+const noSession = {auth: {autoRefreshToken: false, persistSession: false}};
+const serviceRole = createClient<Database>(supabaseUrl, process.env.SUPABASE_SECRET_KEY!, noSession);
+const client = createClient<Database>(supabaseUrl, publishableKey, noSession);
+const admin = createClient<Database>(supabaseUrl, publishableKey, noSession);
+const visitor = createClient<Database>(supabaseUrl, publishableKey, noSession);
 
 const createdSlotIds: string[] = [];
 
@@ -62,15 +73,36 @@ async function holdBooking(slotId: string, clientId: string, status: BookingStat
   if (error) throw error;
 }
 
-/** The bookability the client's schedule shows for the slot at the given moment. */
-async function bookabilityOf(slotId: string, now: Date) {
-  const schedule = await getScheduleSlots(SEED_CLIENT_ID, now);
+/** The slot as the signed-in person's schedule shows it at the given moment. */
+async function shownSlot(slotId: string, now: Date) {
+  const schedule = await getScheduleSlots(now);
   const slot = Object.values(schedule)
     .flat()
     .find(s => s.id === slotId);
-  if (!slot) throw new Error(`slot ${slotId} is not on the client's schedule`);
-  return slot.bookability;
+  if (!slot) throw new Error(`slot ${slotId} is not on the schedule`);
+  return slot;
 }
+
+async function bookabilityOf(slotId: string, now: Date) {
+  return (await shownSlot(slotId, now)).bookability;
+}
+
+beforeAll(async () => {
+  const {error: clientError} = await client.auth.signInWithPassword({
+    email: process.env.TEST_USER_EMAIL ?? 'user@test.com',
+    password: process.env.TEST_USER_PASSWORD ?? 'TestPass123!'
+  });
+  if (clientError) throw clientError;
+  const {error: adminError} = await admin.auth.signInWithPassword({
+    email: process.env.TEST_ADMIN_EMAIL ?? 'admin@test.com',
+    password: process.env.TEST_ADMIN_PASSWORD ?? 'TestPass123!'
+  });
+  if (adminError) throw adminError;
+});
+
+beforeEach(() => {
+  vi.mocked(createServerClient).mockResolvedValue(client as ServerClient);
+});
 
 afterEach(async () => {
   if (createdSlotIds.length === 0) return;
@@ -86,7 +118,7 @@ describe("a client's schedule", () => {
     const kyivDay = new Date(Date.parse(`${utcDay}T00:00:00.000Z`) + 24 * HOUR_MS).toISOString().slice(0, 10);
     const slotId = await createSlot({start});
 
-    const schedule = await getScheduleSlots(SEED_CLIENT_ID, EARLY);
+    const schedule = await getScheduleSlots(EARLY);
 
     const slot = schedule[kyivDay]?.find(s => s.id === slotId);
     expect(slot?.workout_title_key).toBe(SEED_WORKOUT_TITLE);
@@ -97,12 +129,21 @@ describe("a client's schedule", () => {
     const slotId = await createSlot();
     const weekBefore = SLOT_START.getTime() - 7 * 24 * HOUR_MS;
     const isListed = async (now: Date) =>
-      Object.values(await getScheduleSlots(SEED_CLIENT_ID, now))
+      Object.values(await getScheduleSlots(now))
         .flat()
         .some(s => s.id === slotId);
 
     await expect(isListed(new Date(weekBefore - 1))).resolves.toBe(false);
-    await expect(isListed(new Date(weekBefore + 1))).resolves.toBe(true);
+    await expect(isListed(new Date(weekBefore))).resolves.toBe(true);
+  });
+
+  it('counts the confirmed bookings of everyone, and no cancelled ones', async () => {
+    const slotId = await createSlot();
+    await holdBooking(slotId, SEED_ADMIN_ID);
+    await expect(shownSlot(slotId, EARLY)).resolves.toMatchObject({bookings_count: 1});
+
+    await holdBooking(slotId, SEED_CLIENT_ID, BOOKING_STATUS.CANCELLED);
+    await expect(shownSlot(slotId, EARLY)).resolves.toMatchObject({bookings_count: 1});
   });
 
   it('shows a slot with free places before its cancellation deadline as bookable, without a warning', async () => {
@@ -137,7 +178,7 @@ describe("a client's schedule", () => {
 
   it('shows a slot whose every place is taken by others as full', async () => {
     const slotId = await createSlot({maxCapacity: 1});
-    await holdBooking(slotId, SEED_OTHER_USER_ID);
+    await holdBooking(slotId, SEED_ADMIN_ID);
 
     await expect(bookabilityOf(slotId, EARLY)).resolves.toEqual({kind: 'full'});
   });
@@ -151,7 +192,7 @@ describe("a client's schedule", () => {
 
   it('shows a slot on which the client holds the last place as booked by them, not full', async () => {
     const slotId = await createSlot({maxCapacity: 2});
-    await holdBooking(slotId, SEED_OTHER_USER_ID);
+    await holdBooking(slotId, SEED_ADMIN_ID);
     await holdBooking(slotId, SEED_CLIENT_ID);
 
     await expect(bookabilityOf(slotId, EARLY)).resolves.toEqual({kind: 'booked_by_you'});
@@ -167,7 +208,7 @@ describe("a client's schedule", () => {
   it('shows a full slot whose booking the client cancelled as full', async () => {
     const slotId = await createSlot({maxCapacity: 1});
     await holdBooking(slotId, SEED_CLIENT_ID, BOOKING_STATUS.CANCELLED);
-    await holdBooking(slotId, SEED_OTHER_USER_ID);
+    await holdBooking(slotId, SEED_ADMIN_ID);
 
     await expect(bookabilityOf(slotId, EARLY)).resolves.toEqual({kind: 'full'});
   });
@@ -194,5 +235,87 @@ describe("a client's schedule", () => {
     await holdBooking(slotId, SEED_CLIENT_ID);
 
     await expect(bookabilityOf(slotId, SLOT_START)).resolves.toEqual({kind: 'not_bookable'});
+  });
+});
+
+describe("an admin's schedule", () => {
+  beforeEach(() => {
+    vi.mocked(createServerClient).mockResolvedValue(admin as ServerClient);
+  });
+
+  it('shows a slot the admin holds a place on as booked by them', async () => {
+    const slotId = await createSlot();
+    await holdBooking(slotId, SEED_ADMIN_ID);
+
+    await expect(bookabilityOf(slotId, EARLY)).resolves.toEqual({kind: 'booked_by_you'});
+  });
+
+  it("shows other people's bookings only as taken places", async () => {
+    const slotId = await createSlot();
+    await holdBooking(slotId, SEED_CLIENT_ID);
+
+    await expect(shownSlot(slotId, EARLY)).resolves.toMatchObject({
+      bookings_count: 1,
+      bookability: {kind: 'bookable', pastCancellationDeadline: false}
+    });
+  });
+});
+
+// Anyone can call the function through the Data API, so its own answer is checked, not only the service's.
+describe('schedule_slots', () => {
+  /** A period that holds only the slots starting at the given moment. */
+  const at = (moment: Date) => ({period_start: moment.toISOString(), period_end: moment.toISOString()});
+
+  it('answers with the slot, its numbers and nothing about the people who booked it', async () => {
+    const slotId = await createSlot({maxCapacity: 5});
+    await holdBooking(slotId, SEED_ADMIN_ID);
+
+    const {data, error} = await client.rpc('schedule_slots', at(SLOT_START));
+
+    expect(error).toBeNull();
+    const row = data?.find(slot => slot.id === slotId);
+    expect({
+      ...row,
+      start_time: Date.parse(row?.start_time ?? ''),
+      end_time: Date.parse(row?.end_time ?? ''),
+      cancellable_until: Date.parse(row?.cancellable_until ?? '')
+    }).toEqual({
+      id: slotId,
+      location: CLUB_LOCATION.ALPHA,
+      start_time: SLOT_START.getTime(),
+      end_time: SLOT_START.getTime() + HOUR_MS,
+      max_capacity: 5,
+      price: 0,
+      status: SLOT_STATUS.SCHEDULED,
+      workout_title: SEED_WORKOUT_TITLE,
+      confirmed_bookings: 1,
+      booked_by_you: false,
+      cancellable_until: SLOT_START.getTime() - DEADLINE_HOURS * HOUR_MS
+    });
+    expect(JSON.stringify(data)).not.toContain(SEED_ADMIN_ID);
+  });
+
+  it('lists the slots of the period earliest first', async () => {
+    const later = new Date(SLOT_START.getTime() + 2 * HOUR_MS);
+    const laterId = await createSlot({start: later});
+    const earlierId = await createSlot();
+
+    const {data, error} = await client.rpc('schedule_slots', {
+      period_start: SLOT_START.toISOString(),
+      period_end: later.toISOString()
+    });
+
+    expect(error).toBeNull();
+    const created = data?.map(slot => slot.id).filter(id => id === earlierId || id === laterId);
+    expect(created).toEqual([earlierId, laterId]);
+  });
+
+  it('is refused without a session', async () => {
+    await createSlot();
+
+    const {data, error} = await visitor.rpc('schedule_slots', at(SLOT_START));
+
+    expect(data).toBeNull();
+    expect(error?.code).toBe('42501');
   });
 });

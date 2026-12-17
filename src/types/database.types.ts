@@ -321,6 +321,22 @@ export type Database = {
         };
       };
       is_admin: {Args: Record<PropertyKey, never>; Returns: boolean};
+      schedule_slots: {
+        Args: {period_end: string; period_start: string};
+        Returns: {
+          booked_by_you: boolean;
+          cancellable_until: string;
+          confirmed_bookings: number;
+          end_time: string;
+          id: string;
+          location: Database['public']['Enums']['club_location'];
+          max_capacity: number;
+          price: number;
+          start_time: string;
+          status: Database['public']['Enums']['slot_status'];
+          workout_title: string;
+        }[];
+      };
     };
     Enums: {
       booking_outcome:

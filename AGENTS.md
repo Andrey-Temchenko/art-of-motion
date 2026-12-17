@@ -139,6 +139,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## 12. Backend Architecture (Actions, Services & Repositories)
 
 - **Page Access**: every page under `admin/` and `dashboard/` that loads data MUST call `requireRole` or `requireUser` itself, before loading it. The layout's check does not stop the page: both render at once, and the page's data reaches the response even when the layout redirects.
+- **No Service Role**: the app has no service role and does not hold its key. Every query runs as the signed-in person and RLS decides access, see `docs/adr/0004-no-service-role-in-the-app.md`. Only the database tests use the key, to prepare and clean up data.
 - **Strict Layering**: Server Actions/Components call Services. Services call Repositories. Do not put database calls directly in Server Actions or UI components.
 - **Server Actions (Entry Points)**:
   - **Location**: MUST be placed in `src/actions/` (never adjacent to page or component files).

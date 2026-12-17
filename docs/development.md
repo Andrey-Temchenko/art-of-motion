@@ -13,8 +13,9 @@ This document outlines the essential steps for local development and running tes
    Copy the example file and fill in the required values (Supabase URLs, test users, etc.):
    ```bash
    cp .env.example .env.local
-   cp .env.example .env.test # Used specifically for Playwright E2E tests
+   cp .env.example .env.test # Used by the database tests and the Playwright E2E tests
    ```
+   The database tests prepare and clean up data with the service role, so add the local stack's secret key (`SECRET_KEY` in `npx supabase status -o json`) to `.env.test` as `SUPABASE_SECRET_KEY`. The app itself does not use this key ([ADR-0004](adr/0004-no-service-role-in-the-app.md)).
 2. **Install Dependencies**:
    ```bash
    npm install
