@@ -138,6 +138,41 @@ describe('slotService', () => {
       expect(mockRepos.slot.updateSlot).not.toHaveBeenCalled();
     });
 
+    it('refuses a new start with STARTED from the moment the slot starts', async () => {
+      await expect(updateAdminSlot('slot-1', updates, new Date(START_TIME), mockRepos)).rejects.toMatchObject({
+        name: 'DomainError',
+        code: 'STARTED'
+      });
+      expect(mockRepos.slot.updateSlot).not.toHaveBeenCalled();
+    });
+
+    it('saves the other fields of a slot that has started, when its start is the one the form showed', async () => {
+      // 10:00 UTC is 13:00 in Kyiv in summer.
+      const correction = {...updates, kyiv_start: '2026-07-27T13:00', duration_minutes: 45};
+
+      await updateAdminSlot('slot-1', correction, new Date(START_TIME), mockRepos);
+
+      expect(mockRepos.slot.updateSlot).toHaveBeenCalledExactlyOnceWith('slot-1', {
+        start_time: START_TIME,
+        end_time: '2026-07-27T10:45:00.000Z',
+        max_capacity: 2,
+        cancellation_deadline_hours: 12
+      });
+    });
+
+    it.each([
+      {when: 'before its start', now: BEFORE_START},
+      {when: 'after its start', now: new Date(START_TIME)}
+    ])('refuses any edit of a cancelled slot with SLOT_CANCELLED $when', async ({now}) => {
+      mockRepos.slot.getAdminSlotDetails.mockResolvedValue({...slotWithBookings([]), status: SLOT_STATUS.CANCELLED});
+
+      await expect(updateAdminSlot('slot-1', updates, now, mockRepos)).rejects.toMatchObject({
+        name: 'DomainError',
+        code: 'SLOT_CANCELLED'
+      });
+      expect(mockRepos.slot.updateSlot).not.toHaveBeenCalled();
+    });
+
     it('refuses with CAPACITY_BELOW_BOOKINGS when the capacity is below the confirmed bookings', async () => {
       await expect(
         updateAdminSlot('slot-1', {...updates, max_capacity: 1}, BEFORE_START, mockRepos)

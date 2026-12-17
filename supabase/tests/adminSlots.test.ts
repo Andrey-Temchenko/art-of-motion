@@ -125,6 +125,12 @@ async function storedBookingStatuses(slotId: string) {
   return data.map(booking => booking.status);
 }
 
+async function storedBookings(slotId: string) {
+  const {data, error} = await serviceRole.from('bookings').select('*').eq('slot_id', slotId).order('id');
+  if (error) throw error;
+  return data;
+}
+
 async function existingTemplate() {
   const {data, error} = await serviceRole
     .from('slot_templates')
@@ -507,11 +513,14 @@ describe('an admin cancels a slot that is already cancelled', () => {
     {when: 'after its start', times: {}}
   ])('succeeds $when and changes nothing', async ({times}) => {
     const slotId = await existingSlot({...times, status: SLOT_STATUS.CANCELLED});
-    const before = await storedSlot();
+    await bookedByBoth(slotId);
+    await cancelBookingOf(slotId, SEED_CLIENT.id);
+    await cancelBookingOf(slotId, SEED_ADMIN.id);
+    const before = {slot: await storedSlot(), bookings: await storedBookings(slotId)};
 
     await expect(cancelAdminSlot(slotId)).resolves.toBeUndefined();
 
-    await expect(storedSlot()).resolves.toEqual(before);
+    expect({slot: await storedSlot(), bookings: await storedBookings(slotId)}).toEqual(before);
   });
 });
 
