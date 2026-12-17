@@ -1,6 +1,14 @@
+import {after} from 'next/server';
+
 import {telegramConfig} from '@/config/telegram';
 
-export async function notifyAdmin(text: string): Promise<void> {
+/**
+ * Sends the message once the response is finished: the client does not wait for Telegram, and the
+ * hosting keeps the work alive after the response, up to the route's time limit. `after` throws
+ * outside a request, so it is called here and not in the services: the database tests call those
+ * directly, with this module mocked.
+ */
+export function notifyAdmin(text: string): void {
   const token = telegramConfig.botToken;
   const chatId = telegramConfig.adminChatId;
 
@@ -9,6 +17,10 @@ export async function notifyAdmin(text: string): Promise<void> {
     return;
   }
 
+  after(() => sendMessage(token, chatId, text));
+}
+
+async function sendMessage(token: string, chatId: string, text: string): Promise<void> {
   try {
     const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: 'POST',
