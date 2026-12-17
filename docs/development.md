@@ -71,7 +71,9 @@ npm run test:e2e:ui    # Run with UI
 
 - `verify`: `next typegen`, then `npm run tscheck`, `npm run lint` and the unit tests.
 - `build`: `npm run build` with placeholder Supabase values. Pages that use Supabase read cookies, so they render per request and the build never calls Supabase.
-- `e2e`: starts the local Supabase stack in the runner and runs Playwright against it. It runs on every pull request but does not block merging; when it fails, the Playwright report is uploaded as a run artifact.
+- `e2e`: starts the local Supabase stack in the runner, runs the database tests (`npm run test:db`) against it, then the Playwright tests. A failing database test fails the job before Playwright starts. When Playwright fails, its report is uploaded as a run artifact.
+
+All three checks block merging into `main`.
 
 `.github/workflows/dbTypesDrift.yml` runs every night, on each push to `main` and on demand. It compares `src/types/database.types.ts` with the production schema (`npm run types:check:prod`). Red means the migrations and production differ: either a migration on `main` is not applied to production yet, or production was changed outside the migrations. It needs the `SUPABASE_ACCESS_TOKEN` secret and the `SUPABASE_PROJECT_REF` variable.
 
@@ -83,12 +85,12 @@ npm run test:e2e:ui    # Run with UI
 bash scripts/setupCi.sh   # on Windows, from Git Bash
 ```
 
-It needs the GitHub CLI (`gh`) logged in as a repository admin, and green `verify` and `build` checks on the latest `integration` commit.
+It needs the GitHub CLI (`gh`) logged in as a repository admin, and green `verify`, `build` and `e2e` checks on the latest `integration` commit.
 
 ## Branches and Releases
 
 - Work happens on a feature branch, merged into `integration` through a pull request (rebase merge).
-- `main` is production: Vercel deploys every commit on `main`. It is protected: changes arrive only through a pull request, the `verify` and `build` checks must pass, admins included, and force pushes are blocked.
+- `main` is production: Vercel deploys every commit on `main`. It is protected: changes arrive only through a pull request, the `verify`, `build` and `e2e` checks must pass, admins included, and force pushes are blocked.
 - **Releasing**: open a pull request from `integration` into `main` and merge it with **Create a merge commit**. Rebase and squash merges rewrite the commits, so `main` and `integration` would diverge and the next release would conflict.
 - **After the release**: fast-forward `integration` to `main`, so both branches point to the release merge commit again. This is a plain push, not a force push: git rejects it if `integration` has commits that are not on `main`.
   ```bash
