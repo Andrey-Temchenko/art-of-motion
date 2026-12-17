@@ -139,12 +139,12 @@ async function saveWith(slotId: string, change: Partial<typeof SLOT>) {
 
 beforeAll(async () => {
   const {error: adminError} = await admin.auth.signInWithPassword({
-    email: process.env.TEST_ADMIN_EMAIL ?? SEED_ADMIN.email,
+    email: SEED_ADMIN.email,
     password: process.env.TEST_ADMIN_PASSWORD ?? 'TestPass123!'
   });
   if (adminError) throw adminError;
   const {error: clientError} = await client.auth.signInWithPassword({
-    email: process.env.TEST_USER_EMAIL ?? SEED_CLIENT.email,
+    email: SEED_CLIENT.email,
     password: process.env.TEST_USER_PASSWORD ?? 'TestPass123!'
   });
   if (clientError) throw clientError;
@@ -336,10 +336,14 @@ describe('an admin works with a booked slot', () => {
 
   it('is refused a time that another slot takes', async () => {
     const slotId = await existingSlot({});
-    // Not found by storedSlot(), which expects one slot, so this test checks the refusal only.
-    await existingSlot({start: '2026-07-29T17:00:00Z', end: '2026-07-29T18:00:00Z'});
+    const otherSlotId = await existingSlot({start: '2026-07-29T17:00:00Z', end: '2026-07-29T18:00:00Z'});
 
     await expect(saveWith(slotId, {kyiv_start: '2026-07-29T20:30'})).rejects.toMatchObject({code: 'OVERLAP'});
+
+    // storedSlot() expects one slot.
+    const {error} = await serviceRole.from('slots').delete().eq('id', otherSlotId);
+    if (error) throw error;
+    await expect(storedSlot()).resolves.toMatchObject({id: slotId, start: '2026-07-29T15:00:00.000Z'});
   });
 });
 
