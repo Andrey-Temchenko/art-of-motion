@@ -8,10 +8,10 @@ import {Button} from '@/components/ui/button';
 
 interface ErrorProps {
   error: Error & {digest?: string};
-  reset: () => void;
+  retry: () => void;
 }
 
-export default function Error({error, reset}: ErrorProps) {
+export default function Error({error, retry}: ErrorProps) {
   const {dict} = useClientDictionary();
 
   useEffect(() => {
@@ -25,7 +25,7 @@ export default function Error({error, reset}: ErrorProps) {
         <h2 className="text-3xl font-bold tracking-tight">{dict.ui.errorTitle}</h2>
         <p className="text-muted-foreground max-w-md">{dict.ui.errorDesc}</p>
       </div>
-      <Button onClick={() => reset()} className="bg-brand-mfr hover:bg-brand-mfr/90 text-white">
+      <Button onClick={() => retry()} className="bg-brand-mfr hover:bg-brand-mfr/90 text-white">
         {dict.ui.errorRetry}
       </Button>
     </div>

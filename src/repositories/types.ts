@@ -119,8 +119,9 @@ export interface IBookingRepository {
   getClientBookingsList(userId: string): Promise<RawBookingData[]>;
 }
 
+/** Every account has a profile, so a missing one is an error as well: both methods throw the database's error. */
 export interface IProfileRepository {
-  getProfileById(userId: string): Promise<Profile | null>;
+  getProfileById(userId: string): Promise<Profile>;
   getProfileRoleById(userId: string): Promise<UserRole>;
 }
 
