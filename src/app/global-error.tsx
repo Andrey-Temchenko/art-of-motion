@@ -5,11 +5,11 @@ import uk from '@/locales/generated/uk.json';
 
 interface GlobalErrorProps {
   error: Error & {digest?: string};
-  reset: () => void;
+  retry: () => void;
 }
 
 // global-error must include html and body tags
-export default function GlobalError({error, reset}: GlobalErrorProps) {
+export default function GlobalError({error, retry}: GlobalErrorProps) {
   const dict = uk;
 
   return (
@@ -61,7 +61,7 @@ export default function GlobalError({error, reset}: GlobalErrorProps) {
             )}
           </div>
           <button
-            onClick={() => reset()}
+            onClick={() => retry()}
             style={{
               backgroundColor: 'hsl(170deg 40% 30%)',
               color: 'white',

@@ -8,7 +8,12 @@ import {useClientDictionary} from '@/lib/i18n/useClientDictionary';
 
 import {Button} from '@/components/ui/button';
 
-export default function SlotTemplatesError({error, retry}: {error: Error & {digest?: string}; retry: () => void}) {
+interface SlotTemplatesErrorProps {
+  error: Error & {digest?: string};
+  retry: () => void;
+}
+
+export default function SlotTemplatesError({error, retry}: SlotTemplatesErrorProps) {
   const {dict} = useClientDictionary();
 
   if (!dict) return null;

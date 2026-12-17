@@ -61,7 +61,10 @@ const ENDED_SESSIONS: [string, AuthError][] = [
   ['there is no session', new AuthSessionMissingError()],
   ['the token is not valid', new AuthApiError('Any text', 403, 'bad_jwt')],
   ['the account is deleted', new AuthApiError('Any text', 403, 'user_not_found')],
-  ['the session cannot be renewed', new AuthApiError('Any text', 400, 'refresh_token_not_found')]
+  ['the account is banned', new AuthApiError('Any text', 400, 'user_banned')],
+  ['the session has expired', new AuthApiError('Any text', 400, 'session_expired')],
+  ['the session cannot be renewed', new AuthApiError('Any text', 400, 'refresh_token_not_found')],
+  ['the session was renewed elsewhere', new AuthApiError('Any text', 400, 'refresh_token_already_used')]
 ];
 
 const AUTH_FAILURES: [string, AuthError][] = [

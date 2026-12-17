@@ -8,6 +8,7 @@ import type {MockRepositoryRegistry} from '@/repositories/mockRepositories';
 
 import {
   completeSignIn,
+  openResetLink,
   requestPasswordReset,
   setNewPassword,
   signIn,
@@ -150,6 +151,23 @@ describe('authService', () => {
 
       await expect(completeSignIn('code-1', mockRepos)).rejects.toBe(error);
       expect(mockRepos.profile.getProfileRoleById).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('openResetLink', () => {
+    it('opens the session, also while roles cannot be read', async () => {
+      mockRepos.auth.exchangeCode.mockResolvedValue(person('user-1'));
+      mockRepos.profile.getProfileRoleById.mockRejectedValue(new Error('Database is down'));
+
+      await expect(openResetLink('code-1', mockRepos)).resolves.toBeUndefined();
+      expect(mockRepos.auth.exchangeCode).toHaveBeenCalledExactlyOnceWith('code-1');
+    });
+
+    it('lets the refusal of a code through unchanged', async () => {
+      const error = new AuthApiError('Any text', 404, 'flow_state_not_found');
+      mockRepos.auth.exchangeCode.mockRejectedValue(error);
+
+      await expect(openResetLink('code-1', mockRepos)).rejects.toBe(error);
     });
   });
 
