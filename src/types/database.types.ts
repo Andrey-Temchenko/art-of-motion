@@ -10,6 +10,7 @@ export type Database = {
     Tables: {
       bookings: {
         Row: {
+          cancelled_by: Database['public']['Enums']['booking_cancelled_by'] | null;
           client_id: string;
           created_at: string;
           id: string;
@@ -17,6 +18,7 @@ export type Database = {
           status: Database['public']['Enums']['booking_status'];
         };
         Insert: {
+          cancelled_by?: Database['public']['Enums']['booking_cancelled_by'] | null;
           client_id: string;
           created_at?: string;
           id?: string;
@@ -24,6 +26,7 @@ export type Database = {
           status?: Database['public']['Enums']['booking_status'];
         };
         Update: {
+          cancelled_by?: Database['public']['Enums']['booking_cancelled_by'] | null;
           client_id?: string;
           created_at?: string;
           id?: string;
@@ -239,6 +242,7 @@ export type Database = {
         Row: {
           cancellable_until: string | null;
           cancellation_deadline_hours: number | null;
+          cancelled_by: Database['public']['Enums']['booking_cancelled_by'] | null;
           client_id: string | null;
           end_time: string | null;
           id: string | null;
@@ -339,6 +343,7 @@ export type Database = {
       };
     };
     Enums: {
+      booking_cancelled_by: 'client' | 'admin' | 'slot';
       booking_outcome:
         | 'BOOKED'
         | 'SLOT_NOT_BOOKABLE'
@@ -468,6 +473,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      booking_cancelled_by: ['client', 'admin', 'slot'],
       booking_outcome: [
         'BOOKED',
         'SLOT_NOT_BOOKABLE',

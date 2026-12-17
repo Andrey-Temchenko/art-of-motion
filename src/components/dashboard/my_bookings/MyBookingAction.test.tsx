@@ -4,6 +4,7 @@ import {fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {toast} from 'sonner';
 import {beforeEach, describe, it, expect, vi} from 'vitest';
 
+import {BOOKING_CANCELLED_BY} from '@/constants/bookingCancelledBy';
 import {BOOKING_OUTCOME} from '@/constants/bookingOutcome';
 
 import {cancelBookingAction} from '@/actions/clientBookings';
@@ -89,10 +90,14 @@ describe('MyBookingAction', () => {
     expect(screen.queryByText(texts.cancelButton)).not.toBeInTheDocument();
   });
 
-  it('shows a cancelled booking as cancelled, and no button', () => {
-    render(<MyBookingAction bookingId="1" cancelability={{kind: 'cancelled'}} />);
+  it.each([
+    {by: BOOKING_CANCELLED_BY.CLIENT, text: 'Вы отменили бронь'},
+    {by: BOOKING_CANCELLED_BY.ADMIN, text: 'Студия отменила вашу бронь'},
+    {by: BOOKING_CANCELLED_BY.SLOT, text: 'Студия отменила тренировку'}
+  ])('tells the client who cancelled a booking cancelled by the $by, and shows no button', ({by, text}) => {
+    render(<MyBookingAction bookingId="1" cancelability={{kind: 'cancelled', by}} />);
 
-    expect(screen.getByText(texts.badges.cancelled)).toBeInTheDocument();
+    expect(screen.getByText(text)).toBeInTheDocument();
     expect(screen.queryByText(texts.cancelButton)).not.toBeInTheDocument();
   });
 });

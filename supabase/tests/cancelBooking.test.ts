@@ -1,6 +1,7 @@
 import {createClient} from '@supabase/supabase-js';
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 
+import {BOOKING_CANCELLED_BY} from '@/constants/bookingCancelledBy';
 import {BOOKING_OUTCOME} from '@/constants/bookingOutcome';
 import type {BookingStatusType} from '@/constants/bookingStatus';
 import {BOOKING_STATUS} from '@/constants/bookingStatus';
@@ -50,7 +51,8 @@ interface BookingFixture {
 
 /**
  * Records a booking the way a trusted context (seed, service role) does, outside the booking
- * functions, on a fresh slot starting the given number of hours from now.
+ * functions, on a fresh slot starting the given number of hours from now. A cancelled one was
+ * cancelled by its holder.
  */
 async function holdBooking({
   startsInHours,
@@ -82,7 +84,12 @@ async function holdBooking({
 
   const {data: booking, error: bookingError} = await serviceRole
     .from('bookings')
-    .insert({slot_id: slot.id, client_id: ownerId, status})
+    .insert({
+      slot_id: slot.id,
+      client_id: ownerId,
+      status,
+      cancelled_by: status === BOOKING_STATUS.CANCELLED ? BOOKING_CANCELLED_BY.CLIENT : null
+    })
     .select('id')
     .single();
   if (bookingError) throw bookingError;
