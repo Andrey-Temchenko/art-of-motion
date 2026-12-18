@@ -113,6 +113,7 @@ insert into public.workout_types (id, title, duration_minutes, default_price, cr
 ('b400de07-8145-49da-98c2-0c8d79410447', 'strength', 60, 0.00, '2026-07-24 12:33:36.767947+00');
 
 -- 4. Create Slots
+-- No slot goes on the weekday four days from today: e2e/admin-slot-templates.spec.ts puts its templates there.
 insert into public.slots (id, workout_type_id, start_time, end_time, location, price, max_capacity, cancellation_deadline_hours, status) values
 -- Past slot (completed)
 ('aaaa0000-0000-0000-0000-000000000001', '2335f652-e898-40d7-9486-a6a20f05b91a', now() - interval '2 days', now() - interval '2 days' + interval '1 hour', 'alpha', 0, 10, 24, 'completed'),
