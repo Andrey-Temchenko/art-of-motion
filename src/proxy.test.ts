@@ -1,5 +1,5 @@
 // @vitest-environment node
-import {NextRequest} from 'next/server';
+import {NextRequest, type NextResponse} from 'next/server';
 
 import {createServerClient, type CookieMethodsServer} from '@supabase/ssr';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
@@ -24,8 +24,8 @@ const REMOVED_SESSION: SessionCookies = [
   {name: 'sb-auth-token.1', value: '', options: {path: '/', maxAge: 0, sameSite: 'lax'}}
 ];
 
-/** Supabase finds this session in the request, and writes these cookies while it checks it. */
-function withSession(claims: {sub: string} | null, written: SessionCookies = []) {
+/** What Supabase finds out about the session in the request (null: there is none), and the cookies it writes. */
+function supabaseAnswers(claims: {sub: string} | null, written: SessionCookies = []) {
   vi.mocked(createServerClient).mockImplementation((_url, _key, {cookies}) => {
     const getClaims = async () => {
       if (written.length > 0) await (cookies as CookieMethodsServer).setAll?.(written, {});
@@ -39,6 +39,12 @@ function send(path: string, init?: ConstructorParameters<typeof NextRequest>[1])
   return proxy(new NextRequest(`${SITE}${path}`, init));
 }
 
+function expectLetThrough(response: NextResponse) {
+  expect(response.headers.get('location')).toBeNull();
+  // How Next.js marks a request that goes on to its page.
+  expect(response.headers.get('x-middleware-next')).toBe('1');
+}
+
 const PROTECTED_PAGES = ['/en/dashboard/my-bookings', '/en/admin/slots'];
 
 describe('proxy', () => {
@@ -47,7 +53,7 @@ describe('proxy', () => {
   });
 
   it('keeps the refreshed session when it adds the language to the address', async () => {
-    withSession({sub: 'person-id'}, REFRESHED_SESSION);
+    supabaseAnswers({sub: 'person-id'}, REFRESHED_SESSION);
 
     const response = await send('/dashboard/schedule', {headers: {'accept-language': 'en'}});
 
@@ -60,7 +66,7 @@ describe('proxy', () => {
   });
 
   it('passes on the removal of an expired session when it leads to the sign-in page', async () => {
-    withSession(null, REMOVED_SESSION);
+    supabaseAnswers(null, REMOVED_SESSION);
 
     const response = await send('/en/dashboard/my-bookings', {headers: {'accept-language': 'en'}});
 
@@ -71,8 +77,17 @@ describe('proxy', () => {
     ]);
   });
 
+  it('lets a signed-in person through to a protected page, with the refreshed session', async () => {
+    supabaseAnswers({sub: 'person-id'}, REFRESHED_SESSION);
+
+    const response = await send('/en/dashboard/my-bookings');
+
+    expectLetThrough(response);
+    expect(response.cookies.getAll()).toMatchObject([{value: 'fresh-0'}, {value: 'fresh-1'}]);
+  });
+
   describe('a request to a protected page without a session', () => {
-    beforeEach(() => withSession(null));
+    beforeEach(() => supabaseAnswers(null));
 
     it.each(PROTECTED_PAGES)('leads to the sign-in page with the requested address: %s', async path => {
       const response = await send(path, {headers: {'accept-language': 'en'}});
@@ -86,9 +101,16 @@ describe('proxy', () => {
     it.each(PROTECTED_PAGES)('is let through when it calls an action: %s', async path => {
       const response = await send(path, {method: 'POST', headers: {'next-action': 'action-id'}});
 
-      expect(response.headers.get('location')).toBeNull();
-      // How Next.js marks a request that goes on to its page.
-      expect(response.headers.get('x-middleware-next')).toBe('1');
+      expectLetThrough(response);
+    });
+
+    it.each([
+      ['a POST that calls no action', {method: 'POST'}],
+      ['a GET with the header of an action', {headers: {'next-action': 'action-id'}}]
+    ])('leads to the sign-in page when it is %s', async (_, init) => {
+      const response = await send('/en/dashboard/my-bookings', init);
+
+      expect(response.headers.get('location')).toContain('/login?');
     });
   });
 });
