@@ -8,8 +8,8 @@ test.use({storageState: 'playwright/.auth/admin.json'});
 
 /**
  * The weekday four days from today in Kyiv, in English. supabase/seed.sql puts no slot on it: its
- * upcoming slots are 2 hours and 7, 14, 15 and 16 days after the reset, so they fall on the weekdays of
- * today and of the next two days. Four days still miss them when midnight or a clock change comes in between.
+ * upcoming slots are 2 hours and 3, 7, 14, 15 and 16 days after the reset, so they fall on the weekdays of
+ * today and of the next three days. Four days still miss them when midnight or a clock change comes in between.
  */
 const FREE_WEEKDAY = formatKyivDate(shiftDate(toKyivDate(new Date()), 4), 'EEEE');
 

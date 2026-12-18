@@ -128,6 +128,15 @@ insert into public.slots (id, workout_type_id, start_time, end_time, location, p
 -- E2E Test: Slot for Edit Capacity test
 ('aaaa0000-0000-0000-0000-000000000006', '569043db-1bb8-4e5f-aed6-0ad7150e2151', now() + interval '16 days', now() + interval '16 days' + interval '1 hour', 'top_gun', 0, 2, 24, 'scheduled');
 
+-- E2E Test: slots for e2e/client-booking.spec.ts, three days from today in Kyiv. No other seeded slot and no
+-- database test uses that day. The test finds each slot by its workout, so on the week's schedule no other slot
+-- may have it. The slot in 2 hours above serves that test too, as the one past its cancellation deadline.
+insert into public.slots (id, workout_type_id, start_time, end_time, location, price, max_capacity, cancellation_deadline_hours, status) values
+-- Free places (many, because every run leaves a booking behind)
+('aaaa0000-0000-0000-0000-000000000007', '2335f652-e898-40d7-9486-a6a20f05b91a', ((now() at time zone 'Europe/Kyiv')::date + 3 + time '10:00') at time zone 'Europe/Kyiv', ((now() at time zone 'Europe/Kyiv')::date + 3 + time '11:00') at time zone 'Europe/Kyiv', 'alpha', 0, 100, 24, 'scheduled'),
+-- Full (its only place is booked below)
+('aaaa0000-0000-0000-0000-000000000008', '569043db-1bb8-4e5f-aed6-0ad7150e2151', ((now() at time zone 'Europe/Kyiv')::date + 3 + time '12:00') at time zone 'Europe/Kyiv', ((now() at time zone 'Europe/Kyiv')::date + 3 + time '13:00') at time zone 'Europe/Kyiv', 'top_gun', 0, 1, 24, 'scheduled');
+
 -- 5. Create Bookings for the Test User
 insert into public.bookings (id, client_id, slot_id, status) values
 ('bbbb0000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'aaaa0000-0000-0000-0000-000000000001', 'confirmed'),
@@ -138,5 +147,7 @@ insert into public.bookings (id, client_id, slot_id, status) values
 ('bbbb0000-0000-0000-0000-000000000005', '11111111-1111-1111-1111-111111111111', 'aaaa0000-0000-0000-0000-000000000005', 'confirmed'),
 -- Two bookings for the capacity test (using user 1 and user 2/admin)
 ('bbbb0000-0000-0000-0000-000000000006', '11111111-1111-1111-1111-111111111111', 'aaaa0000-0000-0000-0000-000000000006', 'confirmed'),
-('bbbb0000-0000-0000-0000-000000000007', '22222222-2222-2222-2222-222222222222', 'aaaa0000-0000-0000-0000-000000000006', 'confirmed');
+('bbbb0000-0000-0000-0000-000000000007', '22222222-2222-2222-2222-222222222222', 'aaaa0000-0000-0000-0000-000000000006', 'confirmed'),
+-- The only place of the full slot
+('bbbb0000-0000-0000-0000-000000000008', '22222222-2222-2222-2222-222222222222', 'aaaa0000-0000-0000-0000-000000000008', 'confirmed');
 

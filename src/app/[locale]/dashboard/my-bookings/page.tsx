@@ -25,7 +25,7 @@ export default async function MyBookingsPage(props: {params: Promise<{locale: Lo
         <p className="text-muted-foreground">{dict.dashboardArea.myBookingsPage.subtitle}</p>
       </div>
 
-      <div className="space-y-6">
+      <div data-testid="upcoming-bookings" className="space-y-6">
         <h2
           data-testid="tab-upcoming"
           className="border-border/40 text-muted-foreground/80 border-b pb-2 text-xl font-semibold">
@@ -42,7 +42,7 @@ export default async function MyBookingsPage(props: {params: Promise<{locale: Lo
         )}
       </div>
 
-      <div className="space-y-6">
+      <div data-testid="booking-history" className="space-y-6">
         <h2
           data-testid="tab-history"
           className="border-border/40 text-muted-foreground/80 border-b pb-2 text-xl font-semibold">
