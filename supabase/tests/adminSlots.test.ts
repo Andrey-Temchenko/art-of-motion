@@ -21,6 +21,7 @@ import {
   client,
   insertBooking,
   insertSlot,
+  PERMISSION_DENIED,
   saveSlotWith,
   SEED_ADMIN,
   SEED_CLIENT,
@@ -32,7 +33,9 @@ import {
 // The service works as the signed-in person, so RLS applies: the admin, unless a test signs in the client.
 vi.mock('@/lib/supabase/server', () => ({createClient: vi.fn()}));
 
-const MISSING_SLOT_ID = '00000000-0000-4000-8000-000000000000';
+const MISSING_ID = '00000000-0000-4000-8000-000000000000';
+/** Postgres foreign_key_violation: the row refers to one that does not exist. */
+const FOREIGN_KEY_VIOLATION = '23503';
 /** Only the slots and templates of this file have this price, so it finds them and cleans them up. */
 const PRICE = 4321.09;
 
@@ -60,6 +63,12 @@ async function storedSlot() {
   const {data, error} = await serviceRole.from('slots').select('*').eq('price', PRICE).single();
   if (error) throw error;
   return {...data, start: new Date(data.start_time).toISOString(), end: new Date(data.end_time).toISOString()};
+}
+
+/** This test's slots in the admin's list, as it is at that moment. */
+async function listedSlots(now: Date) {
+  const slots = await getAdminSlots(now);
+  return slots.filter(slot => slot.price === PRICE);
 }
 
 /** A slot of this file already in the database, by default where `SLOT` puts it. */
@@ -192,6 +201,21 @@ describe('an admin creates a slot by its Kyiv start and duration', () => {
     await expect(storedSlot()).resolves.toMatchObject({start, end});
   });
 
+  it('stores every value the admin gave, and the slot is scheduled', async () => {
+    await createSlot({...SLOT, location: CLUB_LOCATION.TOP_GUN, max_capacity: 3, cancellation_deadline_hours: 5});
+
+    await expect(storedSlot()).resolves.toMatchObject({
+      workout_type_id: SEED_WORKOUT_TYPE.id,
+      location: CLUB_LOCATION.TOP_GUN,
+      start: '2026-07-29T15:00:00.000Z',
+      end: '2026-07-29T16:00:00.000Z',
+      max_capacity: 3,
+      price: PRICE,
+      cancellation_deadline_hours: 5,
+      status: SLOT_STATUS.SCHEDULED
+    });
+  });
+
   it.each([0, 12])('stores a cancellation deadline of %s hours', async cancellation_deadline_hours => {
     await createSlot({...SLOT, cancellation_deadline_hours});
 
@@ -210,6 +234,34 @@ describe('an admin creates a slot by its Kyiv start and duration', () => {
     await existingSlot({start: '2026-07-29T20:30:00Z', end: '2026-07-29T21:30:00Z'});
 
     await expect(createSlot({...SLOT, kyiv_start: '2026-07-30T00:15'})).rejects.toMatchObject({code: 'OVERLAP'});
+  });
+
+  it('puts a slot right between two others', async () => {
+    const beforeId = await existingSlot({start: '2026-07-29T14:00:00Z', end: '2026-07-29T15:00:00Z'});
+    const afterId = await existingSlot({start: '2026-07-29T16:00:00Z', end: '2026-07-29T17:00:00Z'});
+
+    await createSlot(SLOT);
+
+    const slots = await listedSlots(new Date('2026-07-29T14:00:00Z'));
+    expect(slots.map(slot => slot.id)).toEqual([beforeId, expect.any(String), afterId]);
+  });
+
+  it('gives the time of a cancelled slot to a new one', async () => {
+    const cancelledId = await existingSlot({status: SLOT_STATUS.CANCELLED});
+
+    await createSlot(SLOT);
+
+    const slots = await listedSlots(BEFORE_START);
+    expect(slots).toHaveLength(2);
+    expect(slots.find(slot => slot.id !== cancelledId)).toMatchObject({state: {kind: 'bookable'}});
+  });
+
+  it('fails on a workout type that does not exist, and not as a refusal the admin would see', async () => {
+    const creation = createSlot({...SLOT, workout_type_id: MISSING_ID});
+
+    await expect(creation).rejects.not.toBeInstanceOf(DomainError);
+    await expect(creation).rejects.toMatchObject({code: FOREIGN_KEY_VIOLATION});
+    await expect(listedSlots(BEFORE_START)).resolves.toEqual([]);
   });
 });
 
@@ -282,6 +334,19 @@ describe('an admin edits a slot', () => {
     await expect(storedSlot()).resolves.toMatchObject({max_capacity: 7, cancellation_deadline_hours: deadlineHours});
   });
 
+  it('keeps the workout, the location and the price when the edit leaves them out', async () => {
+    const slotId = await existingSlot({deadlineHours: 12});
+    const before = await storedSlot();
+
+    await updateAdminSlot(
+      slotId,
+      {kyiv_start: '2026-07-29T18:00', duration_minutes: 60, max_capacity: 7, cancellation_deadline_hours: 12},
+      BEFORE_START
+    );
+
+    await expect(storedSlot()).resolves.toEqual({...before, max_capacity: 7});
+  });
+
   it('keeps the template and the day the slot was created for', async () => {
     const templateId = await existingTemplate();
     const slotId = await existingSlot({templateId, occurrenceDate: '2026-07-29'});
@@ -325,6 +390,30 @@ describe('an admin works with a booked slot', () => {
 
     await expect(saveWith(slotId, {max_capacity: 1})).rejects.toMatchObject({code: 'CAPACITY_BELOW_BOOKINGS'});
     await expect(storedSlot()).resolves.toMatchObject({max_capacity: 10});
+  });
+
+  it('lowers the capacity to the confirmed bookings, with the cancelled ones left out', async () => {
+    const slotId = await existingSlot({});
+    await bookedByBoth(slotId);
+    await cancelBookingOf(slotId, SEED_CLIENT.id);
+
+    await saveWith(slotId, {max_capacity: 1});
+
+    await expect(storedSlot()).resolves.toMatchObject({max_capacity: 1});
+  });
+
+  it('is offered to cancel only the confirmed bookings, and none from the moment the slot starts', async () => {
+    const slotId = await existingSlot({});
+    await bookedByBoth(slotId);
+    await cancelBookingOf(slotId, SEED_CLIENT.id);
+
+    const cancellableAt = async (now: Date) => {
+      const details = await getSlotDetails(slotId, now);
+      return Object.fromEntries(details!.bookings.map(booking => [booking.clientEmail, booking.isCancellable]));
+    };
+
+    await expect(cancellableAt(BEFORE_START)).resolves.toEqual({[SEED_CLIENT.email]: false, [SEED_ADMIN.email]: true});
+    await expect(cancellableAt(AT_START)).resolves.toEqual({[SEED_CLIENT.email]: false, [SEED_ADMIN.email]: false});
   });
 
   it('is refused a time that another slot takes', async () => {
@@ -483,6 +572,45 @@ describe('an admin cancels a slot that is already cancelled', () => {
   });
 });
 
+describe('an admin sees the slot list', () => {
+  it('earliest first, with the values of each slot and the title of its workout', async () => {
+    const laterId = await existingSlot({start: '2026-07-30T15:00:00Z', end: '2026-07-30T16:30:00Z', capacity: 4});
+    const earlierId = await existingSlot({});
+
+    const slots = await listedSlots(BEFORE_START);
+
+    const shared = {
+      location: CLUB_LOCATION.ALPHA,
+      price: PRICE,
+      state: {kind: 'bookable'},
+      workout_title_key: SEED_WORKOUT_TYPE.title,
+      bookings_count: 0
+    };
+    expect(
+      slots.map(slot => ({
+        ...slot,
+        start_time: new Date(slot.start_time).toISOString(),
+        end_time: new Date(slot.end_time).toISOString()
+      }))
+    ).toEqual([
+      {
+        ...shared,
+        id: earlierId,
+        start_time: '2026-07-29T15:00:00.000Z',
+        end_time: '2026-07-29T16:00:00.000Z',
+        max_capacity: 10
+      },
+      {
+        ...shared,
+        id: laterId,
+        start_time: '2026-07-30T15:00:00.000Z',
+        end_time: '2026-07-30T16:30:00.000Z',
+        max_capacity: 4
+      }
+    ]);
+  });
+});
+
 describe('an admin sees how full a slot is and its state', () => {
   it('in the slot list and on the slot page, with cancelled bookings left out', async () => {
     const slotId = await existingSlot({});
@@ -629,12 +757,12 @@ describe('an admin sees who lost their place when the slot was cancelled', () =>
 
 describe('a slot that does not exist', () => {
   it('has no details', async () => {
-    await expect(getSlotDetails(MISSING_SLOT_ID)).resolves.toBeNull();
+    await expect(getSlotDetails(MISSING_ID)).resolves.toBeNull();
   });
 
   it('is not found when the admin edits or cancels it', async () => {
-    await expect(updateAdminSlot(MISSING_SLOT_ID, SLOT)).rejects.toMatchObject({code: 'NOT_FOUND'});
-    await expect(cancelAdminSlot(MISSING_SLOT_ID)).rejects.toMatchObject({code: 'NOT_FOUND'});
+    await expect(updateAdminSlot(MISSING_ID, SLOT)).rejects.toMatchObject({code: 'NOT_FOUND'});
+    await expect(cancelAdminSlot(MISSING_ID)).rejects.toMatchObject({code: 'NOT_FOUND'});
   });
 });
 
@@ -664,6 +792,11 @@ describe('a client who reaches the admin functions', () => {
 
     expect(details?.lost_places.map(booking => booking.clientEmail)).toEqual([SEED_CLIENT.email]);
     expect(details?.bookings.map(booking => booking.clientEmail)).toEqual([SEED_CLIENT.email]);
+  });
+
+  it('cannot create a slot: the database refuses the write, and there is none', async () => {
+    await expect(createSlot(SLOT)).rejects.toMatchObject({code: PERMISSION_DENIED});
+    await expect(listedSlots(BEFORE_START)).resolves.toEqual([]);
   });
 
   it('cannot edit a slot: it fails, and not as a refusal the admin would see', async () => {
