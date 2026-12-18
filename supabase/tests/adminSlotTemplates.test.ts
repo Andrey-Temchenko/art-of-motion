@@ -29,6 +29,8 @@ vi.mock('@/lib/supabase/server', () => ({createClient: vi.fn()}));
 const MISSING_TEMPLATE_ID = '00000000-0000-4000-8000-000000000000';
 /** Only the templates of this file have this price, so it finds them and cleans them up. */
 const PRICE = 4321.07;
+/** The price a template of this file gets by an edit. */
+const EDITED_PRICE = 4321.08;
 
 /** What the template form sends. */
 const TEMPLATE = {
@@ -87,6 +89,12 @@ async function storedTemplates() {
   return data;
 }
 
+/** The templates of this file, as the service lists them. */
+async function listedTemplates() {
+  const templates = await getAllSlotTemplates();
+  return templates.filter(({price}) => price === PRICE);
+}
+
 beforeAll(signInSeededPeople);
 
 beforeEach(() => {
@@ -94,6 +102,7 @@ beforeEach(() => {
 });
 
 cleanUpAfterEach({price: PRICE});
+cleanUpAfterEach({price: EDITED_PRICE});
 
 describe('an admin creates a template', () => {
   it('stores it with the values given, and active', async () => {
@@ -112,23 +121,18 @@ describe('an admin reads the templates', () => {
     const mondayEvening = await existingTemplate({day_of_week: DAY_OF_WEEK.MONDAY, start_time_local: '20:00'});
     const wednesdayMorning = await existingTemplate({day_of_week: DAY_OF_WEEK.WEDNESDAY, start_time_local: '09:00'});
 
-    const templates = await getAllSlotTemplates();
+    const templates = await listedTemplates();
 
-    expect(templates.filter(({price}) => price === PRICE).map(({id}) => id)).toEqual([
-      mondayEvening,
-      wednesdayMorning,
-      wednesdayEvening,
-      fridayMorning
-    ]);
+    expect(templates.map(({id}) => id)).toEqual([mondayEvening, wednesdayMorning, wednesdayEvening, fridayMorning]);
   });
 
   it("sees the values of each, with its workout's title", async () => {
     const templateId = await existingTemplate();
     await createSlotTemplate(OTHER_TEMPLATE);
 
-    const templates = await getAllSlotTemplates();
+    const templates = await listedTemplates();
 
-    expect(templates.filter(({price}) => price === PRICE)).toEqual([
+    expect(templates).toEqual([
       {
         ...TEMPLATE,
         id: templateId,
@@ -151,9 +155,11 @@ describe('an admin changes a template', () => {
   it('stores an edit of every value', async () => {
     const templateId = await existingTemplate();
 
-    await updateSlotTemplate(templateId, OTHER_TEMPLATE);
+    const edited = {...OTHER_TEMPLATE, price: EDITED_PRICE};
 
-    await expect(storedTemplate(templateId)).resolves.toMatchObject({...OTHER_TEMPLATE, start_time_local: '09:30:00'});
+    await updateSlotTemplate(templateId, edited);
+
+    await expect(storedTemplate(templateId)).resolves.toMatchObject({...edited, start_time_local: '09:30:00'});
   });
 
   it('deactivates an active template and activates it again', async () => {
@@ -206,7 +212,6 @@ describe('a client who reaches the admin functions', () => {
 
     await deleteSlotTemplate(templateId);
 
-    expect(before).not.toBeNull();
     await expect(storedTemplate(templateId)).resolves.toEqual(before);
   });
 

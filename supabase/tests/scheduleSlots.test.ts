@@ -14,6 +14,7 @@ import {
   insertBooking,
   insertSlot,
   HOUR_MS,
+  PERMISSION_DENIED,
   SEED_ADMIN,
   SEED_CLIENT,
   SEED_WORKOUT_TYPE,
@@ -270,7 +271,7 @@ describe('schedule_slots', () => {
   });
 
   it('is refused without a session, and the schedule fails instead of showing no slots', async () => {
-    const refusal = {code: '42501', message: 'permission denied for function schedule_slots'};
+    const refusal = {code: PERMISSION_DENIED, message: 'permission denied for function schedule_slots'};
     actAs(visitor);
 
     const {data, error} = await visitor.rpc('schedule_slots', at(SLOT_START));
