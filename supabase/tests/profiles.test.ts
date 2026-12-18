@@ -12,6 +12,7 @@ import {
   client,
   createPerson,
   newConnection,
+  PERMISSION_DENIED,
   removePersonAroundEach,
   SEED_ADMIN,
   SEED_CLIENT,
@@ -23,8 +24,6 @@ vi.mock('@/lib/supabase/server', () => ({createClient: vi.fn()}));
 
 // Postgres raise_exception: a trigger refused the change.
 const REFUSED_BY_TRIGGER = 'P0001';
-// Postgres insufficient_privilege: no policy allows the write.
-const PERMISSION_DENIED = '42501';
 // PostgREST: the query asked for one row and found none.
 const NO_SUCH_ROW = 'PGRST116';
 

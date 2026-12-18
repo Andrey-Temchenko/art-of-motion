@@ -13,6 +13,7 @@ import {
   insertBooking,
   insertSlot,
   fromNow,
+  PERMISSION_DENIED,
   SEED_ADMIN,
   SEED_CLIENT,
   serviceRole,
@@ -23,8 +24,6 @@ import {
 // These tests talk to the database the way any visitor of the site can, with the public key and
 // their own session, and check that nothing else gets through.
 
-// Postgres insufficient_privilege: the role may not write the table at all.
-const PERMISSION_DENIED = '42501';
 // Postgres check_violation.
 const CHECK_VIOLATION = '23514';
 
