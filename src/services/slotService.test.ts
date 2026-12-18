@@ -63,7 +63,6 @@ describe('slotService', () => {
 
     beforeEach(() => {
       mockRepos.slot.findOverlappingSlots.mockResolvedValue([]);
-      mockRepos.slot.insertSlot.mockResolvedValue();
     });
 
     it('refuses with OVERLAP when another slot takes the time between the check and the insert', async () => {
@@ -94,7 +93,6 @@ describe('slotService', () => {
     beforeEach(() => {
       mockRepos.slot.getAdminSlotDetails.mockResolvedValue(slotWithBookings([]));
       mockRepos.slot.findOverlappingSlots.mockResolvedValue([]);
-      mockRepos.slot.updateSlot.mockResolvedValue();
     });
 
     it.each([

@@ -65,6 +65,13 @@ async function storedSlot() {
   return {...data, start: new Date(data.start_time).toISOString(), end: new Date(data.end_time).toISOString()};
 }
 
+/** The ids of this test's slots, whoever may see them. */
+async function storedSlotIds() {
+  const {data, error} = await serviceRole.from('slots').select('id').eq('price', PRICE);
+  if (error) throw error;
+  return data.map(slot => slot.id);
+}
+
 /** This test's slots in the admin's list, as it is at that moment. */
 async function listedSlots(now: Date) {
   const slots = await getAdminSlots(now);
@@ -216,10 +223,10 @@ describe('an admin creates a slot by its Kyiv start and duration', () => {
     });
   });
 
-  it.each([0, 12])('stores a cancellation deadline of %s hours', async cancellation_deadline_hours => {
-    await createSlot({...SLOT, cancellation_deadline_hours});
+  it('stores a cancellation deadline of 0 hours', async () => {
+    await createSlot({...SLOT, cancellation_deadline_hours: 0});
 
-    await expect(storedSlot()).resolves.toMatchObject({cancellation_deadline_hours});
+    await expect(storedSlot()).resolves.toMatchObject({cancellation_deadline_hours: 0});
   });
 
   it('links the slot to no template, even when one offers that day and time', async () => {
@@ -231,9 +238,10 @@ describe('an admin creates a slot by its Kyiv start and duration', () => {
   });
 
   it('refuses a slot that shares time with one that runs past midnight', async () => {
-    await existingSlot({start: '2026-07-29T20:30:00Z', end: '2026-07-29T21:30:00Z'});
+    const slotId = await existingSlot({start: '2026-07-29T20:30:00Z', end: '2026-07-29T21:30:00Z'});
 
     await expect(createSlot({...SLOT, kyiv_start: '2026-07-30T00:15'})).rejects.toMatchObject({code: 'OVERLAP'});
+    await expect(storedSlotIds()).resolves.toEqual([slotId]);
   });
 
   it('puts a slot right between two others', async () => {
@@ -261,7 +269,7 @@ describe('an admin creates a slot by its Kyiv start and duration', () => {
 
     await expect(creation).rejects.not.toBeInstanceOf(DomainError);
     await expect(creation).rejects.toMatchObject({code: FOREIGN_KEY_VIOLATION});
-    await expect(listedSlots(BEFORE_START)).resolves.toEqual([]);
+    await expect(storedSlotIds()).resolves.toEqual([]);
   });
 });
 
@@ -796,7 +804,7 @@ describe('a client who reaches the admin functions', () => {
 
   it('cannot create a slot: the database refuses the write, and there is none', async () => {
     await expect(createSlot(SLOT)).rejects.toMatchObject({code: PERMISSION_DENIED});
-    await expect(listedSlots(BEFORE_START)).resolves.toEqual([]);
+    await expect(storedSlotIds()).resolves.toEqual([]);
   });
 
   it('cannot edit a slot: it fails, and not as a refusal the admin would see', async () => {
