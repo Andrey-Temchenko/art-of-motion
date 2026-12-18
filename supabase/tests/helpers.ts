@@ -41,7 +41,7 @@ const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const noSession = {auth: {autoRefreshToken: false, persistSession: false}};
 
 /** A connection with the public key, as any visitor of the site has, signed in as nobody yet. */
-function newConnection() {
+export function newConnection() {
   return createClient<Database>(supabaseUrl, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, noSession);
 }
 
@@ -78,8 +78,7 @@ interface NewPerson {
  * A run that crashed before that may have left them behind: they are removed first.
  */
 export async function createPerson(person: NewPerson): Promise<{id: string; connection: Connection}> {
-  const {data: leftover} = await serviceRole.from('profiles').select('id').eq('email', person.email).maybeSingle();
-  if (leftover) await deletePerson(leftover.id);
+  await deletePersonByEmail(person.email);
 
   const {data, error} = await serviceRole.auth.admin.createUser({
     email: person.email,
@@ -102,6 +101,14 @@ export async function createPerson(person: NewPerson): Promise<{id: string; conn
 export async function deletePerson(id: string): Promise<void> {
   const {error} = await serviceRole.auth.admin.deleteUser(id);
   if (error) throw error;
+}
+
+/** Removes the person with this email, if there is one. It asks Supabase Auth, so a missing profile hides nobody. */
+export async function deletePersonByEmail(email: string): Promise<void> {
+  const {data, error} = await serviceRole.auth.admin.listUsers({perPage: 1000});
+  if (error) throw error;
+  const person = data.users.find(user => user.email === email);
+  if (person) await deletePerson(person.id);
 }
 
 /**
