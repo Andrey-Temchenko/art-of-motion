@@ -1,47 +1,40 @@
-import {createClient} from '@supabase/supabase-js';
-import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
+import {beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 
 import type {BookingCancelledByType} from '@/constants/bookingCancelledBy';
 import {BOOKING_CANCELLED_BY, BOOKING_CANCELLED_BY_VALUES} from '@/constants/bookingCancelledBy';
 import {BOOKING_OUTCOME} from '@/constants/bookingOutcome';
-import {BOOKING_STATUS} from '@/constants/bookingStatus';
-import {CLUB_LOCATION} from '@/constants/locations';
-import {SLOT_STATUS} from '@/constants/slotStatus';
 
 import type {Database} from '@/types/database.types';
-
-import {createClient as createServerClient} from '@/lib/supabase/server';
 
 import {bookSlot, cancelBooking, getClientBookings} from '@/services/bookingService';
 import {cancelAdminSlot, getSlotDetails, updateAdminSlot} from '@/services/slotService';
 import type {ProcessedClientBooking} from '@/services/types';
+
+import {
+  actAs,
+  admin,
+  cleanUpAfterEach,
+  client,
+  insertBooking,
+  insertSlot,
+  HOUR_MS,
+  SEED_ADMIN,
+  SEED_CLIENT,
+  serviceRole,
+  signInSeededPeople,
+  visitor
+} from './helpers';
 
 // The services work as the signed-in person, so RLS applies: the client, except where the admin acts.
 vi.mock('@/lib/supabase/server', () => ({createClient: vi.fn()}));
 vi.mock('@/lib/telegram/notifyAdmin', () => ({notifyAdmin: vi.fn()}));
 
 // Seeded fixtures (supabase/seed.sql).
-const SEED_WORKOUT_TYPE_ID = '2335f652-e898-40d7-9486-a6a20f05b91a';
 const SEED_ADMIN_BOOKING_ID = 'bbbb0000-0000-0000-0000-000000000007';
-const HOUR_MS = 60 * 60 * 1000;
 const DEADLINE_HOURS = 24;
 
-type ServerClient = Awaited<ReturnType<typeof createServerClient>>;
-
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const serviceRole = createClient<Database>(supabaseUrl, process.env.SUPABASE_SECRET_KEY!, {
-  auth: {autoRefreshToken: false, persistSession: false}
-});
-const client = createClient<Database>(supabaseUrl, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
-  auth: {autoRefreshToken: false, persistSession: false}
-});
-const admin = createClient<Database>(supabaseUrl, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
-  auth: {autoRefreshToken: false, persistSession: false}
-});
-
-let clientId: string;
-let adminId: string;
-const createdSlotIds: string[] = [];
+const clientId = SEED_CLIENT.id;
+const adminId = SEED_ADMIN.id;
 
 /** A whole hour a few days from now, clear of the seeded slots. */
 const SLOT_START = new Date(Math.ceil((Date.now() + 4 * 24 * HOUR_MS) / HOUR_MS) * HOUR_MS);
@@ -52,8 +45,8 @@ interface BookingFixture {
 }
 
 /**
- * Records a booking, the client's unless told otherwise, the way a trusted context (seed, service
- * role) does, on a fresh slot starting at the given moment. It is confirmed unless someone cancelled it.
+ * A booking, the client's unless told otherwise, on a fresh slot starting at the given moment.
+ * It is confirmed unless someone cancelled it.
  */
 async function holdBooking({
   start = SLOT_START,
@@ -66,40 +59,8 @@ async function holdBooking({
   ownerId?: string;
   cancelledBy?: BookingCancelledByType;
 } = {}): Promise<BookingFixture> {
-  const {data: slot, error: slotError} = await serviceRole
-    .from('slots')
-    .insert({
-      workout_type_id: SEED_WORKOUT_TYPE_ID,
-      start_time: start.toISOString(),
-      end_time: new Date(start.getTime() + HOUR_MS).toISOString(),
-      location: CLUB_LOCATION.ALPHA,
-      price: 0,
-      max_capacity: 10,
-      cancellation_deadline_hours: deadlineHours,
-      status: SLOT_STATUS.SCHEDULED
-    })
-    .select('id')
-    .single();
-  if (slotError) throw slotError;
-  createdSlotIds.push(slot.id);
-
-  const {data: booking, error: bookingError} = await serviceRole
-    .from('bookings')
-    .insert({
-      slot_id: slot.id,
-      client_id: ownerId,
-      status: cancelledBy ? BOOKING_STATUS.CANCELLED : BOOKING_STATUS.CONFIRMED,
-      cancelled_by: cancelledBy
-    })
-    .select('id')
-    .single();
-  if (bookingError) throw bookingError;
-  return {bookingId: booking.id, slotId: slot.id};
-}
-
-/** Who the services work as from here on. */
-function actAs(person: typeof client) {
-  vi.mocked(createServerClient).mockResolvedValue(person as ServerClient);
+  const slotId = await insertSlot({start, deadlineHours});
+  return {bookingId: await insertBooking(slotId, ownerId, {cancelledBy}), slotId};
 }
 
 /** The cancelability the bookings page of the booking's holder gets for it at the given moment. */
@@ -110,31 +71,13 @@ async function cancelabilityOf(bookingId: string, now: Date, holderId = clientId
   return booking.cancelability;
 }
 
-beforeAll(async () => {
-  const {data, error} = await client.auth.signInWithPassword({
-    email: process.env.TEST_USER_EMAIL ?? 'user@test.com',
-    password: process.env.TEST_USER_PASSWORD ?? 'TestPass123!'
-  });
-  if (error) throw error;
-  clientId = data.user.id;
-
-  const {data: adminData, error: adminError} = await admin.auth.signInWithPassword({
-    email: process.env.TEST_ADMIN_EMAIL ?? 'admin@test.com',
-    password: process.env.TEST_ADMIN_PASSWORD ?? 'TestPass123!'
-  });
-  if (adminError) throw adminError;
-  adminId = adminData.user.id;
-});
+beforeAll(signInSeededPeople);
 
 beforeEach(() => {
   actAs(client);
 });
 
-afterEach(async () => {
-  if (createdSlotIds.length === 0) return;
-  const {error} = await serviceRole.from('slots').delete().in('id', createdSlotIds.splice(0));
-  if (error) throw error;
-});
+cleanUpAfterEach();
 
 describe("a client's bookings page", () => {
   it('shows a booking before its cancellation deadline as cancellable until the deadline', async () => {
@@ -381,11 +324,7 @@ describe('my_bookings read directly', () => {
   // In production anon has no SELECT on the view at all. Locally seed.sql grants every table to
   // anon again, so here RLS alone answers, with no rows.
   it('shows no bookings to someone who is not signed in', async () => {
-    const anon = createClient<Database>(supabaseUrl, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
-      auth: {autoRefreshToken: false, persistSession: false}
-    });
-
-    const {data} = await anon.from('my_bookings').select('id');
+    const {data} = await visitor.from('my_bookings').select('id');
 
     expect(data ?? []).toEqual([]);
   });

@@ -22,6 +22,10 @@ _Avoid_: Session, class, lesson
 A slot that is still scheduled and has not started yet.
 _Avoid_: Available, open
 
+**Full**:
+A bookable slot whose every place is taken.
+_Avoid_: Sold out, closed
+
 **Overlap**:
 Two slots that are not cancelled and share any moment of time, at any club; the schedule never holds an overlap.
 _Avoid_: Conflict, clash

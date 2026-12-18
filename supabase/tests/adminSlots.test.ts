@@ -1,44 +1,43 @@
-import {createClient} from '@supabase/supabase-js';
-import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
+import {beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 
 import {BOOKING_CANCELLED_BY} from '@/constants/bookingCancelledBy';
 import type {BookingCancelledByType} from '@/constants/bookingCancelledBy';
 import {BOOKING_STATUS} from '@/constants/bookingStatus';
+import {DAY_OF_WEEK} from '@/constants/dayOfWeek';
 import {CLUB_LOCATION} from '@/constants/locations';
 import {SLOT_STATUS} from '@/constants/slotStatus';
 import type {SlotStatusType} from '@/constants/slotStatus';
 
-import type {Database} from '@/types/database.types';
-
-import {createClient as createServerClient} from '@/lib/supabase/server';
 import type {CreateSlotInput} from '@/lib/validators/slots';
 
 import {cancelAdminSlot, createSlot, getAdminSlots, getSlotDetails, updateAdminSlot} from '@/services/slotService';
 import {DomainError} from '@/services/types';
 import type {SlotState} from '@/services/types';
 
+import {
+  actAs,
+  admin,
+  cleanUpAfterEach,
+  client,
+  insertBooking,
+  insertSlot,
+  SEED_ADMIN,
+  SEED_CLIENT,
+  SEED_WORKOUT_TYPE,
+  serviceRole,
+  signInSeededPeople
+} from './helpers';
+
 // The service works as the signed-in person, so RLS applies: the admin, unless a test signs in the client.
 vi.mock('@/lib/supabase/server', () => ({createClient: vi.fn()}));
 
-// Seeded fixtures (supabase/seed.sql).
-const SEED_WORKOUT_TYPE_ID = '2335f652-e898-40d7-9486-a6a20f05b91a';
-const SEED_CLIENT = {id: '11111111-1111-1111-1111-111111111111', name: 'Test User', email: 'user@test.com'};
-const SEED_ADMIN = {id: '22222222-2222-2222-2222-222222222222', name: 'Test Admin', email: 'admin@test.com'};
 const MISSING_SLOT_ID = '00000000-0000-4000-8000-000000000000';
 /** Only the slots and templates of this file have this price, so it finds them and cleans them up. */
 const PRICE = 4321.09;
 
-type ServerClient = Awaited<ReturnType<typeof createServerClient>>;
-
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const noSession = {auth: {autoRefreshToken: false, persistSession: false}};
-const serviceRole = createClient<Database>(supabaseUrl, process.env.SUPABASE_SECRET_KEY!, noSession);
-const admin = createClient<Database>(supabaseUrl, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, noSession);
-const client = createClient<Database>(supabaseUrl, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, noSession);
-
 /** What the slot form sends. The dates are past ones, clear of the seeded slots around now. */
 const SLOT: CreateSlotInput = {
-  workout_type_id: SEED_WORKOUT_TYPE_ID,
+  workout_type_id: SEED_WORKOUT_TYPE.id,
   location: CLUB_LOCATION.ALPHA,
   kyiv_start: '2026-07-29T18:00',
   duration_minutes: 60,
@@ -62,8 +61,8 @@ async function storedSlot() {
   return {...data, start: new Date(data.start_time).toISOString(), end: new Date(data.end_time).toISOString()};
 }
 
-/** A slot already in the database, written the way a trusted context (seed, service role) does. */
-async function existingSlot({
+/** A slot of this file already in the database, by default where `SLOT` puts it. */
+function existingSlot({
   start = '2026-07-29T15:00:00Z',
   end = '2026-07-29T16:00:00Z',
   templateId,
@@ -79,37 +78,22 @@ async function existingSlot({
   deadlineHours?: number;
   capacity?: number;
   status?: SlotStatusType;
-}) {
-  const {data, error} = await serviceRole
-    .from('slots')
-    .insert({
-      workout_type_id: SEED_WORKOUT_TYPE_ID,
-      location: CLUB_LOCATION.ALPHA,
-      start_time: start,
-      end_time: end,
-      max_capacity: capacity,
-      price: PRICE,
-      status,
-      slot_template_id: templateId,
-      occurrence_date: occurrenceDate,
-      cancellation_deadline_hours: deadlineHours
-    })
-    .select('id')
-    .single();
-  if (error) throw error;
-  return data.id;
+}): Promise<string> {
+  return insertSlot({
+    start,
+    end,
+    templateId,
+    occurrenceDate,
+    deadlineHours,
+    maxCapacity: capacity,
+    status,
+    price: PRICE
+  });
 }
 
 /** Confirmed bookings of the client and of the admin on the slot. */
 async function bookedByBoth(slotId: string) {
-  const {error} = await serviceRole.from('bookings').insert(
-    [SEED_CLIENT, SEED_ADMIN].map(person => ({
-      slot_id: slotId,
-      client_id: person.id,
-      status: BOOKING_STATUS.CONFIRMED
-    }))
-  );
-  if (error) throw error;
+  for (const person of [SEED_CLIENT, SEED_ADMIN]) await insertBooking(slotId, person.id);
 }
 
 /** One cancelled booking, the person's own cancellation by default, written the way a trusted context does. */
@@ -142,9 +126,9 @@ async function existingTemplate() {
   const {data, error} = await serviceRole
     .from('slot_templates')
     .insert({
-      workout_type_id: SEED_WORKOUT_TYPE_ID,
+      workout_type_id: SEED_WORKOUT_TYPE.id,
       location: CLUB_LOCATION.ALPHA,
-      day_of_week: 3,
+      day_of_week: DAY_OF_WEEK.WEDNESDAY,
       start_time_local: '18:00',
       price: PRICE,
       is_active: false,
@@ -178,29 +162,13 @@ async function saveWith(slotId: string, change: Partial<CreateSlotInput>, now = 
   );
 }
 
-beforeAll(async () => {
-  const {error: adminError} = await admin.auth.signInWithPassword({
-    email: SEED_ADMIN.email,
-    password: process.env.TEST_ADMIN_PASSWORD ?? 'TestPass123!'
-  });
-  if (adminError) throw adminError;
-  const {error: clientError} = await client.auth.signInWithPassword({
-    email: SEED_CLIENT.email,
-    password: process.env.TEST_USER_PASSWORD ?? 'TestPass123!'
-  });
-  if (clientError) throw clientError;
-});
+beforeAll(signInSeededPeople);
 
 beforeEach(() => {
-  vi.mocked(createServerClient).mockResolvedValue(admin as ServerClient);
+  actAs(admin);
 });
 
-afterEach(async () => {
-  for (const table of ['slots', 'slot_templates'] as const) {
-    const {error} = await serviceRole.from(table).delete().eq('price', PRICE);
-    if (error) throw error;
-  }
-});
+cleanUpAfterEach({price: PRICE});
 
 describe('an admin creates a slot by its Kyiv start and duration', () => {
   it.each([
@@ -420,7 +388,7 @@ describe('an admin edits a slot that has started', () => {
     const {data: otherWorkout, error} = await serviceRole
       .from('workout_types')
       .select('id')
-      .neq('id', SEED_WORKOUT_TYPE_ID)
+      .neq('id', SEED_WORKOUT_TYPE.id)
       .limit(1)
       .single();
     if (error) throw error;
@@ -689,7 +657,7 @@ describe('a slot that does not exist', () => {
 // The actions let only an admin in; here the database alone has to stop the client.
 describe('a client who reaches the admin functions', () => {
   beforeEach(() => {
-    vi.mocked(createServerClient).mockResolvedValue(client as ServerClient);
+    actAs(client);
   });
 
   it("gets no one else's bookings in the slot details", async () => {
@@ -704,9 +672,9 @@ describe('a client who reaches the admin functions', () => {
   it('does not learn who else lost a place on a cancelled slot', async () => {
     const slotId = await existingSlot(FUTURE);
     await bookedByBoth(slotId);
-    vi.mocked(createServerClient).mockResolvedValue(admin as ServerClient);
+    actAs(admin);
     await cancelAdminSlot(slotId);
-    vi.mocked(createServerClient).mockResolvedValue(client as ServerClient);
+    actAs(client);
 
     const details = await getSlotDetails(slotId);
 

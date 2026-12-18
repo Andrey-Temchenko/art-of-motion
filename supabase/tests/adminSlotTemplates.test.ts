@@ -1,35 +1,22 @@
-import {createClient} from '@supabase/supabase-js';
-import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
+import {beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 
 import {DAY_OF_WEEK} from '@/constants/dayOfWeek';
 import {CLUB_LOCATION} from '@/constants/locations';
 
-import type {Database} from '@/types/database.types';
-
-import {createClient as createServerClient} from '@/lib/supabase/server';
-
 import {deleteSlotTemplate, toggleSlotTemplateActive, updateSlotTemplate} from '@/services/slotTemplateService';
+
+import {actAs, admin, cleanUpAfterEach, client, SEED_WORKOUT_TYPE, serviceRole, signInSeededPeople} from './helpers';
 
 // The service works as the signed-in person, so RLS applies: the admin, unless a test signs in the client.
 vi.mock('@/lib/supabase/server', () => ({createClient: vi.fn()}));
 
-// Seeded fixtures (supabase/seed.sql).
-const SEED_WORKOUT_TYPE_ID = '2335f652-e898-40d7-9486-a6a20f05b91a';
 const MISSING_TEMPLATE_ID = '00000000-0000-4000-8000-000000000000';
 /** Only the templates of this file have this price, so it finds them and cleans them up. */
 const PRICE = 4321.07;
 
-type ServerClient = Awaited<ReturnType<typeof createServerClient>>;
-
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const noSession = {auth: {autoRefreshToken: false, persistSession: false}};
-const serviceRole = createClient<Database>(supabaseUrl, process.env.SUPABASE_SECRET_KEY!, noSession);
-const admin = createClient<Database>(supabaseUrl, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, noSession);
-const client = createClient<Database>(supabaseUrl, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, noSession);
-
 /** What the template form sends. */
 const TEMPLATE = {
-  workout_type_id: SEED_WORKOUT_TYPE_ID,
+  workout_type_id: SEED_WORKOUT_TYPE.id,
   location: CLUB_LOCATION.ALPHA,
   day_of_week: DAY_OF_WEEK.WEDNESDAY,
   start_time_local: '18:00',
@@ -54,27 +41,13 @@ async function storedTemplate(id: string) {
   return data;
 }
 
-beforeAll(async () => {
-  const {error: adminError} = await admin.auth.signInWithPassword({
-    email: process.env.TEST_ADMIN_EMAIL ?? 'admin@test.com',
-    password: process.env.TEST_ADMIN_PASSWORD ?? 'TestPass123!'
-  });
-  if (adminError) throw adminError;
-  const {error: clientError} = await client.auth.signInWithPassword({
-    email: process.env.TEST_USER_EMAIL ?? 'user@test.com',
-    password: process.env.TEST_USER_PASSWORD ?? 'TestPass123!'
-  });
-  if (clientError) throw clientError;
-});
+beforeAll(signInSeededPeople);
 
 beforeEach(() => {
-  vi.mocked(createServerClient).mockResolvedValue(admin as ServerClient);
+  actAs(admin);
 });
 
-afterEach(async () => {
-  const {error} = await serviceRole.from('slot_templates').delete().eq('price', PRICE);
-  if (error) throw error;
-});
+cleanUpAfterEach({price: PRICE});
 
 describe('an admin changes a template', () => {
   it('stores an edit', async () => {
@@ -114,7 +87,7 @@ describe('a template that is already gone', () => {
 // The actions let only an admin in; here the database alone has to stop the client.
 describe('a client who reaches the admin functions', () => {
   beforeEach(() => {
-    vi.mocked(createServerClient).mockResolvedValue(client as ServerClient);
+    actAs(client);
   });
 
   it('cannot edit a template: it fails, and the template stays', async () => {
