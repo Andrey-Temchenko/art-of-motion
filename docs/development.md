@@ -72,6 +72,8 @@ The rules of the services, RLS policies, triggers and SQL functions are tested h
 
 Written using **Playwright** in the `e2e/` folder. **Requires the local Supabase instance to be running.**
 
+**Stop `npm run dev` first.** Playwright always starts its own server on port 3000, with the Telegram variables empty, so that a test run never writes to the admin. When the port is taken, the run fails instead of using the server that is already there.
+
 ```bash
 npm run test:e2e       # Run in headless mode
 npm run test:e2e:ui    # Run with UI
