@@ -183,15 +183,16 @@ export async function insertSlot({
 /**
  * A booking of the holder on the slot, written the way a trusted context does, outside the booking
  * functions. It is confirmed, or cancelled when the status or who cancelled it says so; a cancelled
- * one was cancelled by its holder unless told otherwise.
+ * one was cancelled by its holder unless told otherwise. It was made now unless given a moment.
  */
 export async function insertBooking(
   slotId: string,
   holderId: string,
   {
     cancelledBy,
-    status = cancelledBy ? BOOKING_STATUS.CANCELLED : BOOKING_STATUS.CONFIRMED
-  }: {status?: BookingStatusType; cancelledBy?: BookingCancelledByType} = {}
+    status = cancelledBy ? BOOKING_STATUS.CANCELLED : BOOKING_STATUS.CONFIRMED,
+    createdAt
+  }: {status?: BookingStatusType; cancelledBy?: BookingCancelledByType; createdAt?: Date} = {}
 ): Promise<string> {
   const {data, error} = await serviceRole
     .from('bookings')
@@ -199,7 +200,8 @@ export async function insertBooking(
       slot_id: slotId,
       client_id: holderId,
       status,
-      cancelled_by: status === BOOKING_STATUS.CANCELLED ? (cancelledBy ?? BOOKING_CANCELLED_BY.CLIENT) : null
+      cancelled_by: status === BOOKING_STATUS.CANCELLED ? (cancelledBy ?? BOOKING_CANCELLED_BY.CLIENT) : null,
+      created_at: createdAt?.toISOString()
     })
     .select('id')
     .single();
