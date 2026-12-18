@@ -22,6 +22,9 @@ import type {UpdateSlotInput} from '@/services/types';
 export const HOUR_MS = 60 * 60 * 1000;
 export const DAY_MS = 24 * HOUR_MS;
 
+/** Postgres insufficient_privilege: no policy or grant allows the write. */
+export const PERMISSION_DENIED = '42501';
+
 // Seeded fixtures (supabase/seed.sql).
 export const SEED_WORKOUT_TYPE = {id: '2335f652-e898-40d7-9486-a6a20f05b91a', title: 'mfr'};
 export const SEED_CLIENT = {

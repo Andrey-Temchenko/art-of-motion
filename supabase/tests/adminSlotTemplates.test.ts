@@ -1,11 +1,27 @@
 import {beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 
+import type {DayOfWeekType} from '@/constants/dayOfWeek';
 import {DAY_OF_WEEK} from '@/constants/dayOfWeek';
 import {CLUB_LOCATION} from '@/constants/locations';
 
-import {deleteSlotTemplate, toggleSlotTemplateActive, updateSlotTemplate} from '@/services/slotTemplateService';
+import {
+  createSlotTemplate,
+  deleteSlotTemplate,
+  getAllSlotTemplates,
+  toggleSlotTemplateActive,
+  updateSlotTemplate
+} from '@/services/slotTemplateService';
 
-import {actAs, admin, cleanUpAfterEach, client, SEED_WORKOUT_TYPE, serviceRole, signInSeededPeople} from './helpers';
+import {
+  actAs,
+  admin,
+  cleanUpAfterEach,
+  client,
+  PERMISSION_DENIED,
+  SEED_WORKOUT_TYPE,
+  serviceRole,
+  signInSeededPeople
+} from './helpers';
 
 // The service works as the signed-in person, so RLS applies: the admin, unless a test signs in the client.
 vi.mock('@/lib/supabase/server', () => ({createClient: vi.fn()}));
@@ -28,15 +44,45 @@ const TEMPLATE = {
   recurrence_end_date: null
 };
 
+/** Another seeded workout (supabase/seed.sql). */
+const OTHER_WORKOUT_TYPE = {id: '393035ad-ff6d-4c1e-9b13-8658e3aed383', title: 'trx'};
+
+/** Every value but the price differs from `TEMPLATE`, and from the column's default where there is one. */
+const OTHER_TEMPLATE = {
+  workout_type_id: OTHER_WORKOUT_TYPE.id,
+  location: CLUB_LOCATION.TOP_GUN,
+  day_of_week: DAY_OF_WEEK.FRIDAY,
+  start_time_local: '09:30',
+  duration_minutes: 45,
+  max_capacity: 7,
+  price: PRICE,
+  cancellation_deadline_hours: 12,
+  recurrence_start_date: '2031-02-01',
+  recurrence_end_date: '2031-06-30'
+};
+
 /** An active template already in the database, written the way a trusted context (seed, service role) does. */
-async function existingTemplate(): Promise<string> {
-  const {data, error} = await serviceRole.from('slot_templates').insert(TEMPLATE).select('id').single();
+async function existingTemplate(
+  change: {day_of_week?: DayOfWeekType; start_time_local?: string} = {}
+): Promise<string> {
+  const {data, error} = await serviceRole
+    .from('slot_templates')
+    .insert({...TEMPLATE, ...change})
+    .select('id')
+    .single();
   if (error) throw error;
   return data.id;
 }
 
 async function storedTemplate(id: string) {
   const {data, error} = await serviceRole.from('slot_templates').select('*').eq('id', id).maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+/** The templates of this file, as the database holds them. */
+async function storedTemplates() {
+  const {data, error} = await serviceRole.from('slot_templates').select('*').eq('price', PRICE);
   if (error) throw error;
   return data;
 }
@@ -49,13 +95,65 @@ beforeEach(() => {
 
 cleanUpAfterEach({price: PRICE});
 
+describe('an admin creates a template', () => {
+  it('stores it with the values given, and active', async () => {
+    await createSlotTemplate(OTHER_TEMPLATE);
+
+    await expect(storedTemplates()).resolves.toEqual([
+      expect.objectContaining({...OTHER_TEMPLATE, start_time_local: '09:30:00', is_active: true})
+    ]);
+  });
+});
+
+describe('an admin reads the templates', () => {
+  it('sees them by weekday and then by start time', async () => {
+    const wednesdayEvening = await existingTemplate({day_of_week: DAY_OF_WEEK.WEDNESDAY, start_time_local: '18:00'});
+    const fridayMorning = await existingTemplate({day_of_week: DAY_OF_WEEK.FRIDAY, start_time_local: '08:00'});
+    const mondayEvening = await existingTemplate({day_of_week: DAY_OF_WEEK.MONDAY, start_time_local: '20:00'});
+    const wednesdayMorning = await existingTemplate({day_of_week: DAY_OF_WEEK.WEDNESDAY, start_time_local: '09:00'});
+
+    const templates = await getAllSlotTemplates();
+
+    expect(templates.filter(({price}) => price === PRICE).map(({id}) => id)).toEqual([
+      mondayEvening,
+      wednesdayMorning,
+      wednesdayEvening,
+      fridayMorning
+    ]);
+  });
+
+  it("sees the values of each, with its workout's title", async () => {
+    const templateId = await existingTemplate();
+    await createSlotTemplate(OTHER_TEMPLATE);
+
+    const templates = await getAllSlotTemplates();
+
+    expect(templates.filter(({price}) => price === PRICE)).toEqual([
+      {
+        ...TEMPLATE,
+        id: templateId,
+        start_time_local: '18:00:00',
+        is_active: true,
+        workout_title_key: SEED_WORKOUT_TYPE.title
+      },
+      {
+        ...OTHER_TEMPLATE,
+        id: expect.any(String),
+        start_time_local: '09:30:00',
+        is_active: true,
+        workout_title_key: OTHER_WORKOUT_TYPE.title
+      }
+    ]);
+  });
+});
+
 describe('an admin changes a template', () => {
-  it('stores an edit', async () => {
+  it('stores an edit of every value', async () => {
     const templateId = await existingTemplate();
 
-    await updateSlotTemplate(templateId, {...TEMPLATE, max_capacity: 7});
+    await updateSlotTemplate(templateId, OTHER_TEMPLATE);
 
-    await expect(storedTemplate(templateId)).resolves.toMatchObject({max_capacity: 7});
+    await expect(storedTemplate(templateId)).resolves.toMatchObject({...OTHER_TEMPLATE, start_time_local: '09:30:00'});
   });
 
   it('deactivates an active template and activates it again', async () => {
@@ -88,6 +186,28 @@ describe('a template that is already gone', () => {
 describe('a client who reaches the admin functions', () => {
   beforeEach(() => {
     actAs(client);
+  });
+
+  it('sees no templates', async () => {
+    await existingTemplate();
+
+    await expect(getAllSlotTemplates()).resolves.toEqual([]);
+  });
+
+  it('cannot create a template: it fails, and nothing is stored', async () => {
+    await expect(createSlotTemplate(TEMPLATE)).rejects.toMatchObject({code: PERMISSION_DENIED});
+    await expect(storedTemplates()).resolves.toEqual([]);
+  });
+
+  // The policy hides the template, so to the client it is already gone: nothing is deleted, and nothing fails.
+  it('cannot delete a template: it stays', async () => {
+    const templateId = await existingTemplate();
+    const before = await storedTemplate(templateId);
+
+    await deleteSlotTemplate(templateId);
+
+    expect(before).not.toBeNull();
+    await expect(storedTemplate(templateId)).resolves.toEqual(before);
   });
 
   it('cannot edit a template: it fails, and the template stays', async () => {
