@@ -59,7 +59,7 @@ npm run test:db
 
 The rules of the services, RLS policies, triggers and SQL functions are tested here, through the services, under a real person's session. Shared helpers in `supabase/tests/helpers.ts` give the sessions (the seeded client and admin, a visitor, the service role), `actAs` to choose who the services work as, slots, bookings and the cleanup.
 
-`npm run verify` does not run these tests: run `npm run test:db` after changing a service, a policy, a trigger or an SQL function. The seeded slots are placed relative to the moment of `supabase db reset`, so on a database reset days ago a test can meet one of them; reset it and run again.
+`npm run verify` does not run these tests: run `npm run test:db` after changing a service, a policy, a trigger or an SQL function. The seeded slots are placed relative to the moment of `supabase db reset`, so on a database reset a day or more ago a test can meet one of them; reset it and run again.
 
 ### Which Kind of Test
 
@@ -78,6 +78,8 @@ Written using **Playwright** in the `e2e/` folder. **Requires the local Supabase
 npm run test:e2e       # Run in headless mode
 npm run test:e2e:ui    # Run with UI
 ```
+
+Both commands reset the local database first. `e2e/client-booking.spec.ts` can also be repeated without a reset (`npx playwright test client-booking`), but only within two hours of the last reset: one of its tests books the seeded slot that starts two hours after it.
 
 ## Continuous Integration
 

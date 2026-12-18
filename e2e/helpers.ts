@@ -3,7 +3,7 @@ import {randomUUID} from 'crypto';
 import type {Page} from '@playwright/test';
 import {expect} from '@playwright/test';
 
-/** The first visit compiles the pages, which takes longer than the default wait. */
+/** The first visit compiles the pages, so it and the first action there can take longer than the default wait. */
 export const FIRST_VISIT = {timeout: 15000};
 
 /** Fills in and sends the English registration page. */
