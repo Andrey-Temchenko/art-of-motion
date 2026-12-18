@@ -1,5 +1,5 @@
 import {createClient} from '@supabase/supabase-js';
-import {afterEach, vi} from 'vitest';
+import {afterEach, beforeEach, vi} from 'vitest';
 
 import type {BookingCancelledByType} from '@/constants/bookingCancelledBy';
 import {BOOKING_CANCELLED_BY} from '@/constants/bookingCancelledBy';
@@ -12,6 +12,9 @@ import {SLOT_STATUS} from '@/constants/slotStatus';
 import type {Database} from '@/types/database.types';
 
 import {createClient as createServerClient} from '@/lib/supabase/server';
+
+import {getSlotDetails, updateAdminSlot} from '@/services/slotService';
+import type {UpdateSlotInput} from '@/services/types';
 
 // What every database test needs: the people, their sessions, slots and bookings, and the cleanup.
 // The test files read only their case; the setup of the local stack is here.
@@ -111,6 +114,14 @@ export async function deletePersonByEmail(email: string): Promise<void> {
   if (person) await deletePerson(person.id);
 }
 
+/** Removes the person with this email before each test, for a run that crashed, and after it, also when it failed. */
+export function removePersonAroundEach(email: string): void {
+  beforeEach(async () => {
+    await deletePersonByEmail(email);
+    return () => deletePersonByEmail(email);
+  });
+}
+
 /**
  * Who the services work as from here on. The test file mocks the server client:
  * `vi.mock('@/lib/supabase/server', () => ({createClient: vi.fn()}))`.
@@ -207,6 +218,28 @@ export async function insertBooking(
     .single();
   if (error) throw error;
   return data.id;
+}
+
+/** Saves the slot as the edit form does: what the form was opened with, and the change. Act as an admin first. */
+export async function saveSlotWith(slotId: string, change: Partial<UpdateSlotInput>, now?: Date): Promise<void> {
+  const shown = await getSlotDetails(slotId);
+  if (!shown) throw new Error(`slot ${slotId} does not exist`);
+  const {workout_type_id, location, kyiv_start, duration_minutes, max_capacity, price, cancellation_deadline_hours} =
+    shown;
+  await updateAdminSlot(
+    slotId,
+    {
+      workout_type_id,
+      location,
+      kyiv_start,
+      duration_minutes,
+      max_capacity,
+      price,
+      cancellation_deadline_hours,
+      ...change
+    },
+    now
+  );
 }
 
 /** Bookings on a slot as the database holds them: each holder's booking status. */

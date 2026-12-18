@@ -7,7 +7,7 @@ import {BOOKING_OUTCOME} from '@/constants/bookingOutcome';
 import type {Database} from '@/types/database.types';
 
 import {bookSlot, cancelBooking, getClientBookings} from '@/services/bookingService';
-import {cancelAdminSlot, getSlotDetails, updateAdminSlot} from '@/services/slotService';
+import {cancelAdminSlot} from '@/services/slotService';
 import type {ProcessedClientBooking} from '@/services/types';
 
 import {
@@ -18,6 +18,7 @@ import {
   insertBooking,
   insertSlot,
   HOUR_MS,
+  saveSlotWith,
   SEED_ADMIN,
   SEED_CLIENT,
   serviceRole,
@@ -280,12 +281,10 @@ describe("a client's bookings page after an admin changed the slot", () => {
     });
   });
 
-  /** The admin saves the slot as the edit form does, with only the deadline changed; then the client is back. */
+  /** The admin saves the slot with only the deadline changed; then the client is back. */
   async function saveDeadline(slotId: string, cancellation_deadline_hours: number) {
     actAs(admin);
-    const shown = await getSlotDetails(slotId);
-    if (!shown) throw new Error(`slot ${slotId} does not exist`);
-    await updateAdminSlot(slotId, {...shown, cancellation_deadline_hours});
+    await saveSlotWith(slotId, {cancellation_deadline_hours});
     actAs(client);
   }
 
