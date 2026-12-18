@@ -31,7 +31,7 @@ export function BookingCard({
   children
 }: BookingCardProps): JSX.Element {
   return (
-    <div className="bg-card flex flex-col justify-between rounded-lg border p-4 shadow-sm">
+    <div data-testid="booking-card" className="bg-card flex flex-col justify-between rounded-lg border p-4 shadow-sm">
       <div className="mb-4 space-y-2">
         <div className="flex items-start justify-between">
           <h3 className="text-lg font-medium">{localizedTitle}</h3>
