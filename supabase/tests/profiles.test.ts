@@ -23,6 +23,8 @@ vi.mock('@/lib/supabase/server', () => ({createClient: vi.fn()}));
 
 // Postgres raise_exception: a trigger refused the change.
 const REFUSED_BY_TRIGGER = 'P0001';
+// Postgres insufficient_privilege: no policy allows the write.
+const PERMISSION_DENIED = '42501';
 // PostgREST: the query asked for one row and found none.
 const NO_SUCH_ROW = 'PGRST116';
 
@@ -95,6 +97,20 @@ describe('a client writing profiles directly', () => {
     expect(await storedProfile('id', id)).toEqual(before);
   });
 
+  // The rule about the role guards a change of a profile, so a new profile must be refused as well.
+  it('is refused a new profile with the admin role in place of their own, and the row stays as it was', async () => {
+    const {id, connection} = await createPerson(NEWCOMER);
+    const before = await storedProfile('id', id);
+
+    await connection.from('profiles').delete().eq('id', id);
+    const {error} = await connection
+      .from('profiles')
+      .insert({id, email: NEWCOMER.email, full_name: NEWCOMER.name, role: USER_ROLE.ADMIN});
+
+    expect(error?.code).toBe(PERMISSION_DENIED);
+    expect(await storedProfile('id', id)).toEqual(before);
+  });
+
   it.each([
     {what: 'name and phone', change: {full_name: 'Changed by a stranger', phone: '+380000000000'}},
     {what: 'role', change: {role: USER_ROLE.ADMIN}},
@@ -104,8 +120,9 @@ describe('a client writing profiles directly', () => {
     const before = await storedProfile('id', id);
 
     // The policy hides the row, so the update finds nothing to change and reports no error.
-    await client.from('profiles').update(change).eq('id', id);
+    const {error} = await client.from('profiles').update(change).eq('id', id);
 
+    expect(error).toBeNull();
     expect(await storedProfile('id', id)).toEqual(before);
   });
 });

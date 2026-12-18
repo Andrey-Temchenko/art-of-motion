@@ -74,8 +74,8 @@ interface NewPerson {
 }
 
 /**
- * A client who exists only for the test file, signed in. Remove them in `afterAll` with `deletePerson`.
- * A run that crashed before that may have left them behind: they are removed first.
+ * A client who exists only for the test file, signed in. Remove them after the tests with `deletePerson`
+ * or `deletePersonByEmail`. A run that crashed before that may have left them behind: they are removed first.
  */
 export async function createPerson(person: NewPerson): Promise<{id: string; connection: Connection}> {
   await deletePersonByEmail(person.email);
