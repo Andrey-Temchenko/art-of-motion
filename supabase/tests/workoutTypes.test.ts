@@ -50,6 +50,14 @@ describe('who reads the workout types', () => {
   });
 });
 
+it('lists the workout types by title', async () => {
+  actAs(visitor);
+
+  const titles = (await getWorkoutTypes()).map(({title}) => title);
+
+  expect(titles).toEqual(titles.toSorted((a, b) => a.localeCompare(b)));
+});
+
 // The app has no service for these attempts: the client writes through their own session.
 describe('a client writing workout types directly', () => {
   let workoutTypeId: string;
