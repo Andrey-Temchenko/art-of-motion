@@ -1,5 +1,4 @@
-import {createClient} from '@supabase/supabase-js';
-import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
+import {beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 
 import {DAY_OF_WEEK} from '@/constants/dayOfWeek';
 import {CLUB_LOCATION} from '@/constants/locations';
@@ -7,27 +6,27 @@ import {SLOT_STATUS} from '@/constants/slotStatus';
 
 import type {Database} from '@/types/database.types';
 
-import {createClient as createServerClient} from '@/lib/supabase/server';
-
 import {confirmOccurrence, getUpcomingOccurrences} from '@/services/occurrenceService';
-import {cancelAdminSlot, createSlot, getSlotDetails, updateAdminSlot} from '@/services/slotService';
+import {cancelAdminSlot, createSlot} from '@/services/slotService';
 import {deleteSlotTemplate, getAllSlotTemplates, updateSlotTemplate} from '@/services/slotTemplateService';
+
+import {
+  actAs,
+  admin,
+  cleanUpAfterEach,
+  saveSlotWith,
+  SEED_WORKOUT_TYPE,
+  serviceRole,
+  signInSeededPeople
+} from './helpers';
 
 // The services read templates and insert slots as the signed-in admin, so RLS applies.
 vi.mock('@/lib/supabase/server', () => ({createClient: vi.fn()}));
 
-// Seeded fixtures (supabase/seed.sql).
-const SEED_WORKOUT_TYPE_ID = '2335f652-e898-40d7-9486-a6a20f05b91a';
 /** Only the slots and templates of this file have this price, so it finds them and cleans them up. */
 const PRICE = 4321.08;
 
-type ServerClient = Awaited<ReturnType<typeof createServerClient>>;
 type TemplateRow = Database['public']['Tables']['slot_templates']['Insert'];
-
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const noSession = {auth: {autoRefreshToken: false, persistSession: false}};
-const serviceRole = createClient<Database>(supabaseUrl, process.env.SUPABASE_SECRET_KEY!, noSession);
-const admin = createClient<Database>(supabaseUrl, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, noSession);
 
 // The dates are in 2031, clear of the seeded slots around today. July 2 is a Wednesday.
 /** 10:00 in Kyiv on Wednesday, 2031-07-02. */
@@ -38,7 +37,7 @@ async function existingTemplate(change: Partial<TemplateRow> = {}): Promise<stri
   const {data, error} = await serviceRole
     .from('slot_templates')
     .insert({
-      workout_type_id: SEED_WORKOUT_TYPE_ID,
+      workout_type_id: SEED_WORKOUT_TYPE.id,
       location: CLUB_LOCATION.ALPHA,
       day_of_week: DAY_OF_WEEK.WEDNESDAY,
       start_time_local: '18:00',
@@ -80,40 +79,13 @@ async function confirmedSlot(templateId: string, date: string): Promise<string> 
   return slot.id;
 }
 
-/** Saves the slot as the edit form does, with another Kyiv start. */
-async function moveSlot(slotId: string, kyiv_start: string) {
-  const shown = await getSlotDetails(slotId);
-  if (!shown) throw new Error(`slot ${slotId} does not exist`);
-  const {workout_type_id, location, duration_minutes, max_capacity, price, cancellation_deadline_hours} = shown;
-  await updateAdminSlot(slotId, {
-    workout_type_id,
-    location,
-    kyiv_start,
-    duration_minutes,
-    max_capacity,
-    price,
-    cancellation_deadline_hours
-  });
-}
-
-beforeAll(async () => {
-  const {error} = await admin.auth.signInWithPassword({
-    email: process.env.TEST_ADMIN_EMAIL ?? 'admin@test.com',
-    password: process.env.TEST_ADMIN_PASSWORD ?? 'TestPass123!'
-  });
-  if (error) throw error;
-});
+beforeAll(signInSeededPeople);
 
 beforeEach(() => {
-  vi.mocked(createServerClient).mockResolvedValue(admin as ServerClient);
+  actAs(admin);
 });
 
-afterEach(async () => {
-  for (const table of ['slots', 'slot_templates'] as const) {
-    const {error} = await serviceRole.from(table).delete().eq('price', PRICE);
-    if (error) throw error;
-  }
-});
+cleanUpAfterEach({price: PRICE});
 
 describe('the list of occurrences', () => {
   it("offers the template's weekday from today to the last week, with the template's values", async () => {
@@ -205,7 +177,7 @@ describe('confirming an occurrence', () => {
       {
         slot_template_id: templateId,
         occurrence_date: '2031-07-09',
-        workout_type_id: SEED_WORKOUT_TYPE_ID,
+        workout_type_id: SEED_WORKOUT_TYPE.id,
         location: CLUB_LOCATION.ALPHA,
         start: '2031-07-09T15:00:00.000Z',
         end: '2031-07-09T16:30:00.000Z',
@@ -308,7 +280,7 @@ describe('confirming an occurrence', () => {
   it('refuses with OVERLAP an occurrence that shares time with another slot, and still offers it', async () => {
     const templateId = await existingTemplate();
     await createSlot({
-      workout_type_id: SEED_WORKOUT_TYPE_ID,
+      workout_type_id: SEED_WORKOUT_TYPE.id,
       location: CLUB_LOCATION.TOP_GUN,
       kyiv_start: '2031-07-09T19:00',
       duration_minutes: 60,
@@ -328,7 +300,7 @@ describe('a confirmed day stays settled', () => {
     const slotId = await confirmedSlot(templateId, '2031-07-09');
 
     // To the next Wednesday, at a time that leaves 18:00 free.
-    await moveSlot(slotId, '2031-07-16T10:00');
+    await saveSlotWith(slotId, {kyiv_start: '2031-07-16T10:00'});
 
     await expect(offeredDates(templateId)).resolves.toEqual(['2031-07-02', '2031-07-16']);
     await expect(confirmOccurrence({templateId, date: '2031-07-09'}, NOW)).rejects.toMatchObject({
@@ -364,7 +336,7 @@ describe('the slots of a template', () => {
 
   it('cannot be stored without their day', async () => {
     const {error} = await serviceRole.from('slots').insert({
-      workout_type_id: SEED_WORKOUT_TYPE_ID,
+      workout_type_id: SEED_WORKOUT_TYPE.id,
       location: CLUB_LOCATION.ALPHA,
       start_time: '2031-07-09T15:00:00Z',
       end_time: '2031-07-09T16:00:00Z',

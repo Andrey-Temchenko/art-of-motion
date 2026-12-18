@@ -88,21 +88,16 @@ export function MyBookingAction({bookingId, cancelability}: MyBookingActionProps
         {texts.cancellableUntil.replace('{date}', until)}
       </p>
       <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
-        <AlertDialogTrigger
-          data-testid="cancel-booking-btn"
-          render={<Button variant="destructive" className="w-full" />}>
+        <AlertDialogTrigger render={<Button variant="destructive" className="w-full" />}>
           {texts.cancelButton}
         </AlertDialogTrigger>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle data-testid="cancel-dialog-title">{texts.cancelDialog.title}</AlertDialogTitle>
+            <AlertDialogTitle>{texts.cancelDialog.title}</AlertDialogTitle>
             <AlertDialogDescription data-testid="cancel-dialog-desc">{texts.cancelDialog.desc}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel
-              data-testid="cancel-dialog-back-btn"
-              onClick={() => setIsOpen(false)}
-              disabled={isPending}>
+            <AlertDialogCancel onClick={() => setIsOpen(false)} disabled={isPending}>
               {texts.cancelDialog.back}
             </AlertDialogCancel>
             <AlertDialogAction

@@ -32,17 +32,6 @@ describe('authService', () => {
   describe('signIn', () => {
     const credentials = {email: 'client@example.com', password: 'secret-password'};
 
-    it.each([USER_ROLE.CLIENT, USER_ROLE.ADMIN])('returns the role of the person who signed in: %s', async role => {
-      mockRepos.auth.signInWithPassword.mockResolvedValue(person('user-1'));
-      mockRepos.profile.getProfileRoleById.mockImplementation(async id => {
-        if (id !== 'user-1') throw new Error(`Asked for the role of ${id}`);
-        return role;
-      });
-
-      await expect(signIn(credentials, mockRepos)).resolves.toBe(role);
-      expect(mockRepos.auth.signInWithPassword).toHaveBeenCalledWith(credentials);
-    });
-
     it.each([
       ['invalid_credentials', 400, 'INVALID_CREDENTIALS'],
       ['over_request_rate_limit', 429, 'RATE_LIMITED']
@@ -77,15 +66,6 @@ describe('authService', () => {
 
   describe('signUp', () => {
     const registration = {fullName: 'New Client', email: 'new@example.com', password: 'secret-password'};
-
-    it('registers the person and returns their role', async () => {
-      mockRepos.auth.signUp.mockResolvedValue(person('user-2'));
-      mockRepos.profile.getProfileRoleById.mockResolvedValue(USER_ROLE.CLIENT);
-
-      await expect(signUp(registration, mockRepos)).resolves.toBe(USER_ROLE.CLIENT);
-      expect(mockRepos.auth.signUp).toHaveBeenCalledWith(registration);
-      expect(mockRepos.profile.getProfileRoleById).toHaveBeenCalledWith('user-2');
-    });
 
     it.each([
       ['user_already_exists', new AuthApiError('Any text', 422, 'user_already_exists'), 'EMAIL_TAKEN'],

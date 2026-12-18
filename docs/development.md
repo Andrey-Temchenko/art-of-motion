@@ -57,14 +57,29 @@ Run against the local Supabase stack (`supabase/tests/`). **Requires the local S
 npm run test:db
 ```
 
+The rules of the services, RLS policies, triggers and SQL functions are tested here, through the services, under a real person's session. Shared helpers in `supabase/tests/helpers.ts` give the sessions (the seeded client and admin, a visitor, the service role), `actAs` to choose who the services work as, slots, bookings and the cleanup.
+
+`npm run verify` does not run these tests: run `npm run test:db` after changing a service, a policy, a trigger or an SQL function. The seeded slots are placed relative to the moment of `supabase db reset`, so on a database reset a day or more ago a test can meet one of them; reset it and run again.
+
+### Which Kind of Test
+
+- **Database test**: any rule of a service, an RLS policy, a trigger or an SQL function.
+- **Unit test with the fake repositories** (`createMockRepositories` in `src/repositories/mockRepositories.ts`): only what the database cannot produce on demand: a lost connection, a write that another request overtakes between the check and the write, data that a constraint forbids, and the errors of Supabase Auth. The Supabase query chain is never imitated.
+- **Unit test**: components, validators, helpers and other code that does not reach the database.
+- **End-to-end test**: what a person does through the real pages.
+
 ### End-to-End (E2E) Tests
 
 Written using **Playwright** in the `e2e/` folder. **Requires the local Supabase instance to be running.**
+
+**Stop `npm run dev` first.** Playwright always starts its own server on port 3000, with the Telegram variables empty, so that a test run never writes to the admin. When the port is taken, the run fails instead of using the server that is already there.
 
 ```bash
 npm run test:e2e       # Run in headless mode
 npm run test:e2e:ui    # Run with UI
 ```
+
+Both commands reset the local database first. `e2e/client-booking.spec.ts` can also be repeated without a reset (`npx playwright test client-booking`), but only within two hours of the last reset: one of its tests books the seeded slot that starts two hours after it.
 
 ## Continuous Integration
 
