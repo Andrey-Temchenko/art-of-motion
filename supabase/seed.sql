@@ -117,8 +117,9 @@ insert into public.workout_types (id, title, duration_minutes, default_price, cr
 insert into public.slots (id, workout_type_id, start_time, end_time, location, price, max_capacity, cancellation_deadline_hours, status) values
 -- Past slot (completed)
 ('aaaa0000-0000-0000-0000-000000000001', '2335f652-e898-40d7-9486-a6a20f05b91a', now() - interval '2 days', now() - interval '2 days' + interval '1 hour', 'alpha', 0, 10, 24, 'completed'),
--- Near future slot (cannot cancel, deadline 24h, starts in 2h)
-('aaaa0000-0000-0000-0000-000000000002', '393035ad-ff6d-4c1e-9b13-8658e3aed383', now() + interval '2 hours', now() + interval '3 hours', 'top_gun', 0, 10, 24, 'scheduled'),
+-- Near future slot (cannot cancel, deadline 24h, starts in 2h; many places, because every run of
+-- e2e/client-booking.spec.ts leaves a booking behind)
+('aaaa0000-0000-0000-0000-000000000002', '393035ad-ff6d-4c1e-9b13-8658e3aed383', now() + interval '2 hours', now() + interval '3 hours', 'top_gun', 0, 100, 24, 'scheduled'),
 -- Far future slot (can cancel, deadline 24h, starts in 7 days)
 ('aaaa0000-0000-0000-0000-000000000003', '80042596-f3f3-42d4-a64a-0792d2575832', now() + interval '7 days', now() + interval '7 days' + interval '1 hour', 'alpha', 0, 10, 24, 'scheduled'),
 -- E2E Test: Slot for Cancel test
@@ -132,7 +133,7 @@ insert into public.slots (id, workout_type_id, start_time, end_time, location, p
 -- database test uses that day. The test finds each slot by its workout, so on the week's schedule no other slot
 -- may have it. The slot in 2 hours above serves that test too, as the one past its cancellation deadline.
 insert into public.slots (id, workout_type_id, start_time, end_time, location, price, max_capacity, cancellation_deadline_hours, status) values
--- Free places (many, because every run leaves a booking behind)
+-- Free places (many, for the same reason)
 ('aaaa0000-0000-0000-0000-000000000007', '2335f652-e898-40d7-9486-a6a20f05b91a', ((now() at time zone 'Europe/Kyiv')::date + 3 + time '10:00') at time zone 'Europe/Kyiv', ((now() at time zone 'Europe/Kyiv')::date + 3 + time '11:00') at time zone 'Europe/Kyiv', 'alpha', 0, 100, 24, 'scheduled'),
 -- Full (its only place is booked below)
 ('aaaa0000-0000-0000-0000-000000000008', '569043db-1bb8-4e5f-aed6-0ad7150e2151', ((now() at time zone 'Europe/Kyiv')::date + 3 + time '12:00') at time zone 'Europe/Kyiv', ((now() at time zone 'Europe/Kyiv')::date + 3 + time '13:00') at time zone 'Europe/Kyiv', 'top_gun', 0, 1, 24, 'scheduled');
