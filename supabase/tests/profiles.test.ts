@@ -1,4 +1,4 @@
-import {beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
+import {beforeAll, describe, expect, it, vi} from 'vitest';
 
 import {USER_ROLE} from '@/constants/roles';
 
@@ -11,8 +11,8 @@ import {
   admin,
   client,
   createPerson,
-  deletePersonByEmail,
   newConnection,
+  removePersonAroundEach,
   SEED_ADMIN,
   SEED_CLIENT,
   serviceRole,
@@ -43,11 +43,7 @@ async function storedProfile(column: 'id' | 'email', value: string) {
 
 beforeAll(signInSeededPeople);
 
-// Before a test, for a run that crashed; after it, also when the test failed.
-beforeEach(async () => {
-  await deletePersonByEmail(NEWCOMER.email);
-  return () => deletePersonByEmail(NEWCOMER.email);
-});
+removePersonAroundEach(NEWCOMER.email);
 
 describe('who reads a profile', () => {
   it('lets a client read their own', async () => {

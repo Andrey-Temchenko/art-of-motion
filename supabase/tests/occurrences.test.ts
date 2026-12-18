@@ -7,10 +7,18 @@ import {SLOT_STATUS} from '@/constants/slotStatus';
 import type {Database} from '@/types/database.types';
 
 import {confirmOccurrence, getUpcomingOccurrences} from '@/services/occurrenceService';
-import {cancelAdminSlot, createSlot, getSlotDetails, updateAdminSlot} from '@/services/slotService';
+import {cancelAdminSlot, createSlot} from '@/services/slotService';
 import {deleteSlotTemplate, getAllSlotTemplates, updateSlotTemplate} from '@/services/slotTemplateService';
 
-import {actAs, admin, cleanUpAfterEach, SEED_WORKOUT_TYPE, serviceRole, signInSeededPeople} from './helpers';
+import {
+  actAs,
+  admin,
+  cleanUpAfterEach,
+  saveSlotWith,
+  SEED_WORKOUT_TYPE,
+  serviceRole,
+  signInSeededPeople
+} from './helpers';
 
 // The services read templates and insert slots as the signed-in admin, so RLS applies.
 vi.mock('@/lib/supabase/server', () => ({createClient: vi.fn()}));
@@ -69,22 +77,6 @@ async function confirmedSlot(templateId: string, date: string): Promise<string> 
   const slot = (await storedSlots()).find(s => s.occurrence_date === date);
   if (!slot) throw new Error(`no slot was created for ${date}`);
   return slot.id;
-}
-
-/** Saves the slot as the edit form does, with another Kyiv start. */
-async function moveSlot(slotId: string, kyiv_start: string) {
-  const shown = await getSlotDetails(slotId);
-  if (!shown) throw new Error(`slot ${slotId} does not exist`);
-  const {workout_type_id, location, duration_minutes, max_capacity, price, cancellation_deadline_hours} = shown;
-  await updateAdminSlot(slotId, {
-    workout_type_id,
-    location,
-    kyiv_start,
-    duration_minutes,
-    max_capacity,
-    price,
-    cancellation_deadline_hours
-  });
 }
 
 beforeAll(signInSeededPeople);
@@ -308,7 +300,7 @@ describe('a confirmed day stays settled', () => {
     const slotId = await confirmedSlot(templateId, '2031-07-09');
 
     // To the next Wednesday, at a time that leaves 18:00 free.
-    await moveSlot(slotId, '2031-07-16T10:00');
+    await saveSlotWith(slotId, {kyiv_start: '2031-07-16T10:00'});
 
     await expect(offeredDates(templateId)).resolves.toEqual(['2031-07-02', '2031-07-16']);
     await expect(confirmOccurrence({templateId, date: '2031-07-09'}, NOW)).rejects.toMatchObject({

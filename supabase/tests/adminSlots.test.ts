@@ -21,6 +21,7 @@ import {
   client,
   insertBooking,
   insertSlot,
+  saveSlotWith,
   SEED_ADMIN,
   SEED_CLIENT,
   SEED_WORKOUT_TYPE,
@@ -140,26 +141,9 @@ async function existingTemplate() {
   return data.id;
 }
 
-/** Saves the slot as the edit form does: what the form was opened with, and the admin's change. */
+/** Saves the slot with the admin's change, before the start of `SLOT` unless told otherwise. */
 async function saveWith(slotId: string, change: Partial<CreateSlotInput>, now = BEFORE_START) {
-  const shown = await getSlotDetails(slotId);
-  if (!shown) throw new Error(`slot ${slotId} does not exist`);
-  const {workout_type_id, location, kyiv_start, duration_minutes, max_capacity, price, cancellation_deadline_hours} =
-    shown;
-  await updateAdminSlot(
-    slotId,
-    {
-      workout_type_id,
-      location,
-      kyiv_start,
-      duration_minutes,
-      max_capacity,
-      price,
-      cancellation_deadline_hours,
-      ...change
-    },
-    now
-  );
+  await saveSlotWith(slotId, change, now);
 }
 
 beforeAll(signInSeededPeople);
