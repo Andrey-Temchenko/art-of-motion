@@ -1,6 +1,6 @@
 import React from 'react';
 
-import {fireEvent, render, screen} from '@testing-library/react';
+import {fireEvent, screen} from '@testing-library/react';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
 import type {Locale} from '@/lib/i18n/config';
@@ -9,12 +9,13 @@ import {requestPasswordResetAction} from '@/actions/auth';
 
 import ResetPasswordPage from './page';
 
-const page = vi.hoisted(() => ({locale: 'en', search: ''}));
+import {renderWithDictionary} from '@/testing/renderWithDictionary';
+
+const page = vi.hoisted(() => ({search: ''}));
 
 vi.mock('@/actions/auth', () => ({requestPasswordResetAction: vi.fn()}));
 vi.mock('next/navigation', async importActual => ({
   ...(await importActual<object>()),
-  useParams: () => ({locale: page.locale}),
   useSearchParams: () => new URLSearchParams(page.search)
 }));
 
@@ -22,9 +23,8 @@ const LINK_INVALID = 'This link is out of date or was opened in another browser.
 const SENT = 'Check your email for a password reset link.';
 
 function open(locale: Locale, query: Record<string, string> = {}) {
-  page.locale = locale;
   page.search = new URLSearchParams(query).toString();
-  render(<ResetPasswordPage />);
+  renderWithDictionary(<ResetPasswordPage />, {locale});
 }
 
 function askForLink() {

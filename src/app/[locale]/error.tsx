@@ -2,7 +2,7 @@
 
 import {useEffect} from 'react';
 
-import {useClientDictionary} from '@/lib/i18n/useClientDictionary';
+import {useDictionary} from '@/providers/dictionaryProvider';
 
 import {Button} from '@/components/ui/button';
 
@@ -12,7 +12,7 @@ interface ErrorProps {
 }
 
 export default function Error({error, retry}: ErrorProps) {
-  const {dict} = useClientDictionary();
+  const dict = useDictionary();
 
   useEffect(() => {
     // Optionally log the error to an error reporting service

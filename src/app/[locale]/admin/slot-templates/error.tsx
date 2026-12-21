@@ -4,7 +4,7 @@ import React from 'react';
 
 import {AlertCircleIcon, RefreshCcwIcon} from 'lucide-react';
 
-import {useClientDictionary} from '@/lib/i18n/useClientDictionary';
+import {useDictionary} from '@/providers/dictionaryProvider';
 
 import {Button} from '@/components/ui/button';
 
@@ -14,9 +14,7 @@ interface SlotTemplatesErrorProps {
 }
 
 export default function SlotTemplatesError({error, retry}: SlotTemplatesErrorProps) {
-  const {dict} = useClientDictionary();
-
-  if (!dict) return null;
+  const dict = useDictionary();
 
   return (
     <div className="flex h-[50vh] flex-col items-center justify-center gap-4 text-center">

@@ -7,7 +7,7 @@ import {getReturnAddress} from '@/config/navigation';
 
 import {AUTH_FAILURE} from '@/constants/authFailure';
 
-import {useClientDictionary} from '@/lib/i18n/useClientDictionary';
+import {useDictionary, useLocale} from '@/providers/dictionaryProvider';
 
 import {signInWithGoogleAction} from '@/actions/auth';
 
@@ -18,7 +18,8 @@ import {Button} from '@/components/ui/button';
 
 /** Signing in with Google, for the sign-in and the registration page: the divider, the error and the button. */
 export function GoogleSignIn() {
-  const {dict, locale} = useClientDictionary();
+  const dict = useDictionary();
+  const locale = useLocale();
   const requestedAddress = useRequestedAddress();
   const {errorMsg, setErrorMsg} = useAuthError(AUTH_FAILURE.GOOGLE_SIGN_IN_FAILED);
   const [isPending, startTransition] = useTransition();

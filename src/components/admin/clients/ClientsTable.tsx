@@ -4,8 +4,9 @@ import React, {useState, useMemo} from 'react';
 
 import {DATE_FORMATS} from '@/constants/dateFormats';
 
-import {useClientDictionary} from '@/lib/i18n/useClientDictionary';
 import {formatKyivMoment} from '@/lib/utils/kyivTime';
+
+import {useDictionary} from '@/providers/dictionaryProvider';
 
 import type {AdminClientData} from '@/services/types';
 
@@ -17,7 +18,7 @@ interface ClientsTableProps {
 }
 
 export function ClientsTable({data}: ClientsTableProps) {
-  const {dict} = useClientDictionary();
+  const dict = useDictionary();
   const [searchTerm, setSearchTerm] = useState('');
   const [sortConfig, setSortConfig] = useState<{key: keyof AdminClientData; direction: 'asc' | 'desc'} | null>(null);
 
@@ -55,10 +56,6 @@ export function ClientsTable({data}: ClientsTableProps) {
 
     return result;
   }, [data, searchTerm, sortConfig]);
-
-  if (!dict) {
-    return null; // Or skeleton
-  }
 
   const tableDict = dict.admin.clientsPage.table;
 

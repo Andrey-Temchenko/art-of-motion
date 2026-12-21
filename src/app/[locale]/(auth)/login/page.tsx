@@ -10,8 +10,9 @@ import {useForm} from 'react-hook-form';
 
 import {ROUTES, buildRoute, getSignedInPath, withRequestedAddress} from '@/config/navigation';
 
-import {useClientDictionary} from '@/lib/i18n/useClientDictionary';
 import {loginSchema, type LoginInput} from '@/lib/validators/auth';
+
+import {useDictionary, useLocale} from '@/providers/dictionaryProvider';
 
 import {signInAction} from '@/actions/auth';
 
@@ -25,7 +26,8 @@ import {Input} from '@/components/ui/input';
 import {Label} from '@/components/ui/label';
 
 export default function LoginPage() {
-  const {dict, locale} = useClientDictionary();
+  const dict = useDictionary();
+  const locale = useLocale();
   const {getErrorMessage} = useAuthFormError();
   const router = useRouter();
   const requestedAddress = useRequestedAddress();

@@ -25,6 +25,10 @@ interface RenderWithDictionaryOptions {
 export function renderWithDictionary(ui: React.ReactNode, {locale = APP_LOCALES.EN}: RenderWithDictionaryOptions = {}) {
   return render(ui, {
     // As a wrapper, the provider also stays around what `rerender` is given.
-    wrapper: ({children}) => <DictionaryProvider dict={DICTIONARIES[locale]}>{children}</DictionaryProvider>
+    wrapper: ({children}) => (
+      <DictionaryProvider dict={DICTIONARIES[locale]} locale={locale}>
+        {children}
+      </DictionaryProvider>
+    )
   });
 }

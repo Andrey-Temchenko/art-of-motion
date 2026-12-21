@@ -32,7 +32,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## 3. UI Components
 
 - **Component Naming Convention**: All React component files must be named using **PascalCase** (e.g., `HeroSection.tsx`, `LanguageSwitcher.tsx`). Do not use kebab-case for components.
-- **Hook Naming Convention**: Custom hook files and function names MUST be written in **camelCase** (e.g., `useClientDictionary.ts`, `useWindowSize.ts`).
+- **Hook Naming Convention**: Custom hook files and function names MUST be written in **camelCase** (e.g., `useSignOut.ts`, `useRequestedAddress.ts`).
 - **Helper & Service Naming Convention**: Helper and service files MUST be written in **camelCase** starting with a lowercase letter (e.g., `themeProvider.ts` instead of `theme-provider.ts`).
 - We use **Shadcn UI** (installed in `src/components/ui/`).
 - When proposing UI changes, prioritize using or adding Shadcn components via `npx shadcn@latest add <component>`.
@@ -64,7 +64,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - Extract logic into a custom hook whenever a component contains: `useEffect` with subscriptions/timers/event listeners, synchronization with an external system (window size, media queries, websockets), or reusable stateful logic shared by 2+ components.
 - **Avoid unnecessary `useEffect`.** Do not use an effect to compute a value that can be derived directly during render from props/state. Do not use an effect to reset state that can instead be controlled via a `key` prop. Reach for `useEffect` only for real synchronization with something outside React (DOM, browser APIs, subscriptions, network side effects that aren't data fetching already handled by Server Components).
-- Custom hooks must have a single, clearly named responsibility (`useClientDictionary`, not `useMisc`), a strictly typed return value (prefer a typed object over a bare array for hooks returning more than 2 values), and no direct DOM manipulation outside of `ref`-based effects.
+- Custom hooks must have a single, clearly named responsibility (`useRequestedAddress`, not `useMisc`), a strictly typed return value (prefer a typed object over a bare array for hooks returning more than 2 values), and no direct DOM manipulation outside of `ref`-based effects.
 
 ### 3.4 Props & Typing
 
@@ -92,7 +92,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - **Prettier**: `prettier-plugin-tailwindcss` is active. Let Prettier format and sort Tailwind classes automatically.
 - **Commits**: We strictly use **Conventional Commits** (`feat:`, `fix:`, `chore:`, etc.). `commitlint` and `husky` are active and will reject badly formatted commit messages.
 - **Validation**: AI Agents MUST run `npm run verify` (TypeScript, ESLint and unit tests, runs once and exits) after performing any coding tasks. All TypeScript errors, ESLint warnings and failing tests MUST be completely fixed before presenting the result to the user. A clean terminal is mandatory. Never run `npm run test:watch` (it waits for file changes and never exits).
-- **Lint rules**: `eslint.config.mjs` enforces the mechanical project rules (React imports, date formatting, `process.env` in `src/`, em-dashes). `eslint-disable` comments are ignored and `@ts-*` comments are lint errors: fix the code the error points to.
+- **Lint rules**: `eslint.config.mjs` enforces the mechanical project rules (React imports, date formatting, `process.env` in `src/`, em-dashes, imports of the generated language files). `eslint-disable` comments are ignored and `@ts-*` comments are lint errors: fix the code the error points to.
 - **Runtime checks**: with `npm run dev` running, the `next-devtools` MCP server (`.mcp.json`) gives routes, current errors and compilation issues from the dev server. To confirm a UI change works at runtime, use the `next-dev-loop` skill (committed in `.claude/skills/`, reinstall command in `docs/development.md`); its browser half needs the global `agent-browser` CLI, so ask before installing it.
 
 ## 5. Localization (i18n)

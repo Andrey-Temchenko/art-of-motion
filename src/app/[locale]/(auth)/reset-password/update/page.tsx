@@ -10,8 +10,9 @@ import {useForm} from 'react-hook-form';
 
 import {buildRoute, getDefaultDashboardRoute, ROUTES} from '@/config/navigation';
 
-import {useClientDictionary} from '@/lib/i18n/useClientDictionary';
 import {updatePasswordSchema, type UpdatePasswordInput} from '@/lib/validators/auth';
+
+import {useDictionary, useLocale} from '@/providers/dictionaryProvider';
 
 import {setNewPasswordAction} from '@/actions/auth';
 
@@ -24,7 +25,8 @@ import {Label} from '@/components/ui/label';
 
 export default function UpdatePasswordPage() {
   const router = useRouter();
-  const {dict, locale} = useClientDictionary();
+  const dict = useDictionary();
+  const locale = useLocale();
   const {getErrorMessage} = useAuthFormError();
 
   const [errorMsg, setErrorMsg] = useState<string>('');
