@@ -80,7 +80,7 @@ function notificationDetails(result: RawBookingResult, functionName: BookingFunc
   if (!client_name || !workout_title || !club || !start_time) {
     throw new Error(`${functionName} answered ${String(outcome)} without the notification details`);
   }
-  return {clientName: client_name, clientPhone: client_phone, workoutTitle: workout_title, club, startTime: start_time};
+  return {clientName: client_name, clientPhone: client_phone, workout: workout_title, club, startTime: start_time};
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
