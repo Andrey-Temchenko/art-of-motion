@@ -25,9 +25,16 @@ describe('dictionaryProvider', () => {
     vi.restoreAllMocks();
   });
 
-  it('gives a component the language of its texts', () => {
-    renderWithDictionary(<Language />, {locale: 'ru'});
+  it('gives a component its texts and their language', () => {
+    renderWithDictionary(
+      <>
+        <Title />
+        <Language />
+      </>,
+      {locale: 'ru'}
+    );
 
+    expect(screen.getByText('Страница не найдена')).toBeInTheDocument();
     expect(screen.getByText('ru')).toBeInTheDocument();
   });
 
