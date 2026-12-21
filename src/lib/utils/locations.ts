@@ -7,7 +7,7 @@ const LOCATION_TO_DICT_KEY = {
 
 export type ClubDictKey = (typeof LOCATION_TO_DICT_KEY)[keyof typeof LOCATION_TO_DICT_KEY];
 
-export function getLocationDictKey(location: string): string {
+function getLocationDictKey(location: string): string {
   return (LOCATION_TO_DICT_KEY as Record<string, string>)[location] || location;
 }
 

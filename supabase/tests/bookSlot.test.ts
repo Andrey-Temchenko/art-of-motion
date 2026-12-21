@@ -74,7 +74,7 @@ describe('a client booking a slot', () => {
       formatBookingCreatedMessage({
         clientName: OTHER_CLIENT.name,
         clientPhone: OTHER_CLIENT.phone,
-        workoutTitle: SEED_WORKOUT_TYPE.title,
+        workout: SEED_WORKOUT_TYPE.title,
         club: CLUB_LOCATION.ALPHA,
         startTime: await startTimeOf(slotId)
       })

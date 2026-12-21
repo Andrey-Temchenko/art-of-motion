@@ -85,7 +85,7 @@ describe('a client cancelling their booking', () => {
     expect(notifyAdmin).toHaveBeenCalledWith(
       formatBookingCancelledMessage({
         clientName: SEED_CLIENT.name,
-        workoutTitle: SEED_WORKOUT_TYPE.title,
+        workout: SEED_WORKOUT_TYPE.title,
         club: CLUB_LOCATION.ALPHA,
         startTime: await startTimeOf(slotId)
       })

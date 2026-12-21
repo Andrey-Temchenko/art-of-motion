@@ -1,65 +1,62 @@
-import {describe, it, expect, vi, beforeEach} from 'vitest';
+import {describe, expect, it} from 'vitest';
 
 import {CLUB_LOCATION} from '@/constants/locations';
 
-import {formatBookingCreatedMessage, formatBookingCancelledMessage} from './messages';
+import {formatBookingCancelledMessage, formatBookingCreatedMessage} from './messages';
 
-vi.mock('@/lib/utils/locations', () => ({
-  getLocationDictKey: vi.fn((location: string) => (location === CLUB_LOCATION.ALPHA ? 'alfa' : 'topgun'))
-}));
+describe('formatBookingCreatedMessage', () => {
+  it('says in Russian who booked which workout, when and at which club, with the phone of the client', () => {
+    const message = formatBookingCreatedMessage({
+      clientName: 'Alice',
+      clientPhone: '+380501234567',
+      workout: 'stretching',
+      club: CLUB_LOCATION.ALPHA,
+      startTime: '2026-07-29T15:00:00Z'
+    });
 
-describe('Telegram Messages Formatter', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
+    expect(message.split('\n')).toEqual([
+      '🟢 <b>Новая запись</b>',
+      '',
+      '<b>Растяжка</b>',
+      '',
+      '📅 29.07.2026 18:00',
+      '📍 ALFA Elit Fitness',
+      '',
+      '👤 Alice (+380501234567)'
+    ]);
   });
 
-  describe('formatBookingCreatedMessage', () => {
-    it('should format message with client phone correctly', () => {
-      const result = formatBookingCreatedMessage({
-        clientName: 'Alice',
-        clientPhone: '+380501234567',
-        workoutTitle: 'stretching',
-        club: CLUB_LOCATION.ALPHA,
-        startTime: '2026-07-29T15:00:00Z'
-      });
-
-      expect(result).toContain('🟢 <b>Новая запись</b>');
-      expect(result).toContain('<b>Растяжка</b>');
-      expect(result).toContain('📍 ALFA Elit Fitness');
-      expect(result).toContain('📅 29.07.2026 18:00');
-      expect(result).toContain('👤 Alice (+380501234567)');
-      expect(result).not.toContain('(Europe/Kyiv)');
+  it('gives only the name of a client without a phone', () => {
+    const message = formatBookingCreatedMessage({
+      clientName: 'Bob',
+      clientPhone: null,
+      workout: 'balance_board',
+      club: CLUB_LOCATION.TOP_GUN,
+      startTime: '2026-07-29T15:00:00Z'
     });
 
-    it('should format message without client phone correctly', () => {
-      const result = formatBookingCreatedMessage({
-        clientName: 'Bob',
-        clientPhone: null,
-        workoutTitle: 'hotIron',
-        club: CLUB_LOCATION.TOP_GUN,
-        startTime: '2026-07-29T15:00:00Z'
-      });
-
-      expect(result).toContain('👤 Bob');
-      expect(result).not.toContain('()');
-    });
+    expect(message.split('\n').at(-1)).toBe('👤 Bob');
   });
+});
 
-  describe('formatBookingCancelledMessage', () => {
-    it('should format cancellation message correctly', () => {
-      const result = formatBookingCancelledMessage({
-        clientName: 'Alice',
-        workoutTitle: 'stretching',
-        club: CLUB_LOCATION.ALPHA,
-        startTime: '2026-07-29T15:00:00Z'
-      });
-
-      expect(result).toContain('🔴 <b>Отмена записи</b>');
-      expect(result).toContain('<b>Растяжка</b>');
-      expect(result).toContain('📍 ALFA Elit Fitness');
-      expect(result).toContain('📅 29.07.2026 18:00');
-      expect(result).toContain('👤 Alice');
-      expect(result).not.toContain('(Europe/Kyiv)');
+describe('formatBookingCancelledMessage', () => {
+  it('says in Russian who cancelled which workout, when and at which club', () => {
+    const message = formatBookingCancelledMessage({
+      clientName: 'Alice',
+      workout: 'gym',
+      club: CLUB_LOCATION.TOP_GUN,
+      startTime: '2026-07-29T15:00:00Z'
     });
+
+    expect(message.split('\n')).toEqual([
+      '🔴 <b>Отмена записи</b>',
+      '',
+      '<b>Тренажерный зал</b>',
+      '',
+      '📅 29.07.2026 18:00',
+      '📍 TOP GUN Fitness Club',
+      '',
+      '👤 Alice'
+    ]);
   });
 });
