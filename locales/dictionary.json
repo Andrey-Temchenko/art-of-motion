@@ -641,7 +641,7 @@
       "en": "Strength"
     },
     "stretching": {
-      "uk": "Стретчинг",
+      "uk": "Розтяжка",
       "ru": "Растяжка",
       "en": "Stretching"
     },
@@ -925,6 +925,21 @@
         "uk": "Бронювання",
         "ru": "Бронирования",
         "en": "Bookings"
+      },
+      "noBookingsYet": {
+        "uk": "Бронювань ще немає",
+        "ru": "Бронирований пока нет",
+        "en": "No booking data yet"
+      },
+      "noBookingsInPeriod": {
+        "uk": "Немає бронювань за вибраний період",
+        "ru": "Нет бронирований за выбранный период",
+        "en": "No booking data for the selected period"
+      },
+      "totalBookings": {
+        "uk": "Усього",
+        "ru": "Всего",
+        "en": "Total"
       }
     },
     "clientsPage": {

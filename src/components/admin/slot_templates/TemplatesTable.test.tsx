@@ -33,7 +33,7 @@ vi.mock('sonner', () => ({
 const TEMPLATE: ProcessedSlotTemplate = {
   id: '22222222-2222-4222-8222-222222222222',
   workout_type_id: '33333333-3333-4333-8333-333333333333',
-  workout_title_key: 'Boxing',
+  workout: 'mfr',
   location: CLUB_LOCATION.ALPHA,
   day_of_week: DAY_OF_WEEK.MONDAY,
   start_time_local: '18:00:00',
@@ -89,6 +89,12 @@ describe('TemplatesTable', () => {
 
     const column = screen.getAllByRole('columnheader').findIndex(header => header.textContent === 'Period');
     expect(screen.getAllByRole('cell')[column]).toHaveTextContent(period);
+  });
+
+  it('names the workout of a template', () => {
+    renderTable();
+
+    expect(screen.getByRole('cell', {name: 'MFR'})).toBeInTheDocument();
   });
 
   describe('activating and deactivating a template', () => {

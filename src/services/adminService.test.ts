@@ -36,7 +36,7 @@ describe('adminService', () => {
         upcomingSlots: 0,
         revenueEstimate: 0,
         bookingsByDay: [{date: '', count: 0}],
-        workoutTypePopularity: [{name: 'Unknown', value: 0}]
+        workoutTypePopularity: [{workout: '', value: 0}]
       });
     });
 

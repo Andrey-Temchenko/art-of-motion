@@ -107,7 +107,7 @@ function toOccurrence(template: RawSlotTemplateData, date: string): ProcessedUpc
     templateId: template.id,
     occurrenceDate: date,
     start_time_local: startTimeOf(template),
-    workout_title_key: template.workout_type.title,
+    workout: template.workout_type.title,
     location: template.location,
     max_capacity: template.max_capacity,
     price: template.price,

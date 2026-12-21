@@ -52,7 +52,7 @@ async function weeklyVolume(): Promise<Record<string, number>> {
 /** Bookings the overview counts for the seeded workout, the one of every slot a test makes. */
 async function seededWorkoutPopularity(): Promise<number | undefined> {
   const {workoutTypePopularity} = await getAdminDashboardStats();
-  return workoutTypePopularity.find(({name}) => name === SEED_WORKOUT_TYPE.title)?.value;
+  return workoutTypePopularity.find(({workout}) => workout === SEED_WORKOUT_TYPE.title)?.value;
 }
 
 /** A booking of the holder on its own slot, which starts that many days from now. Gives the id of the slot. */

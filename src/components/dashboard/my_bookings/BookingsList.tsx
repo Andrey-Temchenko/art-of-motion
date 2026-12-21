@@ -6,6 +6,7 @@ import type {Locale} from '@/lib/i18n/config';
 import type {getDictionary} from '@/lib/i18n/getDictionary';
 import {formatKyivMoment} from '@/lib/utils/kyivTime';
 import {getLocationLabel} from '@/lib/utils/locations';
+import {getWorkoutLabel} from '@/lib/utils/workouts';
 
 import type {ProcessedClientBooking} from '@/services/types';
 
@@ -22,14 +23,12 @@ export function BookingsList({bookings, dict, locale}: BookingsListProps) {
   return (
     <>
       {bookings.map(booking => {
-        const localizedTitle =
-          (dict.workouts as Record<string, string>)[booking.slot.workout_title_key] || booking.slot.workout_title_key;
         const locationLabel = getLocationLabel(dict, booking.slot.location);
 
         return (
           <BookingCard
             key={booking.id}
-            localizedTitle={localizedTitle}
+            localizedTitle={getWorkoutLabel(dict, booking.slot.workout)}
             startTime={booking.slot.start_time}
             locationLabel={locationLabel}
             price={booking.slot.price}

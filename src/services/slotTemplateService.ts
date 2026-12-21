@@ -29,7 +29,7 @@ export async function getAllSlotTemplates(repos = getRepositories()): Promise<Pr
       return {
         id: t.id,
         workout_type_id: t.workout_type_id,
-        workout_title_key: wt?.title || '',
+        workout: wt?.title || '',
         location: t.location,
         day_of_week: t.day_of_week,
         start_time_local: t.start_time_local,

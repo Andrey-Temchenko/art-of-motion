@@ -71,7 +71,7 @@ describe("a client's schedule", () => {
     const schedule = await getScheduleSlots(EARLY);
 
     const slot = schedule[kyivDay]?.find(s => s.id === slotId);
-    expect(slot?.workout_title_key).toBe(SEED_WORKOUT_TYPE.title);
+    expect(slot?.workout).toBe(SEED_WORKOUT_TYPE.title);
     expect(Date.parse(slot?.start_time ?? '')).toBe(start.getTime());
   });
 

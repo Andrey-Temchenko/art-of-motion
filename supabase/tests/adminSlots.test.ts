@@ -591,7 +591,7 @@ describe('an admin sees the slot list', () => {
       location: CLUB_LOCATION.ALPHA,
       price: PRICE,
       state: {kind: 'bookable'},
-      workout_title_key: SEED_WORKOUT_TYPE.title,
+      workout: SEED_WORKOUT_TYPE.title,
       bookings_count: 0
     };
     expect(

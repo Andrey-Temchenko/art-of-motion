@@ -2,6 +2,8 @@ import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest
 
 import {getWorkoutTypes} from '@/services/workoutTypeService';
 
+import dictionary from '@/locales/dictionary.json';
+
 import {
   actAs,
   admin,
@@ -56,6 +58,15 @@ it('lists the workout types by title', async () => {
   const titles = (await getWorkoutTypes()).map(({title}) => title);
 
   expect(titles).toEqual(titles.toSorted((a, b) => a.localeCompare(b)));
+});
+
+// A developer adds a workout with a migration and its name in the dictionary. Without the name people see the key.
+it('has a name in the dictionary for every workout', async () => {
+  const withoutName = (await storedWorkoutTypes())
+    .map(({title}) => title)
+    .filter(workout => !Object.hasOwn(dictionary.workouts, workout));
+
+  expect(withoutName).toEqual([]);
 });
 
 // The app has no service for these attempts: the client writes through their own session.
