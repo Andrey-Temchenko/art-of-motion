@@ -10,6 +10,7 @@ import {toast} from 'sonner';
 import type {ClubLocationType} from '@/constants/locations';
 import {CLUB_LOCATION_VALUES} from '@/constants/locations';
 
+import {getWorkoutLabel} from '@/lib/utils/workouts';
 import type {CreateSlotInput} from '@/lib/validators/slots';
 import {createSlotSchema} from '@/lib/validators/slots';
 
@@ -73,6 +74,7 @@ export function SlotForm({workoutTypes, locationOptions, slotId, initialData, fi
   });
 
   const watchWorkoutTypeId = useWatch({control: form.control, name: 'workout_type_id'});
+  const chosenWorkoutType = workoutTypes.find(wt => wt.id === watchWorkoutTypeId);
   const watchLocation = useWatch({control: form.control, name: 'location'});
 
   // The Kyiv date and time of the start. A new slot has a time before it has a date.
@@ -135,18 +137,13 @@ export function SlotForm({workoutTypes, locationOptions, slotId, initialData, fi
           <Select value={watchWorkoutTypeId || ''} onValueChange={v => v && handleWorkoutTypeChange(v as string)}>
             <SelectTrigger className="w-full" data-testid="slot-form-workout-type">
               <SelectValue placeholder={dict.selectWorkout}>
-                {watchWorkoutTypeId
-                  ? (() => {
-                      const wt = workoutTypes.find(w => w.id === watchWorkoutTypeId);
-                      return wt ? wt.title : undefined;
-                    })()
-                  : undefined}
+                {chosenWorkoutType && getWorkoutLabel(dictionary, chosenWorkoutType.title)}
               </SelectValue>
             </SelectTrigger>
             <SelectContent>
               {workoutTypes.map(wt => (
                 <SelectItem key={wt.id} value={wt.id}>
-                  {wt.title}
+                  {getWorkoutLabel(dictionary, wt.title)}
                 </SelectItem>
               ))}
             </SelectContent>

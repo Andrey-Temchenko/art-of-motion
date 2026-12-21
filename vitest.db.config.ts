@@ -12,7 +12,9 @@ export default defineConfig({
     env: {TZ: 'America/New_York'},
     globalSetup: ['./supabase/tests/globalSetup.ts'],
     setupFiles: ['./supabase/tests/setup.ts'],
+    // Same paths as tsconfig.json; '@/locales' goes first, or '@' would claim it.
     alias: {
+      '@/locales': path.resolve(__dirname, './locales'),
       '@': path.resolve(__dirname, './src')
     },
     include: ['supabase/tests/**/*.test.ts'],

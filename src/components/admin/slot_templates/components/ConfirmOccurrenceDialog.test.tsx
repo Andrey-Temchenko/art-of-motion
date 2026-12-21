@@ -28,7 +28,7 @@ async function openDialog() {
           templateId: TEMPLATE_ID,
           occurrenceDate: '2026-08-05',
           start_time_local: '06:20',
-          workout_title_key: 'MFR',
+          workout: 'mfr',
           location: CLUB_LOCATION.ALPHA,
           max_capacity: 7,
           price: 499.5,

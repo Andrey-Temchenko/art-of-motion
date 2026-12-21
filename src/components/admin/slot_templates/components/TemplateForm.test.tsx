@@ -44,7 +44,7 @@ const TEMPLATE: SlotTemplateInput = {
 
 const onSuccess = vi.fn();
 
-const WORKOUT_TYPES = [{id: TEMPLATE.workout_type_id, title: 'MFR', duration_minutes: 45, default_price: 300}];
+const WORKOUT_TYPES = [{id: TEMPLATE.workout_type_id, title: 'mfr', duration_minutes: 45, default_price: 300}];
 
 /** Shows the form of an existing template when it has an id, of a new one otherwise. */
 function renderForm({templateId, template}: {templateId?: string; template?: SlotTemplateInput} = {}) {
@@ -175,6 +175,14 @@ describe('TemplateForm', () => {
       fireEvent.click(screen.getByRole('button', {name: 'Save'}));
       await waitFor(() => expect(updateSlotTemplateAction).toHaveBeenCalledWith({templateId: TEMPLATE_ID, template}));
     });
+  });
+
+  it('names the workouts in the list, and the chosen one', async () => {
+    renderForm();
+
+    await pickWorkout();
+
+    await waitFor(() => expect(screen.getAllByRole('combobox')[0]).toHaveTextContent('MFR'));
   });
 
   it('creates a template from the typed values and says it was created', async () => {

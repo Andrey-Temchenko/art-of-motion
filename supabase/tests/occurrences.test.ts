@@ -98,7 +98,7 @@ describe('the list of occurrences', () => {
       templateId,
       occurrenceDate: '2031-07-02',
       start_time_local: '18:00',
-      workout_title_key: 'mfr',
+      workout: 'mfr',
       location: CLUB_LOCATION.ALPHA,
       max_capacity: 7,
       price: PRICE,

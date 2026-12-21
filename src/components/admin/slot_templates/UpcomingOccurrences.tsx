@@ -6,6 +6,7 @@ import React, {useTransition} from 'react';
 import {DATE_FORMATS} from '@/constants/dateFormats';
 
 import {formatKyivDate, weekdayOf} from '@/lib/utils/kyivTime';
+import {getWorkoutLabel} from '@/lib/utils/workouts';
 
 import {useDictionary} from '@/providers/dictionaryProvider';
 
@@ -95,7 +96,7 @@ export function UpcomingOccurrences({occurrences, locationOptions, currentWeeksA
                         {daysOfWeek[weekdayOf(occ.occurrenceDate).toString()]}
                       </td>
                       <td className="p-4">{occ.start_time_local}</td>
-                      <td className="p-4">{occ.workout_title_key}</td>
+                      <td className="p-4">{getWorkoutLabel(dictionary, occ.workout)}</td>
                       <td className="p-4">{locationLabel}</td>
                       <td className="p-4">{occ.max_capacity}</td>
                       <td className="p-4 text-right">

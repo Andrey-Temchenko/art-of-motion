@@ -5,6 +5,7 @@ import {getDictionary} from '@/lib/i18n/getDictionary';
 import {requireUser} from '@/lib/supabase/session';
 import {formatKyivDate} from '@/lib/utils/kyivTime';
 import {getLocationLabel} from '@/lib/utils/locations';
+import {getWorkoutLabel} from '@/lib/utils/workouts';
 
 import {getScheduleSlots} from '@/services/bookingService';
 
@@ -44,10 +45,6 @@ export default async function SchedulePage(props: {params: Promise<{locale: Loca
               </h2>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {groupedSlots[dateKey].map(slot => {
-                  // Translations
-                  const localizedTitle =
-                    (dict.workouts as Record<string, string>)[slot.workout_title_key] || slot.workout_title_key;
-
                   const locationLabel = getLocationLabel(dict, slot.location);
 
                   const statsRight = (
@@ -62,7 +59,7 @@ export default async function SchedulePage(props: {params: Promise<{locale: Loca
                   return (
                     <BookingCard
                       key={slot.id}
-                      localizedTitle={localizedTitle}
+                      localizedTitle={getWorkoutLabel(dict, slot.workout)}
                       startTime={slot.start_time}
                       locationLabel={locationLabel}
                       price={slot.price}

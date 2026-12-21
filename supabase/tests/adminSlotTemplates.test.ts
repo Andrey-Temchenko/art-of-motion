@@ -138,14 +138,14 @@ describe('an admin reads the templates', () => {
         id: templateId,
         start_time_local: '18:00:00',
         is_active: true,
-        workout_title_key: SEED_WORKOUT_TYPE.title
+        workout: SEED_WORKOUT_TYPE.title
       },
       {
         ...OTHER_TEMPLATE,
         id: expect.any(String),
         start_time_local: '09:30:00',
         is_active: true,
-        workout_title_key: OTHER_WORKOUT_TYPE.title
+        workout: OTHER_WORKOUT_TYPE.title
       }
     ]);
   });

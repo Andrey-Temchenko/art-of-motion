@@ -35,7 +35,7 @@ const SLOT: CreateSlotInput = {
   cancellation_deadline_hours: 0
 };
 
-const WORKOUT_TYPES = [{id: SLOT.workout_type_id, title: 'MFR', duration_minutes: 45, default_price: 300}];
+const WORKOUT_TYPES = [{id: SLOT.workout_type_id, title: 'mfr', duration_minutes: 45, default_price: 300}];
 
 const onSuccess = vi.fn();
 
@@ -152,6 +152,14 @@ describe('SlotForm', () => {
         slot: {...SLOT, kyiv_start: '2026-07-31T23:45', duration_minutes: 30}
       })
     );
+  });
+
+  it('names the workouts in the list, and the chosen one', async () => {
+    renderForm({});
+
+    await pick('slot-form-workout-type', 'MFR');
+
+    await waitFor(() => expect(screen.getByTestId('slot-form-workout-type')).toHaveTextContent('MFR'));
   });
 
   it("takes a new slot's duration from its workout type", async () => {

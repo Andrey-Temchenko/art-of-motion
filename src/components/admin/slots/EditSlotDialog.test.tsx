@@ -28,7 +28,7 @@ const SLOT: ProcessedAdminSlotDetails = {
   cancellation_deadline_hours: 12,
   state: {kind: 'bookable'},
   workout_type_id: '33333333-3333-4333-8333-333333333333',
-  workout_title_key: 'mfr',
+  workout: 'mfr',
   bookings_count: 0,
   bookings: [],
   lost_places: []

@@ -12,6 +12,7 @@ import {getRepositories} from '@/repositories';
 
 import {getUpcomingOccurrences} from '@/services/occurrenceService';
 import {getAllSlotTemplates} from '@/services/slotTemplateService';
+import {getWorkoutTypes} from '@/services/workoutTypeService';
 
 import {CreateTemplateDialog} from '@/components/admin/slot_templates/CreateTemplateDialog';
 import {TemplatesTable} from '@/components/admin/slot_templates/TemplatesTable';
@@ -32,14 +33,7 @@ export default async function SlotTemplatesPage({params, searchParams}: PageProp
   const dict = dictionary.admin.slotTemplatesPage;
 
   const repos = getRepositories();
-  const rawWorkoutTypes = await repos.workoutType.getAllWorkoutTypes();
-
-  const workoutTypes = rawWorkoutTypes.map(w => ({
-    id: w.id,
-    title: (dictionary.workouts as Record<string, string>)[w.title] || w.title,
-    duration_minutes: w.duration_minutes,
-    default_price: w.default_price
-  }));
+  const workoutTypes = await getWorkoutTypes(repos);
 
   const locationOptions = CLUB_LOCATION_VALUES.map(loc => ({
     value: loc,
@@ -55,17 +49,6 @@ export default async function SlotTemplatesPage({params, searchParams}: PageProp
     getUpcomingOccurrences(currentWeeksAhead, new Date(), repos)
   ]);
 
-  // Translate workout titles in templates and occurrences
-  const localizedTemplates = templates.map(t => ({
-    ...t,
-    workout_title_key: (dictionary.workouts as Record<string, string>)[t.workout_title_key] || t.workout_title_key
-  }));
-
-  const localizedOccurrences = occurrences.map(o => ({
-    ...o,
-    workout_title_key: (dictionary.workouts as Record<string, string>)[o.workout_title_key] || o.workout_title_key
-  }));
-
   return (
     <div className="space-y-8 p-6 md:p-8">
       <div>
@@ -79,11 +62,11 @@ export default async function SlotTemplatesPage({params, searchParams}: PageProp
       </div>
 
       <div className="space-y-8">
-        <TemplatesTable templates={localizedTemplates} workoutTypes={workoutTypes} locationOptions={locationOptions} />
+        <TemplatesTable templates={templates} workoutTypes={workoutTypes} locationOptions={locationOptions} />
 
         <div className="border-t pt-8">
           <UpcomingOccurrences
-            occurrences={localizedOccurrences}
+            occurrences={occurrences}
             locationOptions={locationOptions}
             currentWeeksAhead={currentWeeksAhead}
           />
