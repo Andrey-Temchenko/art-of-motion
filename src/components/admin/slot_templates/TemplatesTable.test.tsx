@@ -1,24 +1,21 @@
 import {redirect} from 'next/navigation';
 import React from 'react';
 
-import {fireEvent, render, screen, waitFor, within} from '@testing-library/react';
+import {fireEvent, screen, waitFor, within} from '@testing-library/react';
 import {toast} from 'sonner';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
 import {DAY_OF_WEEK} from '@/constants/dayOfWeek';
 import {CLUB_LOCATION} from '@/constants/locations';
 
-import {DictionaryProvider} from '@/providers/dictionaryProvider';
-
 import type {ProcessedSlotTemplate} from '@/services/types';
 
 import {deleteSlotTemplateAction, toggleSlotTemplateActiveAction} from '@/actions/adminSlotTemplates';
 
-import en from '@/locales/generated/en.json';
-
 import {TemplatesTable} from './TemplatesTable';
 
 import {RedirectCatcher} from '@/testing/RedirectCatcher';
+import {renderWithDictionary} from '@/testing/renderWithDictionary';
 
 vi.mock('@/actions/adminSlotTemplates', () => ({
   createSlotTemplateAction: vi.fn(),
@@ -55,12 +52,10 @@ const FAILURES = [
 ];
 
 function renderTable(template = TEMPLATE) {
-  render(
-    <DictionaryProvider dict={en}>
-      <RedirectCatcher>
-        <TemplatesTable templates={[template]} workoutTypes={[]} locationOptions={[]} />
-      </RedirectCatcher>
-    </DictionaryProvider>
+  renderWithDictionary(
+    <RedirectCatcher>
+      <TemplatesTable templates={[template]} workoutTypes={[]} locationOptions={[]} />
+    </RedirectCatcher>
   );
 }
 

@@ -1,7 +1,7 @@
 import {redirect} from 'next/navigation';
 import React from 'react';
 
-import {fireEvent, render, screen, waitFor} from '@testing-library/react';
+import {fireEvent, screen, waitFor} from '@testing-library/react';
 import {toast} from 'sonner';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
@@ -9,15 +9,12 @@ import {CLUB_LOCATION} from '@/constants/locations';
 
 import type {CreateSlotInput} from '@/lib/validators/slots';
 
-import {DictionaryProvider} from '@/providers/dictionaryProvider';
-
 import {createSlotAction, editSlotAction} from '@/actions/adminSlots';
-
-import en from '@/locales/generated/en.json';
 
 import {SlotForm} from './SlotForm';
 
 import {RedirectCatcher} from '@/testing/RedirectCatcher';
+import {renderWithDictionary} from '@/testing/renderWithDictionary';
 
 vi.mock('@/actions/adminSlots', () => ({createSlotAction: vi.fn(), editSlotAction: vi.fn()}));
 vi.mock('sonner', () => ({
@@ -53,18 +50,16 @@ async function pick(testId: string, option: string) {
 }
 
 function renderForm({slotId, slot}: {slotId?: string; slot?: CreateSlotInput}) {
-  render(
-    <DictionaryProvider dict={en}>
-      <RedirectCatcher>
-        <SlotForm
-          workoutTypes={WORKOUT_TYPES}
-          locationOptions={[]}
-          slotId={slotId}
-          initialData={slot}
-          onSuccess={onSuccess}
-        />
-      </RedirectCatcher>
-    </DictionaryProvider>
+  renderWithDictionary(
+    <RedirectCatcher>
+      <SlotForm
+        workoutTypes={WORKOUT_TYPES}
+        locationOptions={[]}
+        slotId={slotId}
+        initialData={slot}
+        onSuccess={onSuccess}
+      />
+    </RedirectCatcher>
   );
 }
 
