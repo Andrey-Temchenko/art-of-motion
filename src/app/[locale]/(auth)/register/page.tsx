@@ -10,8 +10,9 @@ import {useForm} from 'react-hook-form';
 
 import {ROUTES, buildRoute, getSignedInPath, withRequestedAddress} from '@/config/navigation';
 
-import {useClientDictionary} from '@/lib/i18n/useClientDictionary';
 import {registerSchema, type RegisterInput} from '@/lib/validators/auth';
+
+import {useDictionary, useLocale} from '@/providers/dictionaryProvider';
 
 import {signUpAction} from '@/actions/auth';
 
@@ -26,7 +27,8 @@ import {Label} from '@/components/ui/label';
 
 export default function RegisterPage() {
   const router = useRouter();
-  const {dict, locale} = useClientDictionary();
+  const dict = useDictionary();
+  const locale = useLocale();
   const requestedAddress = useRequestedAddress();
   const {getErrorMessage} = useAuthFormError();
 

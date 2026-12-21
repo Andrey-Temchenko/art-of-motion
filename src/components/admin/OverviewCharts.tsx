@@ -6,8 +6,9 @@ import {Bar, BarChart, CartesianGrid, XAxis, YAxis, Pie, PieChart, Cell, Label} 
 
 import {DATE_FORMATS} from '@/constants/dateFormats';
 
-import {useClientDictionary} from '@/lib/i18n/useClientDictionary';
 import {formatKyivDate, isKyivDate} from '@/lib/utils/kyivTime';
+
+import {useDictionary} from '@/providers/dictionaryProvider';
 
 import type {DashboardStats} from '@/services/types';
 
@@ -22,11 +23,7 @@ interface OverviewChartsProps {
 const COLORS = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)'];
 
 export function OverviewCharts({bookingsByDay, workoutTypePopularity}: OverviewChartsProps) {
-  const {dict} = useClientDictionary();
-
-  if (!dict) {
-    return null; // Or a skeleton
-  }
+  const dict = useDictionary();
 
   const chartLabel = dict.admin.overviewPage.bookingsChartLabel;
 

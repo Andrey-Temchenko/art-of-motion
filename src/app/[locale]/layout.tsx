@@ -105,7 +105,7 @@ export default async function RootLocaleLayout({
         ) : null}
 
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
-          <DictionaryProvider dict={dict}>
+          <DictionaryProvider dict={dict} locale={validLocale}>
             {children}
             <Toaster />
           </DictionaryProvider>

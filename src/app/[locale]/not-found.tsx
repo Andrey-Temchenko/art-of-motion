@@ -2,12 +2,12 @@
 
 import Link from 'next/link';
 
-import {useClientDictionary} from '@/lib/i18n/useClientDictionary';
+import {useDictionary} from '@/providers/dictionaryProvider';
 
 import {Button} from '@/components/ui/button';
 
 export default function NotFound() {
-  const {dict} = useClientDictionary();
+  const dict = useDictionary();
 
   return (
     <div className="bg-background flex min-h-[calc(100vh-4rem)] flex-col items-center justify-center gap-6 p-6 text-center">

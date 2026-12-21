@@ -3,7 +3,7 @@ import {useState} from 'react';
 
 import {AUTH_FAILURE_PARAM, type AuthFailureType} from '@/constants/authFailure';
 
-import {useClientDictionary} from '@/lib/i18n/useClientDictionary';
+import {useDictionary} from '@/providers/dictionaryProvider';
 
 interface AuthError {
   /** The text to show, or an empty string. */
@@ -17,7 +17,7 @@ interface AuthError {
  * may tell why the person is here. Anyone can write an address, so only the given code has a text.
  */
 export function useAuthError(failure: AuthFailureType): AuthError {
-  const {dict} = useClientDictionary();
+  const dict = useDictionary();
   const failedBefore = useSearchParams().get(AUTH_FAILURE_PARAM) === failure;
   // Null until the first try on this page.
   const [tryError, setTryError] = useState<string | null>(null);

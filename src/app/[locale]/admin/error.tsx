@@ -2,7 +2,7 @@
 
 import React, {useEffect} from 'react';
 
-import {useClientDictionary} from '@/lib/i18n/useClientDictionary';
+import {useDictionary} from '@/providers/dictionaryProvider';
 
 import {Button} from '@/components/ui/button';
 
@@ -12,13 +12,11 @@ interface AdminErrorProps {
 }
 
 export default function AdminError({error, retry}: AdminErrorProps) {
-  const {dict} = useClientDictionary();
+  const dict = useDictionary();
 
   useEffect(() => {
     console.error(error);
   }, [error]);
-
-  if (!dict) return null;
 
   return (
     <div className="flex h-[50vh] flex-col items-center justify-center space-y-4 text-center">

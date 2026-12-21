@@ -6,8 +6,9 @@ import {toast} from 'sonner';
 
 import {DATE_FORMATS} from '@/constants/dateFormats';
 
-import {useClientDictionary} from '@/lib/i18n/useClientDictionary';
 import {formatKyivMoment} from '@/lib/utils/kyivTime';
+
+import {useDictionary, useLocale} from '@/providers/dictionaryProvider';
 
 import type {Cancelability} from '@/services/types';
 
@@ -32,7 +33,8 @@ interface MyBookingActionProps {
 }
 
 export function MyBookingAction({bookingId, cancelability}: MyBookingActionProps) {
-  const {dict, locale} = useClientDictionary();
+  const dict = useDictionary();
+  const locale = useLocale();
   const [isPending, startTransition] = useTransition();
   const [isOpen, setIsOpen] = useState(false);
   const texts = dict.dashboardArea.myBookingsPage;

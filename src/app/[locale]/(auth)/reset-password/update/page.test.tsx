@@ -1,7 +1,7 @@
 import {redirect} from 'next/navigation';
 import React from 'react';
 
-import {fireEvent, render, screen, waitFor} from '@testing-library/react';
+import {fireEvent, screen, waitFor} from '@testing-library/react';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
 import {USER_ROLE} from '@/constants/roles';
@@ -11,18 +11,18 @@ import {setNewPasswordAction} from '@/actions/auth';
 import UpdatePasswordPage from './page';
 
 import {RedirectCatcher} from '@/testing/RedirectCatcher';
+import {renderWithDictionary} from '@/testing/renderWithDictionary';
 
 const push = vi.hoisted(() => vi.fn());
 
 vi.mock('@/actions/auth', () => ({setNewPasswordAction: vi.fn()}));
 vi.mock('next/navigation', async importActual => ({
   ...(await importActual<object>()),
-  useParams: () => ({locale: 'en'}),
   useRouter: () => ({push})
 }));
 
 function submit(password: string, confirmPassword = password) {
-  render(
+  renderWithDictionary(
     <RedirectCatcher>
       <UpdatePasswordPage />
     </RedirectCatcher>
