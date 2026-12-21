@@ -1,18 +1,16 @@
 import React from 'react';
 
-import {fireEvent, render, screen, waitFor} from '@testing-library/react';
+import {fireEvent, screen, waitFor} from '@testing-library/react';
 import {toast} from 'sonner';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
 import {BOOKING_OUTCOME} from '@/constants/bookingOutcome';
 
-import {DictionaryProvider} from '@/providers/dictionaryProvider';
-
 import {cancelBookingAction} from '@/actions/adminSlots';
 
-import en from '@/locales/generated/en.json';
-
 import {CancelBookingButton} from './CancelBookingButton';
+
+import {renderWithDictionary} from '@/testing/renderWithDictionary';
 
 vi.mock('@/actions/adminSlots', () => ({cancelBookingAction: vi.fn()}));
 vi.mock('sonner', () => ({
@@ -25,11 +23,7 @@ vi.mock('sonner', () => ({
 const BOOKING_ID = '22222222-2222-4222-8222-222222222222';
 
 async function cancel() {
-  render(
-    <DictionaryProvider dict={en}>
-      <CancelBookingButton bookingId={BOOKING_ID} />
-    </DictionaryProvider>
-  );
+  renderWithDictionary(<CancelBookingButton bookingId={BOOKING_ID} />);
   fireEvent.click(screen.getByRole('button', {name: 'Cancel'}));
   fireEvent.click(await screen.findByRole('button', {name: 'Yes, cancel'}));
 }

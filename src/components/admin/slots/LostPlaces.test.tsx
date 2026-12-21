@@ -1,18 +1,18 @@
 import React from 'react';
 
-import {fireEvent, render, screen, waitFor, within} from '@testing-library/react';
+import {fireEvent, screen, waitFor, within} from '@testing-library/react';
 import {toast} from 'sonner';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
 import {BOOKING_CANCELLED_BY} from '@/constants/bookingCancelledBy';
-
-import {DictionaryProvider} from '@/providers/dictionaryProvider';
 
 import type {ProcessedAdminBooking} from '@/services/types';
 
 import en from '@/locales/generated/en.json';
 
 import {LostPlaces} from './LostPlaces';
+
+import {renderWithDictionary} from '@/testing/renderWithDictionary';
 
 vi.mock('sonner', () => ({
   toast: {
@@ -39,11 +39,7 @@ const TARAS = lostPlaceOf('Taras', null);
 const IVAN = lostPlaceOf('Ivan', 'ivan@test.com');
 
 function show(bookings: ProcessedAdminBooking[]) {
-  return render(
-    <DictionaryProvider dict={en}>
-      <LostPlaces bookings={bookings} dict={en} />
-    </DictionaryProvider>
-  );
+  return renderWithDictionary(<LostPlaces bookings={bookings} dict={en} />);
 }
 
 describe('LostPlaces', () => {

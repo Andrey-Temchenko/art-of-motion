@@ -1,21 +1,18 @@
 import {redirect} from 'next/navigation';
 import React from 'react';
 
-import {fireEvent, render, screen, waitFor, within} from '@testing-library/react';
+import {fireEvent, screen, waitFor, within} from '@testing-library/react';
 import {toast} from 'sonner';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
 import {CLUB_LOCATION} from '@/constants/locations';
 
-import {DictionaryProvider} from '@/providers/dictionaryProvider';
-
 import {confirmOccurrenceAction} from '@/actions/adminSlots';
-
-import en from '@/locales/generated/en.json';
 
 import {ConfirmOccurrenceDialog} from './ConfirmOccurrenceDialog';
 
 import {RedirectCatcher} from '@/testing/RedirectCatcher';
+import {renderWithDictionary} from '@/testing/renderWithDictionary';
 
 vi.mock('@/actions/adminSlots', () => ({confirmOccurrenceAction: vi.fn()}));
 vi.mock('sonner', () => ({toast: {success: vi.fn(), error: vi.fn()}}));
@@ -24,24 +21,22 @@ const TEMPLATE_ID = '44444444-4444-4444-8444-444444444444';
 
 /** Opens the dialog of an occurrence the way the admin does, and gives the dialog. */
 async function openDialog() {
-  render(
-    <DictionaryProvider dict={en}>
-      <RedirectCatcher>
-        <ConfirmOccurrenceDialog
-          occurrence={{
-            templateId: TEMPLATE_ID,
-            occurrenceDate: '2026-08-05',
-            start_time_local: '06:20',
-            workout_title_key: 'MFR',
-            location: CLUB_LOCATION.ALPHA,
-            max_capacity: 7,
-            price: 499.5,
-            cancellation_deadline_hours: 12
-          }}
-          locationLabel="Club Alpha"
-        />
-      </RedirectCatcher>
-    </DictionaryProvider>
+  renderWithDictionary(
+    <RedirectCatcher>
+      <ConfirmOccurrenceDialog
+        occurrence={{
+          templateId: TEMPLATE_ID,
+          occurrenceDate: '2026-08-05',
+          start_time_local: '06:20',
+          workout_title_key: 'MFR',
+          location: CLUB_LOCATION.ALPHA,
+          max_capacity: 7,
+          price: 499.5,
+          cancellation_deadline_hours: 12
+        }}
+        locationLabel="Club Alpha"
+      />
+    </RedirectCatcher>
   );
   fireEvent.click(screen.getByRole('button', {name: 'Confirm'}));
   return within(await screen.findByRole('dialog'));

@@ -1,14 +1,13 @@
 import React from 'react';
 
-import {render, screen} from '@testing-library/react';
+import {screen} from '@testing-library/react';
 import {describe, it, expect, vi} from 'vitest';
 
 import type {Locale} from '@/lib/i18n/config';
-import type {Dictionary} from '@/lib/i18n/types';
-
-import {DictionaryProvider} from '@/providers/dictionaryProvider';
 
 import {Layout} from './Layout';
+
+import {renderWithDictionary} from '@/testing/renderWithDictionary';
 
 // Mock dependencies
 vi.mock('next/navigation', () => ({
@@ -20,20 +19,12 @@ vi.mock('@/actions/auth', () => ({
   signOutAction: vi.fn()
 }));
 
-const mockDict = {
-  auth: {
-    logout: 'Log out'
-  }
-} as Dictionary;
-
 describe('Layout component', () => {
   it('renders children correctly', () => {
-    render(
-      <DictionaryProvider dict={mockDict}>
-        <Layout navItems={[]} locale={'en' as Locale}>
-          <div data-testid="child-content">Test Child Content</div>
-        </Layout>
-      </DictionaryProvider>
+    renderWithDictionary(
+      <Layout navItems={[]} locale={'en' as Locale}>
+        <div data-testid="child-content">Test Child Content</div>
+      </Layout>
     );
 
     expect(screen.getByTestId('child-content')).toBeInTheDocument();
@@ -45,12 +36,10 @@ describe('Layout component', () => {
       {label: 'Settings', href: '/settings'}
     ];
 
-    render(
-      <DictionaryProvider dict={mockDict}>
-        <Layout navItems={navItems} locale={'en' as Locale}>
-          <div>Content</div>
-        </Layout>
-      </DictionaryProvider>
+    renderWithDictionary(
+      <Layout navItems={navItems} locale={'en' as Locale}>
+        <div>Content</div>
+      </Layout>
     );
 
     // Desktop sidebar has these links

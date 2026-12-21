@@ -1,20 +1,18 @@
 import React from 'react';
 
-import {fireEvent, render, screen, waitFor} from '@testing-library/react';
+import {fireEvent, screen, waitFor} from '@testing-library/react';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 
 import {BOOKING_CANCELLED_BY} from '@/constants/bookingCancelledBy';
 import {CLUB_LOCATION} from '@/constants/locations';
 
-import {DictionaryProvider} from '@/providers/dictionaryProvider';
-
 import type {ProcessedAdminSlotDetails} from '@/services/types';
 
 import {editSlotAction} from '@/actions/adminSlots';
 
-import en from '@/locales/generated/en.json';
-
 import {EditSlotDialog} from './EditSlotDialog';
+
+import {renderWithDictionary} from '@/testing/renderWithDictionary';
 
 vi.mock('@/actions/adminSlots', () => ({createSlotAction: vi.fn(), editSlotAction: vi.fn()}));
 
@@ -54,15 +52,11 @@ const WARNINGS = [
 const START_LABEL = 'Date & Time';
 
 function dialogFor(slot: ProcessedAdminSlotDetails) {
-  return (
-    <DictionaryProvider dict={en}>
-      <EditSlotDialog slot={slot} workoutTypes={[]} locationOptions={[]} />
-    </DictionaryProvider>
-  );
+  return <EditSlotDialog slot={slot} workoutTypes={[]} locationOptions={[]} />;
 }
 
 async function openDialog(change: Partial<ProcessedAdminSlotDetails>) {
-  const {rerender} = render(dialogFor({...SLOT, ...change}));
+  const {rerender} = renderWithDictionary(dialogFor({...SLOT, ...change}));
   fireEvent.click(screen.getByTestId('edit-slot-btn'));
   await screen.findByTestId('edit-dialog-title');
   return {refreshWith: (fresh: Partial<ProcessedAdminSlotDetails>) => rerender(dialogFor({...SLOT, ...fresh}))};
