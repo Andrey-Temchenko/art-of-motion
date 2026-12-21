@@ -192,7 +192,7 @@ describe('eslint config: date formatting', () => {
   );
 });
 
-describe('eslint config: generated language files', () => {
+describe('eslint config: language files', () => {
   const importsRussian = "import ru from '@/locales/generated/ru.json';\n\nexport const title = ru.meta.siteName;\n";
 
   it.each([
@@ -206,7 +206,15 @@ describe('eslint config: generated language files', () => {
       'a dynamic import with the language in the path',
       'export const load = (locale: string) => import(`@/locales/generated/${locale}.json`);\n'
     ],
-    ['a re-export', "export {default as ru} from '@/locales/generated/ru.json';\n"]
+    [
+      'a dynamic import with the path put together',
+      "export const load = (locale: string) => import('@/locales/generated/' + locale + '.json');\n"
+    ],
+    ['a re-export', "export {default as ru} from '@/locales/generated/ru.json';\n"],
+    [
+      'an import of the source dictionary, which holds every language,',
+      "import source from '@/locales/dictionary.json';\n\nexport const title = source.meta.siteName;\n"
+    ]
   ])('reports %s in a component', async (_form, code) => {
     expect(await lint(code, 'src/components/Example.tsx')).toEqual(['local/no-generated-locale-import']);
   });
