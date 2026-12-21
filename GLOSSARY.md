@@ -14,6 +14,10 @@ _Avoid_: Manager, staff
 
 ## Schedule
 
+**Workout**:
+A kind of training that a slot offers, from a fixed list.
+_Avoid_: Workout type, discipline
+
 **Slot**:
 One workout at one club at one fixed time, with a limited number of places.
 _Avoid_: Session, class, lesson
