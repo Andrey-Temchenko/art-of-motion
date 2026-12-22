@@ -105,7 +105,12 @@ export interface IAuthRepository {
   getGoogleSignInUrl(returnTo: string): Promise<string>;
   /** Opens the session for a one-time code from Google or a reset link; works only in the browser that asked for it. */
   exchangeCode(code: string): Promise<User>;
-  /** Emails a link that leads to `returnTo` with a one-time code. An email without an account is not an error. */
+  /** Opens the session for the one-time token in a reset link; works in any browser. */
+  verifyResetToken(tokenHash: string): Promise<void>;
+  /**
+   * Emails a link that leads to `returnTo` with a one-time token, or with a code when Supabase uses its own
+   * email template. An email without an account is not an error.
+   */
   sendPasswordResetEmail(email: string, returnTo: string): Promise<void>;
   /** Changes the password of the person whose session this is. */
   updatePassword(password: string): Promise<void>;

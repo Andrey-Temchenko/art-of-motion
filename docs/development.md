@@ -81,6 +81,22 @@ npm run test:e2e:ui    # Run with UI
 
 Both commands reset the local database first. `e2e/client-booking.spec.ts` can also be repeated without a reset (`npx playwright test client-booking`), but only within two hours of the last reset: one of its tests books the seeded slot that starts two hours after it.
 
+## Password Reset Email
+
+The reset link carries a `token_hash`, which the auth callback verifies on the server, so the link works in any browser. The link comes from the email template `supabase/templates/recovery.html`. `supabase/config.toml` applies it to the local stack only; after a change to either file, restart the stack (`npx supabase stop`, then `npx supabase start`).
+
+Production has its own copy, the password reset template on the [Email Templates](https://supabase.com/dashboard/project/_/auth/templates) page of the Supabase Dashboard. Deploy the app first, then change the link there to the one in the template file:
+
+```html
+<a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}">Reset password</a>
+```
+
+- With Supabase's default link (`{{ .ConfirmationURL }}`) the reset still works, but only in the browser that asked for it.
+- `{{ .RedirectTo }}` is the callback address the app passes. Supabase replaces it with the Site URL when the address is not in the Redirect URLs list, and the link breaks. So every site address that sends reset emails must be in that list.
+- A free Supabase project created after 3 June 2026 can change its templates only with its own SMTP provider.
+
+The emails of the local stack are at <http://127.0.0.1:54324>. The end-to-end test reads them there, or at `MAILPIT_URL` when it is set.
+
 ## Continuous Integration
 
 `.github/workflows/ci.yml` runs on every pull request and on pushes to `integration` and `main`:

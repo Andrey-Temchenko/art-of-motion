@@ -162,6 +162,12 @@ export type UpdateSlotInput = {
   cancellation_deadline_hours: number;
 };
 
+/**
+ * What a reset link brings: the token itself, which works in any browser, or a code, which works only in the
+ * browser that asked for the link. The email template decides which (docs/development.md).
+ */
+export type ResetLinkKey = {tokenHash: string} | {code: string};
+
 /** The expected refusals a service throws. A database failure is not one: it goes through unwrapped. */
 export type DomainErrorCode =
   | 'OVERLAP'
