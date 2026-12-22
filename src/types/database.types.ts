@@ -17,6 +17,7 @@ export type Database = {
           slot_id: string;
           status: Database['public']['Enums']['booking_status'];
         };
+        ComputedFields: never;
         Insert: {
           cancelled_by?: Database['public']['Enums']['booking_cancelled_by'] | null;
           client_id: string;
@@ -68,6 +69,7 @@ export type Database = {
           role: Database['public']['Enums']['user_role'];
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           avatar_url?: string | null;
           created_at?: string;
@@ -106,6 +108,7 @@ export type Database = {
           start_time_local: string;
           workout_type_id: string;
         };
+        ComputedFields: never;
         Insert: {
           cancellation_deadline_hours?: number;
           created_at?: string;
@@ -161,6 +164,7 @@ export type Database = {
           status: Database['public']['Enums']['slot_status'];
           workout_type_id: string;
         };
+        ComputedFields: never;
         Insert: {
           cancellation_deadline_hours?: number;
           created_at?: string;
@@ -216,6 +220,7 @@ export type Database = {
           image_url: string | null;
           title: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           default_price?: number;
@@ -241,18 +246,19 @@ export type Database = {
       my_bookings: {
         Row: {
           cancellable_until: string | null;
-          cancellation_deadline_hours: number | null;
+          cancellation_deadline_hours: number;
           cancelled_by: Database['public']['Enums']['booking_cancelled_by'] | null;
-          client_id: string | null;
-          end_time: string | null;
-          id: string | null;
-          location: Database['public']['Enums']['club_location'] | null;
-          price: number | null;
-          slot_id: string | null;
-          start_time: string | null;
-          status: Database['public']['Enums']['booking_status'] | null;
-          workout_title: string | null;
+          client_id: string;
+          end_time: string;
+          id: string;
+          location: Database['public']['Enums']['club_location'];
+          price: number;
+          slot_id: string;
+          start_time: string;
+          status: Database['public']['Enums']['booking_status'];
+          workout_title: string;
         };
+        ComputedFields: never;
         Relationships: [
           {
             foreignKeyName: 'bookings_client_id_fkey';

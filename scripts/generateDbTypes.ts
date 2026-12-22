@@ -86,7 +86,7 @@ async function generateTypes(): Promise<string> {
   const stack = readLocalStack();
   let generated: string;
   try {
-    generated = supabase(['gen', 'types', 'typescript', '--local', '--schema', 'public']);
+    generated = supabase(['gen', 'types', 'typescript', '--schema', 'public']);
   } catch (error) {
     const stderr = (error as {stderr?: string}).stderr ?? String(error);
     throw new Error(`The Supabase CLI failed to generate types:\n${stderr}`);

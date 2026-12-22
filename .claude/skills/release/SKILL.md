@@ -60,12 +60,12 @@ The permission rules refuse `db push` to agents. Give the user these lines for t
 ```powershell
 git switch integration; git pull
 $env:SUPABASE_DB_PASSWORD = '<database password>'
-npx supabase db push --linked --dry-run
-npx supabase db push --linked
+npx supabase db push --dry-run --remote
+npx supabase db push --remote
 Remove-Item Env:SUPABASE_DB_PASSWORD
 ```
 
-The dry run must list exactly the migrations from step 2; name them, so the user can compare before the real run.
+The dry run must list exactly the migrations from step 2; name them, so the user can compare before the real run. Without `--remote` the command goes to the local database. The real run asks for confirmation and Enter means No, so the user types `y`.
 
 After the user says it is done, check production read-only: `mcp__supabase__list_migrations` has every version, and `mcp__supabase__execute_sql` shows each new object and its grants. Put the result under **Evidence**.
 
