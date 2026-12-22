@@ -32,6 +32,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## 3. UI Components
 
 - **Component Naming Convention**: All React component files must be named using **PascalCase** (e.g., `HeroSection.tsx`, `LanguageSwitcher.tsx`). Do not use kebab-case for components.
+- **Component Folder Naming Convention**: a folder that groups the components of one site section is **kebab-case** and, where the section has a route, repeats its name (`admin/slot-templates/`, `dashboard/my-bookings/`). A folder that holds one component with its own parts is **PascalCase**, named after that component (`HeroSection/`). Put the parts next to the main file, not in a nested `components/` folder. Never use snake_case.
 - **Hook Naming Convention**: Custom hook files and function names MUST be written in **camelCase** (e.g., `useSignOut.ts`, `useRequestedAddress.ts`).
 - **Helper & Service Naming Convention**: Helper and service files MUST be written in **camelCase** starting with a lowercase letter (e.g., `themeProvider.ts` instead of `theme-provider.ts`).
 - We use **Shadcn UI** (installed in `src/components/ui/`).

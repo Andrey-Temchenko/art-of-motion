@@ -16,8 +16,8 @@ import {
   DialogDescription
 } from '@/components/ui/dialog';
 
-import type {WorkoutTypeOption} from './components/TemplateForm';
-import {TemplateForm} from './components/TemplateForm';
+import type {WorkoutTypeOption} from './TemplateForm';
+import {TemplateForm} from './TemplateForm';
 
 interface CreateTemplateDialogProps {
   workoutTypes: WorkoutTypeOption[];

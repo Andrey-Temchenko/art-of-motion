@@ -10,7 +10,7 @@ import {getWorkoutLabel} from '@/lib/utils/workouts';
 
 import type {ProcessedClientBooking} from '@/services/types';
 
-import {MyBookingAction} from '@/components/dashboard/my_bookings/MyBookingAction';
+import {MyBookingAction} from '@/components/dashboard/my-bookings/MyBookingAction';
 import {BookingCard} from '@/components/shared/BookingCard';
 
 export interface BookingsListProps {
