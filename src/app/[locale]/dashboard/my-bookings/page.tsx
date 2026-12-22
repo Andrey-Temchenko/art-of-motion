@@ -6,8 +6,8 @@ import {requireUser} from '@/lib/supabase/session';
 
 import {getClientBookings} from '@/services/bookingService';
 
-import {BookingHistoryList} from '@/components/dashboard/my_bookings/BookingHistoryList';
-import {BookingsList} from '@/components/dashboard/my_bookings/BookingsList';
+import {BookingHistoryList} from '@/components/dashboard/my-bookings/BookingHistoryList';
+import {BookingsList} from '@/components/dashboard/my-bookings/BookingsList';
 
 export default async function MyBookingsPage(props: {params: Promise<{locale: Locale}>}) {
   const params = await props.params;
