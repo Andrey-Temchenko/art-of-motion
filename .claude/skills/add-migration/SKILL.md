@@ -13,12 +13,13 @@ The local stack must be running (`npx supabase status`); if it is not, ask the u
 
 `npx supabase migration new <snake_case_name>`, then write the SQL into the file it created. A migration that is already on `origin/integration` is frozen: change its result with a new one.
 
-Open the file with a comment that gives the issue and the reason, as `supabase/migrations/20261217120000_schedule_slots_function.sql` does. That file is also the model for a function.
+Open the file with a comment that gives the reason, and the issue if there is one, as `supabase/migrations/20261217120000_schedule_slots_function.sql` does. That file is also the model for a function.
 
 State who gets access, because the defaults are too open:
 
-- **Table**: `ENABLE ROW LEVEL SECURITY`, and a policy for each kind of access somebody needs.
-- **Function**: `REVOKE EXECUTE ... FROM PUBLIC, anon, service_role`, then `GRANT EXECUTE` to the role that calls it. A `SECURITY DEFINER` function sets `search_path = ''` and checks its caller itself (ADR-0004).
+- **Table**: `ENABLE ROW LEVEL SECURITY`, a policy for each kind of access somebody needs, and `REVOKE ALL ... FROM PUBLIC, anon, authenticated` with a `GRANT` of only what the policies serve.
+- **Column**: RLS hides rows, not columns, so a new column is readable by everyone who reads the table. Visitors read `slots`. A value that some of those readers must not see goes into its own table.
+- **Function**: `REVOKE EXECUTE ... FROM PUBLIC, anon, service_role`, then `GRANT EXECUTE` to the role that calls it. Nobody calls a trigger function directly, so it gets no `GRANT`. A `SECURITY DEFINER` function sets `search_path = ''` and checks its caller itself (ADR-0004).
 - **View**: `WITH (security_invoker = true)`, so the RLS policies of its tables apply to the reader; without it the view bypasses them. Then `REVOKE ALL ... FROM anon, authenticated` and `GRANT SELECT` to its readers.
 
 Done when every new object names its readers and writers.
@@ -35,8 +36,8 @@ npm run types:generate
 ## 3. Carry the change through the code
 
 - **Enum**: a new one gets a file in `src/constants/` shaped like `src/constants/slotStatus.ts`; a new value is added to the existing file.
-- **SQLSTATE that a trigger or function raises**: the service translates it into a `DomainError`. `src/services/slotService.ts` names its codes at the top; pick one that no migration uses yet.
-- **`supabase/seed.sql`**: it starts by granting everything to every role, which undoes the migration's `REVOKE` locally. Repeat each `REVOKE` in the block at its top, or the tests see rights that production does not give. Update its rows when the new schema rejects them.
+- **SQLSTATE that a trigger or function raises**: the service translates it into a `DomainError`. `src/services/slotService.ts` names its codes at the top; pick one that no migration uses yet (`grep -rhoE "ERRCODE = '[A-Z0-9]+'" supabase/migrations | sort -u`).
+- **`supabase/seed.sql`**: it starts by granting everything to every role, which undoes the migration's `REVOKE` locally. Repeat each `REVOKE`, and the `GRANT`s that follow it, in the block at its top, or the tests see rights that production does not give. Update its rows when the new schema rejects them.
 
 `npm run tscheck` shows the code that the new types break.
 
@@ -63,7 +64,7 @@ Done when all four pass and `types:generate` left no difference from step 2: the
 
 Commit the migration, `src/types/database.types.ts`, the code and the tests together. The pre-commit hook compares the types with the local database.
 
-In the pull request, under **Merge Danger**, answer one question: **does the code now on `main` keep working with this migration applied?** The release applies migrations before it deploys the code, so for a while the old code runs on the new schema.
+In the pull request, under **Merge Danger** and next to its usual contents, answer one more question: **does the code now on `main` keep working with this migration applied?** The release applies migrations before it deploys the code, so for a while the old code runs on the new schema.
 
 - **Yes**: say why (for example, it only adds a function).
 - **No** (a dropped or renamed column, a new `NOT NULL`, a revoked right that the old code uses): split it. This release adds the new shape and moves the code; a later one removes the old shape. If it cannot be split, say so in the pull request, so the release stops there.
