@@ -37,6 +37,18 @@ describe('formatBookingCreatedMessage', () => {
 
     expect(message.split('\n').at(-1)).toBe('👤 Bob');
   });
+
+  it('escapes the name and the phone, so that Telegram shows them as they were typed', () => {
+    const message = formatBookingCreatedMessage({
+      clientName: 'Anna <3 & Co',
+      clientPhone: '<b>050</b> & 067',
+      workout: 'stretching',
+      club: CLUB_LOCATION.ALPHA,
+      startTime: '2026-07-29T15:00:00Z'
+    });
+
+    expect(message.split('\n').at(-1)).toBe('👤 Anna &lt;3 &amp; Co (&lt;b&gt;050&lt;/b&gt; &amp; 067)');
+  });
 });
 
 describe('formatBookingCancelledMessage', () => {
@@ -58,5 +70,16 @@ describe('formatBookingCancelledMessage', () => {
       '',
       '👤 Alice'
     ]);
+  });
+
+  it('escapes the name, so that Telegram shows it as it was typed', () => {
+    const message = formatBookingCancelledMessage({
+      clientName: 'Anna <3 & Co',
+      workout: 'gym',
+      club: CLUB_LOCATION.TOP_GUN,
+      startTime: '2026-07-29T15:00:00Z'
+    });
+
+    expect(message.split('\n').at(-1)).toBe('👤 Anna &lt;3 &amp; Co');
   });
 });
