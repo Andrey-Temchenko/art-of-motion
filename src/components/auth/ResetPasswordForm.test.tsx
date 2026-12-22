@@ -7,7 +7,7 @@ import type {Locale} from '@/lib/i18n/config';
 
 import {requestPasswordResetAction} from '@/actions/auth';
 
-import ResetPasswordPage from './page';
+import {ResetPasswordForm} from './ResetPasswordForm';
 
 import {renderWithDictionary} from '@/testing/renderWithDictionary';
 
@@ -24,7 +24,7 @@ const SENT = 'Check your email for a password reset link.';
 
 function open(locale: Locale, query: Record<string, string> = {}) {
   page.search = new URLSearchParams(query).toString();
-  renderWithDictionary(<ResetPasswordPage />, {locale});
+  renderWithDictionary(<ResetPasswordForm />, {locale});
 }
 
 function askForLink() {
@@ -32,7 +32,7 @@ function askForLink() {
   fireEvent.click(screen.getByRole('button', {name: 'Reset Password'}));
 }
 
-describe('ResetPasswordPage', () => {
+describe('ResetPasswordForm', () => {
   beforeEach(() => {
     vi.mocked(requestPasswordResetAction).mockReset().mockResolvedValue({success: true, data: undefined});
     vi.spyOn(console, 'error').mockImplementation(() => {});
