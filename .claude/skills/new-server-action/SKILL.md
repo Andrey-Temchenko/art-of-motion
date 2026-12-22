@@ -20,9 +20,9 @@ For a new failure code on an existing action, start at the step where the code i
 
 Put the rule in `src/services/` and the query in `src/repositories/` (with its interface in `src/repositories/types.ts` and its fake in `mockRepositories.ts`). If the rule needs a schema change, use the `add-migration` skill first.
 
-An expected refusal is `throw new DomainError(code, message)`; a new code joins `DomainErrorCode` in `src/services/types.ts`. A database failure passes through as it is.
+An expected refusal is `throw new DomainError(code, message)`; reuse a code from `DomainErrorCode` in `src/services/types.ts` when one fits, and add a new one there when none does. A database failure passes through as it is.
 
-**Seam:** RLS hides rows instead of failing. An update or delete that matched no row looks like a success, so the service checks that a row came back and throws `NOT_FOUND`.
+**Seam:** RLS hides rows instead of failing. An update or delete that matched no row looks like a success, so the repository ends it with `.select('id').single()`, which makes a missing row an error (`PGRST116`), as `src/repositories/slotRepository.ts` does. Where a person can meet that case, the service turns it into `NOT_FOUND`. A forbidden insert does fail, with 42501.
 
 ## 2. Action
 
@@ -35,7 +35,7 @@ Declare it with `defineAction` in the file of its area in `src/actions/`.
 
 ## 3. Text
 
-Add each new code to `actionErrors` in `locales/dictionary.json` in `uk`, `ru` and `en`, then run `npm run locales:split`. Take the names of things from `GLOSSARY.md`.
+Add each new code to `actionErrors` in `locales/dictionary.json` in `uk`, `ru` and `en`, then run `npm run locales:split`. Take the names of things from `GLOSSARY.md`; a term it lacks is one to raise with the user.
 
 ## 4. Component
 
