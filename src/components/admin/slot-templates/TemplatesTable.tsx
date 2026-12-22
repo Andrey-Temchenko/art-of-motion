@@ -32,8 +32,8 @@ import {Badge} from '@/components/ui/badge';
 import {Button} from '@/components/ui/button';
 import {Switch} from '@/components/ui/switch';
 
-import {EditTemplateDialog} from './components/EditTemplateDialog';
-import type {WorkoutTypeOption} from './components/TemplateForm';
+import {EditTemplateDialog} from './EditTemplateDialog';
+import type {WorkoutTypeOption} from './TemplateForm';
 
 interface TemplatesTableProps {
   templates: ProcessedSlotTemplate[];

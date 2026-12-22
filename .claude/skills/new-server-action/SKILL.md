@@ -7,7 +7,7 @@ description: Add a server action from the service rule to the text on the screen
 
 The path runs service → action → text → component. The types connect most of it; the places they do not cover are marked **Seam**.
 
-Section 12 of `AGENTS.md` has the rules of each layer and ADR-0002 the reasons. Copy the shape from living code:
+"Layers" in `AGENTS.md` has the rules of each layer and ADR-0002 the reasons. Copy the shape from living code:
 
 - `src/actions/adminSlots.ts`: actions, both ways to refuse
 - `src/services/slotService.ts`: a service that translates database errors
@@ -28,10 +28,10 @@ An expected refusal is `throw new DomainError(code, message)`; reuse a code from
 
 Declare it with `defineAction` in the file of its area in `src/actions/`.
 
-- `access`: the narrowest level that works.
-- `input`: a zod schema of one object, shared with the form when there is one (`src/lib/validators/`). Ids use `uuidSchema`.
+- `access`: the narrowest level that works. `public` is for work without a session (sign-in, registration, sign-out): nothing is checked, and `run` gets no caller.
+- `input`: a zod schema of one object (not `FormData`), shared with the form when there is one (`src/lib/validators/`). Ids use `uuidSchema`.
 - `domainErrors`: **Seam:** TypeScript cannot see what a service throws. Follow every call that `run` makes down to its `throw new DomainError`, and list each code. A forgotten one reaches the person as the general `UNEXPECTED` text.
-- `invalidates`: **Seam:** a forgotten page shows old data. Search for every page that reads what the action writes, the other role's pages included, and list its route.
+- `invalidates`: **Seam:** a forgotten page shows old data. Search for every page that reads what the action writes, the other role's pages included, and list its route. They are refreshed after a refusal too.
 
 ## 3. Text
 

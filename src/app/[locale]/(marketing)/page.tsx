@@ -9,7 +9,7 @@ import {AboutSection} from '@/components/marketing/AboutSection';
 import {ContactSection} from '@/components/marketing/ContactSection';
 import {DisciplinesSection} from '@/components/marketing/DisciplinesSection';
 import {GallerySection} from '@/components/marketing/GallerySection';
-import {HeroSection} from '@/components/marketing/hero_section/HeroSection';
+import {HeroSection} from '@/components/marketing/HeroSection/HeroSection';
 import {TestimonialsSection} from '@/components/marketing/TestimonialsSection';
 
 export default async function LandingPage({params}: {params: Promise<{locale: string}>}): Promise<JSX.Element> {

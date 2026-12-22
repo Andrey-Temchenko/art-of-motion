@@ -14,7 +14,7 @@ import type {ProcessedUpcomingOccurrence} from '@/services/types';
 
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select';
 
-import {ConfirmOccurrenceDialog} from './components/ConfirmOccurrenceDialog';
+import {ConfirmOccurrenceDialog} from './ConfirmOccurrenceDialog';
 
 interface UpcomingOccurrencesProps {
   occurrences: ProcessedUpcomingOccurrence[];

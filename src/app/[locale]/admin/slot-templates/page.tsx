@@ -14,9 +14,9 @@ import {getUpcomingOccurrences} from '@/services/occurrenceService';
 import {getAllSlotTemplates} from '@/services/slotTemplateService';
 import {getWorkoutTypes} from '@/services/workoutTypeService';
 
-import {CreateTemplateDialog} from '@/components/admin/slot_templates/CreateTemplateDialog';
-import {TemplatesTable} from '@/components/admin/slot_templates/TemplatesTable';
-import {UpcomingOccurrences} from '@/components/admin/slot_templates/UpcomingOccurrences';
+import {CreateTemplateDialog} from '@/components/admin/slot-templates/CreateTemplateDialog';
+import {TemplatesTable} from '@/components/admin/slot-templates/TemplatesTable';
+import {UpcomingOccurrences} from '@/components/admin/slot-templates/UpcomingOccurrences';
 
 interface PageProps {
   params: Promise<{locale: Locale}>;

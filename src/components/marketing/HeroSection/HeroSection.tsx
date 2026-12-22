@@ -15,7 +15,7 @@ import {createClient} from '@/lib/supabase/client';
 
 import {useDictionary} from '@/providers/dictionaryProvider';
 
-import {DemoVideoModal} from '@/components/marketing/hero_section/components/DemoVideoModal';
+import {DemoVideoModal} from '@/components/marketing/HeroSection/DemoVideoModal';
 import {Button} from '@/components/ui/button';
 
 export function HeroSection({locale}: {locale: Locale}) {
