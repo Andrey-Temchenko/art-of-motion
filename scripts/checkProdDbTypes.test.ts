@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
 
-import {stripGeneratorDifferences} from './checkProdDbTypes';
+import {ignoreViewNullability, stripGeneratorDifferences} from './checkProdDbTypes';
 
 // Both inputs are already formatted with the project's Prettier config, as in the script.
 const COMMITTED = `export type Database = {
@@ -88,5 +88,49 @@ describe('stripGeneratorDifferences', () => {
 
   it('treats CRLF and LF line endings the same', () => {
     expect(stripGeneratorDifferences(COMMITTED.replace(/\n/g, '\r\n'))).toBe(stripGeneratorDifferences(COMMITTED));
+  });
+});
+
+describe('ignoreViewNullability', () => {
+  const types = (tableColumn: string, viewColumns: string) => `export type Database = {
+  public: {
+    Tables: {
+      slots: {
+        Row: {
+          occurrence_date: ${tableColumn}
+        }
+      }
+    }
+    Views: {
+      my_bookings: {
+        Row: {
+${viewColumns}
+        }
+      }
+    }
+    Functions: {
+      find_slot: {Args: {id: string | null}; Returns: string}
+    }
+  }
+}
+`;
+  const HOSTED = '          id: string | null\n          status:\n            | "confirmed"\n            | null';
+  const LOCAL = '          id: string\n          status:\n            | "confirmed"';
+
+  it('makes a view the same whether or not the generator calls its columns nullable', () => {
+    expect(ignoreViewNullability(types('string', HOSTED))).toBe(ignoreViewNullability(types('string', LOCAL)));
+  });
+
+  it('still reports a view column that is missing or has another type', () => {
+    const otherType = LOCAL.replace('id: string', 'id: number');
+
+    expect(ignoreViewNullability(types('string', HOSTED))).not.toBe(ignoreViewNullability(types('string', otherType)));
+  });
+
+  it('keeps the nullability of tables and functions', () => {
+    const result = ignoreViewNullability(types('string | null', HOSTED));
+
+    expect(result).toContain('occurrence_date: string | null');
+    expect(result).toContain('Args: {id: string | null}');
   });
 });

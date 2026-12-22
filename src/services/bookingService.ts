@@ -156,9 +156,10 @@ export async function getClientBookings(
 }
 
 /**
- * The view makes every column nullable, but each one except cancelled_by comes from a NOT NULL
- * column through inner joins, and a constraint keeps cancelled_by set exactly when the booking is
- * cancelled. A missing value means a bug in the database, so it is not a state of the booking.
+ * Each column of the view except cancelled_by comes from a NOT NULL column through inner joins, though
+ * the types still call the computed cancellable_until nullable. A constraint keeps cancelled_by set
+ * exactly when the booking is cancelled. A missing value means a bug in the database, so it is not a
+ * state of the booking.
  */
 function toClientBooking(raw: RawBookingData, now: Date): ProcessedClientBooking {
   const {
