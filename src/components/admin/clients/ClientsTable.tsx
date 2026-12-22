@@ -121,9 +121,9 @@ export function ClientsTable({data}: ClientsTableProps) {
                   <TableCell>{client.email || '-'}</TableCell>
                   <TableCell>{client.phone || '-'}</TableCell>
                   <TableCell className="text-center font-medium">{client.totalBookings}</TableCell>
-                  <TableCell className="text-center font-medium text-green-600">{client.sessionsAttended}</TableCell>
+                  <TableCell className="text-success text-center font-medium">{client.sessionsAttended}</TableCell>
                   <TableCell className="text-center font-medium">{client.upcomingBookings}</TableCell>
-                  <TableCell className="text-center font-medium text-red-600">{client.cancelledBookings}</TableCell>
+                  <TableCell className="text-destructive text-center font-medium">{client.cancelledBookings}</TableCell>
                   <TableCell>
                     {client.lastBookingAt ? formatKyivMoment(client.lastBookingAt, DATE_FORMATS.DATETIME_SHORT) : '-'}
                   </TableCell>

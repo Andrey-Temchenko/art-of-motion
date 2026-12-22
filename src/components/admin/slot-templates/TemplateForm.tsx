@@ -134,7 +134,7 @@ export function TemplateForm({workoutTypes, locationOptions, templateId, initial
             </SelectContent>
           </Select>
           {form.formState.errors.workout_type_id && (
-            <p className="text-sm text-red-500">{form.formState.errors.workout_type_id.message}</p>
+            <p className="text-destructive text-sm">{form.formState.errors.workout_type_id.message}</p>
           )}
         </div>
 
@@ -233,7 +233,7 @@ export function TemplateForm({workoutTypes, locationOptions, templateId, initial
           <Label>{dict.capacity}</Label>
           <Input type="number" min={1} {...form.register('max_capacity', {valueAsNumber: true})} />
           {form.formState.errors.max_capacity && (
-            <p className="text-sm text-red-500">{form.formState.errors.max_capacity.message}</p>
+            <p className="text-destructive text-sm">{form.formState.errors.max_capacity.message}</p>
           )}
         </div>
 

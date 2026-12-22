@@ -8,7 +8,7 @@ import {USER_ROLE} from '@/constants/roles';
 
 import {setNewPasswordAction} from '@/actions/auth';
 
-import UpdatePasswordPage from './page';
+import {UpdatePasswordForm} from './UpdatePasswordForm';
 
 import {RedirectCatcher} from '@/testing/RedirectCatcher';
 import {renderWithDictionary} from '@/testing/renderWithDictionary';
@@ -24,7 +24,7 @@ vi.mock('next/navigation', async importActual => ({
 function submit(password: string, confirmPassword = password) {
   renderWithDictionary(
     <RedirectCatcher>
-      <UpdatePasswordPage />
+      <UpdatePasswordForm />
     </RedirectCatcher>
   );
   fireEvent.change(screen.getByLabelText('New Password'), {target: {value: password}});
@@ -32,7 +32,7 @@ function submit(password: string, confirmPassword = password) {
   fireEvent.click(screen.getByRole('button', {name: 'Update Password'}));
 }
 
-describe('UpdatePasswordPage', () => {
+describe('UpdatePasswordForm', () => {
   beforeEach(() => {
     push.mockReset();
     vi.mocked(setNewPasswordAction).mockReset();

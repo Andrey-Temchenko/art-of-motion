@@ -1,115 +1,35 @@
-'use client';
+import type {Metadata} from 'next';
+import React, {Suspense} from 'react';
 
-import Link from 'next/link';
-import React, {useState, useTransition} from 'react';
+import type {Locale} from '@/lib/i18n/config';
+import {getDictionary} from '@/lib/i18n/getDictionary';
 
-import {zodResolver} from '@hookform/resolvers/zod';
-import {useForm} from 'react-hook-form';
+import {AuthCard} from '@/components/auth/AuthCard';
+import {AuthFormSkeleton} from '@/components/auth/AuthFormSkeleton';
+import {BackToLogin} from '@/components/auth/BackToLogin';
+import {ResetPasswordForm} from '@/components/auth/ResetPasswordForm';
 
-import {buildRoute, ROUTES} from '@/config/navigation';
+interface ResetPasswordPageProps {
+  params: Promise<{locale: Locale}>;
+}
 
-import {AUTH_FAILURE} from '@/constants/authFailure';
+export async function generateMetadata({params}: ResetPasswordPageProps): Promise<Metadata> {
+  const {locale} = await params;
+  const dict = await getDictionary(locale);
 
-import {resetPasswordSchema, type ResetPasswordInput} from '@/lib/validators/auth';
+  return {title: dict.auth.resetPassword};
+}
 
-import {useDictionary, useLocale} from '@/providers/dictionaryProvider';
-
-import {requestPasswordResetAction} from '@/actions/auth';
-
-import {useAuthError} from '@/hooks/useAuthError';
-import {useAuthFormError} from '@/hooks/useAuthFormError';
-
-import {Button} from '@/components/ui/button';
-import {Card, CardContent, CardDescription, CardHeader, CardTitle} from '@/components/ui/card';
-import {Input} from '@/components/ui/input';
-import {Label} from '@/components/ui/label';
-
-export default function ResetPasswordPage() {
-  const dict = useDictionary();
-  const locale = useLocale();
-  const {getErrorMessage} = useAuthFormError();
-
-  const {errorMsg, setErrorMsg} = useAuthError(AUTH_FAILURE.RESET_LINK_INVALID);
-
-  const [successMsg, setSuccessMsg] = useState<string>('');
-  const [isPending, startTransition] = useTransition();
-
-  const {
-    register,
-    handleSubmit,
-    formState: {errors}
-  } = useForm<ResetPasswordInput>({
-    resolver: zodResolver(resetPasswordSchema)
-  });
-
-  const onSubmit = (data: ResetPasswordInput) => {
-    setErrorMsg('');
-    setSuccessMsg('');
-    startTransition(async () => {
-      try {
-        const result = await requestPasswordResetAction(data);
-        if (result.success) {
-          setSuccessMsg(dict.auth.resetPasswordSuccess);
-        } else {
-          setErrorMsg(dict.actionErrors[result.error]);
-        }
-      } catch (err) {
-        console.error('Password reset request error', err);
-        setErrorMsg(dict.actionErrors.UNEXPECTED);
-      }
-    });
-  };
+export default async function ResetPasswordPage({params}: ResetPasswordPageProps) {
+  const {locale} = await params;
+  const dict = await getDictionary(locale);
 
   return (
-    <Card className="border-border/50 bg-card w-full rounded-[2rem] p-2 shadow-2xl sm:p-4">
-      <CardHeader className="space-y-3 pt-8 text-center">
-        <CardTitle className="text-foreground text-3xl font-extrabold tracking-tight sm:text-4xl">
-          {dict.auth.resetPassword}
-        </CardTitle>
-        <CardDescription className="text-muted-foreground text-base">{dict.auth.resetPasswordDesc}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSubmit(onSubmit)} className="mb-4 space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="email" className="font-semibold">
-              {dict.auth.email}
-            </Label>
-            <Input
-              id="email"
-              type="email"
-              placeholder={dict.auth.emailPlaceholder}
-              aria-invalid={!!errors.email}
-              {...register('email')}
-              className="bg-background/50 focus-visible:ring-ring h-12 rounded-xl"
-            />
-            {errors.email && (
-              <p className="text-destructive text-sm font-medium">{getErrorMessage(errors.email.message)}</p>
-            )}
-          </div>
-          {errorMsg && (
-            <p data-testid="reset-password-error" className="text-destructive text-center text-sm font-medium">
-              {errorMsg}
-            </p>
-          )}
-          {successMsg && <p className="text-center text-sm font-medium text-green-500">{successMsg}</p>}
-          <div className="pt-2">
-            <Button
-              type="submit"
-              className="bg-primary hover:bg-brand-balance text-primary-foreground h-14 w-full rounded-full text-lg font-bold shadow-lg transition-all duration-300"
-              disabled={isPending}>
-              {isPending ? '...' : dict.auth.resetPassword}
-            </Button>
-          </div>
-        </form>
-
-        <div className="text-muted-foreground mt-8 pb-4 text-center text-sm font-medium">
-          <Link
-            href={buildRoute(locale, ROUTES.AUTH.LOGIN)}
-            className="text-primary font-bold transition-colors hover:underline">
-            {dict.auth.backToLogin}
-          </Link>
-        </div>
-      </CardContent>
-    </Card>
+    <AuthCard title={dict.auth.resetPassword} description={dict.auth.resetPasswordDesc}>
+      <Suspense fallback={<AuthFormSkeleton fields={1} />}>
+        <ResetPasswordForm />
+      </Suspense>
+      <BackToLogin locale={locale} dict={dict} />
+    </AuthCard>
   );
 }
