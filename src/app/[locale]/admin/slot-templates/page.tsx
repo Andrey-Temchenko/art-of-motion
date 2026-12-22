@@ -8,8 +8,6 @@ import {getDictionary} from '@/lib/i18n/getDictionary';
 import {requireRole} from '@/lib/supabase/session';
 import {getLocationLabel} from '@/lib/utils/locations';
 
-import {getRepositories} from '@/repositories';
-
 import {getUpcomingOccurrences} from '@/services/occurrenceService';
 import {getAllSlotTemplates} from '@/services/slotTemplateService';
 import {getWorkoutTypes} from '@/services/workoutTypeService';
@@ -32,8 +30,7 @@ export default async function SlotTemplatesPage({params, searchParams}: PageProp
   const dictionary = await getDictionary(locale);
   const dict = dictionary.admin.slotTemplatesPage;
 
-  const repos = getRepositories();
-  const workoutTypes = await getWorkoutTypes(repos);
+  const workoutTypes = await getWorkoutTypes();
 
   const locationOptions = CLUB_LOCATION_VALUES.map(loc => ({
     value: loc,
@@ -45,8 +42,8 @@ export default async function SlotTemplatesPage({params, searchParams}: PageProp
 
   // Fetch data
   const [templates, occurrences] = await Promise.all([
-    getAllSlotTemplates(repos),
-    getUpcomingOccurrences(currentWeeksAhead, new Date(), repos)
+    getAllSlotTemplates(),
+    getUpcomingOccurrences(currentWeeksAhead)
   ]);
 
   return (
