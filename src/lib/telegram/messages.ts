@@ -7,6 +7,14 @@ import {getWorkoutLabel} from '@/lib/utils/workouts';
 // Russian for every client: the admin reads the messages. Not through getDictionary, which is `server-only`.
 import ru from '@/locales/generated/ru.json';
 
+/**
+ * For every value a person typed: the messages are sent as HTML, and Telegram refuses a text with a
+ * stray `<` or `&`.
+ */
+function escapeHtml(value: string): string {
+  return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+}
+
 export function formatBookingCreatedMessage(params: {
   clientName: string;
   clientPhone: string | null;
@@ -24,7 +32,7 @@ export function formatBookingCreatedMessage(params: {
     `📅 ${dateStr}`,
     `📍 ${getLocationLabel(ru, params.club)}`,
     '',
-    `👤 ${params.clientName}${params.clientPhone ? ` (${params.clientPhone})` : ''}`
+    `👤 ${escapeHtml(params.clientName)}${params.clientPhone ? ` (${escapeHtml(params.clientPhone)})` : ''}`
   ].join('\n');
 }
 
@@ -44,6 +52,6 @@ export function formatBookingCancelledMessage(params: {
     `📅 ${dateStr}`,
     `📍 ${getLocationLabel(ru, params.club)}`,
     '',
-    `👤 ${params.clientName}`
+    `👤 ${escapeHtml(params.clientName)}`
   ].join('\n');
 }
