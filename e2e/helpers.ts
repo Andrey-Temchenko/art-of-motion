@@ -14,9 +14,14 @@ export async function register(page: Page, email: string) {
   await page.getByRole('button', {name: 'Sign Up'}).click();
 }
 
-/** Registers a client who exists only for this test, so a retry starts clean. It ends on their schedule, in English. */
-export async function registerNewClient(page: Page) {
+/**
+ * Registers a client who exists only for this test, so a retry starts clean, and returns their email.
+ * It ends on their schedule, in English.
+ */
+export async function registerNewClient(page: Page): Promise<string> {
+  const email = `new-client-${randomUUID()}@test.com`;
   await page.goto('/en/register');
-  await register(page, `new-client-${randomUUID()}@test.com`);
+  await register(page, email);
   await expect(page).toHaveURL(/\/en\/dashboard\/schedule$/, FIRST_VISIT);
+  return email;
 }
