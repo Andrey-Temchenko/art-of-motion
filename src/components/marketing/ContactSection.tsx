@@ -100,8 +100,8 @@ export function ContactSection() {
               rel="noreferrer"
               className="group border-border/50 hover:border-foreground flex items-center justify-between border-b py-5 transition-colors sm:py-7">
               <div className="flex items-center gap-6">
-                <Send className="text-muted-foreground size-6 transition-colors group-hover:text-[#0088cc] sm:size-8" />
-                <h4 className="text-xl font-bold transition-colors group-hover:text-[#0088cc] sm:text-3xl">
+                <Send className="text-muted-foreground group-hover:text-brand-telegram size-6 transition-colors sm:size-8" />
+                <h4 className="group-hover:text-brand-telegram text-xl font-bold transition-colors sm:text-3xl">
                   {dict.contact.telegram}
                 </h4>
               </div>
@@ -115,8 +115,8 @@ export function ContactSection() {
               className="group border-border/50 hover:border-foreground flex items-center justify-between border-b py-5 transition-colors sm:py-7"
               onClick={() => analytics.trackInstagramPersonal(siteConfig.links.instagram)}>
               <div className="flex items-center gap-6">
-                <InstagramIcon className="text-muted-foreground size-6 transition-colors group-hover:text-pink-500 sm:size-8" />
-                <h4 className="text-xl font-bold transition-colors group-hover:text-pink-500 sm:text-3xl">
+                <InstagramIcon className="text-muted-foreground group-hover:text-brand-instagram size-6 transition-colors sm:size-8" />
+                <h4 className="group-hover:text-brand-instagram text-xl font-bold transition-colors sm:text-3xl">
                   {dict.contact.instagram}
                 </h4>
               </div>

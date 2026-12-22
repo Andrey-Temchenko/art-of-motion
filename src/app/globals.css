@@ -17,6 +17,10 @@
   --color-brand-mfr: hsl(170deg 40% 30%); /* Deep Restorative Teal */
   --color-brand-balance: hsl(145deg 65% 35%); /* Core Brand Green */
 
+  /* Colors of other brands, for the links to them */
+  --color-brand-instagram: oklch(65.6% 0.241 354.308deg);
+  --color-brand-telegram: #08c;
+
   /* Typography Scale */
   --font-size-display: 4.5rem;
   --font-size-h1: 3.5rem;
@@ -68,6 +72,8 @@
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -104,7 +110,11 @@
   --muted-foreground: hsl(150deg 5% 45%);
   --accent: hsl(150deg 10% 96%);
   --accent-foreground: hsl(150deg 20% 6%);
-  --destructive: hsl(0deg 84.2% 60.2%);
+
+  /* Text in these three keeps a contrast of 4.5 on the page, on a card and on its own tint: /10, in dark /20 */
+  --destructive: hsl(0deg 72% 47%);
+  --success: hsl(145deg 65% 29%);
+  --warning: hsl(28deg 85% 36%);
   --border: hsl(150deg 10% 90%);
   --input: hsl(150deg 10% 90%);
   --ring: hsl(145deg 65% 35%);
@@ -139,7 +149,9 @@
   --muted-foreground: hsl(150deg 10% 65%);
   --accent: hsl(150deg 30% 20%);
   --accent-foreground: hsl(0deg 0% 98%);
-  --destructive: hsl(0deg 62.8% 50.6%);
+  --destructive: hsl(0deg 85% 71%);
+  --success: hsl(145deg 65% 43%);
+  --warning: hsl(35deg 90% 47%);
   --border: hsl(150deg 20% 20%);
   --input: hsl(150deg 20% 20%);
   --ring: hsl(145deg 65% 45%);

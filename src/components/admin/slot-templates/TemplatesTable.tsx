@@ -160,9 +160,7 @@ export function TemplatesTable({templates, workoutTypes, locationOptions}: Templ
                           </AlertDialogHeader>
                           <AlertDialogFooter>
                             <AlertDialogCancel>{dict.cancel}</AlertDialogCancel>
-                            <AlertDialogAction
-                              onClick={() => handleDelete(template.id)}
-                              className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                            <AlertDialogAction variant="destructive" onClick={() => handleDelete(template.id)}>
                               {dict.deleteTemplate}
                             </AlertDialogAction>
                           </AlertDialogFooter>

@@ -91,7 +91,7 @@ export default function ResetPasswordPage() {
               {errorMsg}
             </p>
           )}
-          {successMsg && <p className="text-center text-sm font-medium text-green-500">{successMsg}</p>}
+          {successMsg && <p className="text-success text-center text-sm font-medium">{successMsg}</p>}
           <div className="pt-2">
             <Button
               type="submit"

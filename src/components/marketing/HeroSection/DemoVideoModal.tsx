@@ -73,7 +73,7 @@ export function DemoVideoModal({children, trigger}: DemoVideoModalProps) {
 
           {isOpen && hasError && (
             <div className="absolute inset-0 z-10 flex flex-col items-center justify-center space-y-2 bg-black text-white/70">
-              <AlertCircle className="h-8 w-8 text-red-500" />
+              <AlertCircle className="text-destructive h-8 w-8" />
               <span className="text-sm font-medium">{dict.error}</span>
             </div>
           )}

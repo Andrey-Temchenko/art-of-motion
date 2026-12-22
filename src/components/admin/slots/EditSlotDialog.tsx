@@ -60,7 +60,7 @@ export function EditSlotDialog({slot, workoutTypes, locationOptions}: EditSlotDi
             {(['time', 'price', 'deadline'] as const).map(subject => (
               <div
                 key={subject}
-                className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800"
+                className="border-warning/30 bg-warning/10 text-warning dark:bg-warning/20 rounded-md border p-3 text-sm"
                 data-testid={`edit-dialog-${subject}-warning`}>
                 {dict.editDialog[`${subject}Warning`]}
               </div>
