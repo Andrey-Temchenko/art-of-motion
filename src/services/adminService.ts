@@ -12,7 +12,7 @@ export async function getAdminDashboardStats(repos = getRepositories()): Promise
     }));
 
     const workoutTypePopularity = (stats.popularity || []).map(row => ({
-      name: row.title || 'Unknown',
+      workout: row.title || '',
       value: Number(row.bookings_count || 0)
     }));
 

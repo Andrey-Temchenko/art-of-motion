@@ -191,3 +191,57 @@ describe('eslint config: date formatting', () => {
     }
   );
 });
+
+describe('eslint config: language files', () => {
+  const importsRussian = "import ru from '@/locales/generated/ru.json';\n\nexport const title = ru.meta.siteName;\n";
+
+  it.each([
+    ['an import', importsRussian],
+    [
+      'an import by a relative path',
+      "import ru from '../../locales/generated/ru.json';\n\nexport const title = ru.meta.siteName;\n"
+    ],
+    ['a dynamic import', "export const load = () => import('@/locales/generated/ru.json');\n"],
+    [
+      'a dynamic import with the language in the path',
+      'export const load = (locale: string) => import(`@/locales/generated/${locale}.json`);\n'
+    ],
+    [
+      'a dynamic import with the path put together',
+      "export const load = (locale: string) => import('@/locales/generated/' + locale + '.json');\n"
+    ],
+    ['a re-export', "export {default as ru} from '@/locales/generated/ru.json';\n"],
+    [
+      'an import of the source dictionary, which holds every language,',
+      "import source from '@/locales/dictionary.json';\n\nexport const title = source.meta.siteName;\n"
+    ]
+  ])('reports %s in a component', async (_form, code) => {
+    expect(await lint(code, 'src/components/Example.tsx')).toEqual(['local/no-generated-locale-import']);
+  });
+
+  it('points to the hooks and to the dictionary loader of the server', async () => {
+    const [result] = await eslint.lintText(importsRussian, {filePath: 'src/components/Example.tsx'});
+
+    expect(result.messages.map(({message}) => message)).toEqual([
+      expect.stringMatching(/useDictionary.*'@\/providers\/dictionaryProvider'.*getDictionary/)
+    ]);
+  });
+
+  it.each([
+    'src/lib/i18n/getDictionary.ts',
+    'src/app/global-error.tsx',
+    'src/lib/telegram/messages.ts',
+    'src/components/Example.test.tsx',
+    'src/testing/renderWithDictionary.tsx',
+    'supabase/tests/example.test.ts',
+    'e2e/example.spec.ts'
+  ])('allows the import in %s', async filePath => {
+    expect(await lint(importsRussian, filePath)).toEqual([]);
+  });
+
+  it('allows the import of the source dictionary for its type', async () => {
+    const code = "import type source from '@/locales/dictionary.json';\n\nexport type Source = typeof source;\n";
+
+    expect(await lint(code, 'src/lib/i18n/types.ts')).toEqual([]);
+  });
+});

@@ -1,7 +1,7 @@
 import {redirect} from 'next/navigation';
 import React from 'react';
 
-import {fireEvent, render, screen, waitFor} from '@testing-library/react';
+import {fireEvent, screen, waitFor} from '@testing-library/react';
 import {toast} from 'sonner';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
@@ -10,15 +10,12 @@ import {CLUB_LOCATION} from '@/constants/locations';
 
 import type {SlotTemplateInput} from '@/lib/validators/slotTemplates';
 
-import {DictionaryProvider} from '@/providers/dictionaryProvider';
-
 import {createSlotTemplateAction, updateSlotTemplateAction} from '@/actions/adminSlotTemplates';
-
-import en from '@/locales/generated/en.json';
 
 import {TemplateForm} from './TemplateForm';
 
 import {RedirectCatcher} from '@/testing/RedirectCatcher';
+import {renderWithDictionary} from '@/testing/renderWithDictionary';
 
 vi.mock('@/actions/adminSlotTemplates', () => ({
   createSlotTemplateAction: vi.fn(),
@@ -47,22 +44,20 @@ const TEMPLATE: SlotTemplateInput = {
 
 const onSuccess = vi.fn();
 
-const WORKOUT_TYPES = [{id: TEMPLATE.workout_type_id, title: 'MFR', duration_minutes: 45, default_price: 300}];
+const WORKOUT_TYPES = [{id: TEMPLATE.workout_type_id, title: 'mfr', duration_minutes: 45, default_price: 300}];
 
 /** Shows the form of an existing template when it has an id, of a new one otherwise. */
 function renderForm({templateId, template}: {templateId?: string; template?: SlotTemplateInput} = {}) {
-  render(
-    <DictionaryProvider dict={en}>
-      <RedirectCatcher>
-        <TemplateForm
-          workoutTypes={WORKOUT_TYPES}
-          locationOptions={[]}
-          templateId={templateId}
-          initialData={template}
-          onSuccess={onSuccess}
-        />
-      </RedirectCatcher>
-    </DictionaryProvider>
+  renderWithDictionary(
+    <RedirectCatcher>
+      <TemplateForm
+        workoutTypes={WORKOUT_TYPES}
+        locationOptions={[]}
+        templateId={templateId}
+        initialData={template}
+        onSuccess={onSuccess}
+      />
+    </RedirectCatcher>
   );
 }
 
@@ -180,6 +175,14 @@ describe('TemplateForm', () => {
       fireEvent.click(screen.getByRole('button', {name: 'Save'}));
       await waitFor(() => expect(updateSlotTemplateAction).toHaveBeenCalledWith({templateId: TEMPLATE_ID, template}));
     });
+  });
+
+  it('names the workouts in the list, and the chosen one', async () => {
+    renderForm();
+
+    await pickWorkout();
+
+    await waitFor(() => expect(screen.getAllByRole('combobox')[0]).toHaveTextContent('MFR'));
   });
 
   it('creates a template from the typed values and says it was created', async () => {

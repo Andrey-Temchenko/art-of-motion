@@ -80,7 +80,7 @@ function notificationDetails(result: RawBookingResult, functionName: BookingFunc
   if (!client_name || !workout_title || !club || !start_time) {
     throw new Error(`${functionName} answered ${String(outcome)} without the notification details`);
   }
-  return {clientName: client_name, clientPhone: client_phone, workoutTitle: workout_title, club, startTime: start_time};
+  return {clientName: client_name, clientPhone: client_phone, workout: workout_title, club, startTime: start_time};
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -105,7 +105,7 @@ export async function getScheduleSlots(now = new Date(), repos = getRepositories
       end_time: slot.end_time,
       max_capacity: slot.max_capacity,
       price: slot.price,
-      workout_title_key: slot.workout_title,
+      workout: slot.workout_title,
       bookings_count: slot.confirmed_bookings,
       bookability: bookabilityAt(now, slot)
     };
@@ -200,7 +200,7 @@ function toClientBooking(raw: RawBookingData, now: Date): ProcessedClientBooking
       until: new Date(cancellable_until),
       deadlineHours: cancellation_deadline_hours
     }),
-    slot: {id: slot_id, start_time, end_time, location, price, workout_title_key: workout_title}
+    slot: {id: slot_id, start_time, end_time, location, price, workout: workout_title}
   };
 }
 

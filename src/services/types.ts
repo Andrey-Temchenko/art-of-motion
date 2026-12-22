@@ -7,7 +7,7 @@ export type DashboardStats = {
   upcomingSlots: number;
   revenueEstimate: number;
   bookingsByDay: {date: string; count: number}[];
-  workoutTypePopularity: {name: string; value: number}[];
+  workoutTypePopularity: {workout: string; value: number}[];
 };
 
 export type AdminClientData = {
@@ -43,7 +43,7 @@ export type ProcessedAdminSlot = {
   max_capacity: number;
   price: number;
   state: SlotState;
-  workout_title_key: string;
+  workout: string;
   /** Confirmed bookings only. */
   bookings_count: number;
 };
@@ -55,7 +55,7 @@ export type ProcessedScheduleSlot = {
   end_time: string;
   max_capacity: number;
   price: number;
-  workout_title_key: string;
+  workout: string;
   bookings_count: number;
   bookability: Bookability;
 };
@@ -104,7 +104,7 @@ export type ProcessedClientBooking = {
     end_time: string;
     location: ClubLocationType;
     price: number;
-    workout_title_key: string;
+    workout: string;
   };
 };
 
@@ -141,7 +141,7 @@ export type ProcessedAdminSlotDetails = {
   cancellation_deadline_hours: number;
   state: SlotState;
   workout_type_id: string;
-  workout_title_key: string;
+  workout: string;
   /** Confirmed bookings only. */
   bookings_count: number;
   bookings: ProcessedAdminBooking[];
@@ -195,7 +195,7 @@ export class DomainError extends Error {
 export type ProcessedSlotTemplate = {
   id: string;
   workout_type_id: string;
-  workout_title_key: string;
+  workout: string;
   location: string;
   day_of_week: number;
   start_time_local: string;
@@ -214,7 +214,7 @@ export type ProcessedUpcomingOccurrence = {
   occurrenceDate: string;
   /** A Kyiv time, `HH:mm`. */
   start_time_local: string;
-  workout_title_key: string;
+  workout: string;
   location: string;
   max_capacity: number;
   price: number;

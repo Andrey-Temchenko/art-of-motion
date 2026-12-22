@@ -4,7 +4,7 @@ import React, {useTransition} from 'react';
 
 import {toast} from 'sonner';
 
-import {useClientDictionary} from '@/lib/i18n/useClientDictionary';
+import {useDictionary} from '@/providers/dictionaryProvider';
 
 import type {Bookability} from '@/services/types';
 
@@ -19,7 +19,7 @@ interface BookingButtonProps {
 
 export function BookingButton({slotId, bookability}: BookingButtonProps) {
   const [isPending, startTransition] = useTransition();
-  const {dict} = useClientDictionary();
+  const dict = useDictionary();
   const texts = dict.dashboardArea.booking;
 
   switch (bookability.kind) {

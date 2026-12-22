@@ -1,19 +1,16 @@
 import {redirect} from 'next/navigation';
 import React from 'react';
 
-import {fireEvent, render, screen, waitFor} from '@testing-library/react';
+import {fireEvent, screen, waitFor} from '@testing-library/react';
 import {toast} from 'sonner';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
-import {DictionaryProvider} from '@/providers/dictionaryProvider';
-
 import {cancelSlotAction} from '@/actions/adminSlots';
-
-import en from '@/locales/generated/en.json';
 
 import {CancelSlotButton} from './CancelSlotButton';
 
 import {RedirectCatcher} from '@/testing/RedirectCatcher';
+import {renderWithDictionary} from '@/testing/renderWithDictionary';
 
 vi.mock('@/actions/adminSlots', () => ({cancelSlotAction: vi.fn()}));
 vi.mock('sonner', () => ({
@@ -26,12 +23,10 @@ vi.mock('sonner', () => ({
 const SLOT_ID = '22222222-2222-4222-8222-222222222222';
 
 async function cancel() {
-  render(
-    <DictionaryProvider dict={en}>
-      <RedirectCatcher>
-        <CancelSlotButton slotId={SLOT_ID} />
-      </RedirectCatcher>
-    </DictionaryProvider>
+  renderWithDictionary(
+    <RedirectCatcher>
+      <CancelSlotButton slotId={SLOT_ID} />
+    </RedirectCatcher>
   );
   fireEvent.click(screen.getByTestId('cancel-slot-btn'));
   fireEvent.click(await screen.findByRole('button', {name: 'Yes, cancel slot'}));

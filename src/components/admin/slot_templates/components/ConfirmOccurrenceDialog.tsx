@@ -8,6 +8,7 @@ import {toast} from 'sonner';
 import {DATE_FORMATS} from '@/constants/dateFormats';
 
 import {formatKyivDate} from '@/lib/utils/kyivTime';
+import {getWorkoutLabel} from '@/lib/utils/workouts';
 
 import {useDictionary} from '@/providers/dictionaryProvider';
 
@@ -41,7 +42,7 @@ export function ConfirmOccurrenceDialog({occurrence, locationLabel}: ConfirmOccu
   const summary = [
     {label: dict.date, value: formatKyivDate(occurrence.occurrenceDate, DATE_FORMATS.DISPLAY_DATE_SHORT)},
     {label: dict.time, value: occurrence.start_time_local},
-    {label: dict.workout, value: occurrence.workout_title_key},
+    {label: dict.workout, value: getWorkoutLabel(dictionary, occurrence.workout)},
     {label: dict.location, value: locationLabel},
     {label: dict.capacity, value: occurrence.max_capacity},
     {label: templatesDict.table.price, value: `${occurrence.price} ₴`},

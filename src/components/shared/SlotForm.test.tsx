@@ -1,7 +1,7 @@
 import {redirect} from 'next/navigation';
 import React from 'react';
 
-import {fireEvent, render, screen, waitFor} from '@testing-library/react';
+import {fireEvent, screen, waitFor} from '@testing-library/react';
 import {toast} from 'sonner';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
@@ -9,15 +9,12 @@ import {CLUB_LOCATION} from '@/constants/locations';
 
 import type {CreateSlotInput} from '@/lib/validators/slots';
 
-import {DictionaryProvider} from '@/providers/dictionaryProvider';
-
 import {createSlotAction, editSlotAction} from '@/actions/adminSlots';
-
-import en from '@/locales/generated/en.json';
 
 import {SlotForm} from './SlotForm';
 
 import {RedirectCatcher} from '@/testing/RedirectCatcher';
+import {renderWithDictionary} from '@/testing/renderWithDictionary';
 
 vi.mock('@/actions/adminSlots', () => ({createSlotAction: vi.fn(), editSlotAction: vi.fn()}));
 vi.mock('sonner', () => ({
@@ -38,7 +35,7 @@ const SLOT: CreateSlotInput = {
   cancellation_deadline_hours: 0
 };
 
-const WORKOUT_TYPES = [{id: SLOT.workout_type_id, title: 'MFR', duration_minutes: 45, default_price: 300}];
+const WORKOUT_TYPES = [{id: SLOT.workout_type_id, title: 'mfr', duration_minutes: 45, default_price: 300}];
 
 const onSuccess = vi.fn();
 
@@ -53,18 +50,16 @@ async function pick(testId: string, option: string) {
 }
 
 function renderForm({slotId, slot}: {slotId?: string; slot?: CreateSlotInput}) {
-  render(
-    <DictionaryProvider dict={en}>
-      <RedirectCatcher>
-        <SlotForm
-          workoutTypes={WORKOUT_TYPES}
-          locationOptions={[]}
-          slotId={slotId}
-          initialData={slot}
-          onSuccess={onSuccess}
-        />
-      </RedirectCatcher>
-    </DictionaryProvider>
+  renderWithDictionary(
+    <RedirectCatcher>
+      <SlotForm
+        workoutTypes={WORKOUT_TYPES}
+        locationOptions={[]}
+        slotId={slotId}
+        initialData={slot}
+        onSuccess={onSuccess}
+      />
+    </RedirectCatcher>
   );
 }
 
@@ -157,6 +152,14 @@ describe('SlotForm', () => {
         slot: {...SLOT, kyiv_start: '2026-07-31T23:45', duration_minutes: 30}
       })
     );
+  });
+
+  it('names the workouts in the list, and the chosen one', async () => {
+    renderForm({});
+
+    await pick('slot-form-workout-type', 'MFR');
+
+    await waitFor(() => expect(screen.getByTestId('slot-form-workout-type')).toHaveTextContent('MFR'));
   });
 
   it("takes a new slot's duration from its workout type", async () => {

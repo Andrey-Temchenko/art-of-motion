@@ -6,8 +6,10 @@ import {Bar, BarChart, CartesianGrid, XAxis, YAxis, Pie, PieChart, Cell, Label} 
 
 import {DATE_FORMATS} from '@/constants/dateFormats';
 
-import {useClientDictionary} from '@/lib/i18n/useClientDictionary';
 import {formatKyivDate, isKyivDate} from '@/lib/utils/kyivTime';
+import {getWorkoutLabel} from '@/lib/utils/workouts';
+
+import {useDictionary} from '@/providers/dictionaryProvider';
 
 import type {DashboardStats} from '@/services/types';
 
@@ -22,11 +24,7 @@ interface OverviewChartsProps {
 const COLORS = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)'];
 
 export function OverviewCharts({bookingsByDay, workoutTypePopularity}: OverviewChartsProps) {
-  const {dict} = useClientDictionary();
-
-  if (!dict) {
-    return null; // Or a skeleton
-  }
+  const dict = useDictionary();
 
   const chartLabel = dict.admin.overviewPage.bookingsChartLabel;
 
@@ -62,7 +60,7 @@ export function OverviewCharts({bookingsByDay, workoutTypePopularity}: OverviewC
         <div className="h-[300px] w-full">
           {!hasBookingData ? (
             <div className="text-muted-foreground flex h-full w-full items-center justify-center text-sm">
-              No booking data yet
+              {dict.admin.overviewPage.noBookingsYet}
             </div>
           ) : bookingsByDay.length === 1 ? (
             <div className="flex h-full w-full flex-col items-center justify-center gap-3">
@@ -111,7 +109,7 @@ export function OverviewCharts({bookingsByDay, workoutTypePopularity}: OverviewC
         <div className="h-[300px] w-full">
           {!hasWorkoutData ? (
             <div className="text-muted-foreground flex h-full w-full items-center justify-center text-sm">
-              No booking data for the selected period
+              {dict.admin.overviewPage.noBookingsInPeriod}
             </div>
           ) : (
             <div className="flex h-full w-full flex-col items-center justify-center gap-8 sm:flex-row">
@@ -122,11 +120,10 @@ export function OverviewCharts({bookingsByDay, workoutTypePopularity}: OverviewC
                       content={({active, payload}) => {
                         if (active && payload && payload.length) {
                           const data = payload[0].payload;
-                          const translatedName = dict.workouts[data.name as keyof typeof dict.workouts] || data.name;
                           const percentage = totalWorkouts > 0 ? Math.round((data.value / totalWorkouts) * 100) : 0;
                           return (
                             <div className="bg-background border-border/50 flex min-w-[140px] flex-col gap-2 rounded-lg border px-4 py-3 text-sm shadow-xl">
-                              <span className="text-foreground font-medium">{translatedName}</span>
+                              <span className="text-foreground font-medium">{getWorkoutLabel(dict, data.workout)}</span>
                               <div className="flex items-center justify-between gap-4">
                                 <span className="text-muted-foreground">
                                   {data.value} {chartLabel.toLowerCase()}
@@ -142,7 +139,7 @@ export function OverviewCharts({bookingsByDay, workoutTypePopularity}: OverviewC
                     <Pie
                       data={workoutTypePopularity}
                       dataKey="value"
-                      nameKey="name"
+                      nameKey="workout"
                       cx="50%"
                       cy="50%"
                       innerRadius={70}
@@ -167,7 +164,7 @@ export function OverviewCharts({bookingsByDay, workoutTypePopularity}: OverviewC
                                   x={viewBox.cx}
                                   y={(viewBox.cy || 0) + 24}
                                   className="fill-muted-foreground text-sm">
-                                  Total
+                                  {dict.admin.overviewPage.totalBookings}
                                 </tspan>
                               </text>
                             );
@@ -181,22 +178,19 @@ export function OverviewCharts({bookingsByDay, workoutTypePopularity}: OverviewC
 
               {/* Custom Legend */}
               <div className="flex w-full flex-1 flex-col justify-center gap-3 sm:w-auto">
-                {workoutTypePopularity.map((entry, index) => {
-                  const translatedName = dict.workouts[entry.name as keyof typeof dict.workouts] || entry.name;
-                  return (
-                    <div key={entry.name} className="flex items-center justify-between gap-4 text-sm">
-                      <div className="flex items-center gap-2">
-                        <div
-                          className="h-3 w-3 shrink-0 rounded-full"
-                          style={{backgroundColor: COLORS[index % COLORS.length]}}
-                        />
-                        <span className="text-foreground font-medium">{translatedName}</span>
-                      </div>
-                      <div className="border-border/60 mx-1 flex-1 border-b border-dotted"></div>
-                      <span className="text-muted-foreground font-mono tabular-nums">{entry.value}</span>
+                {workoutTypePopularity.map((entry, index) => (
+                  <div key={entry.workout} className="flex items-center justify-between gap-4 text-sm">
+                    <div className="flex items-center gap-2">
+                      <div
+                        className="h-3 w-3 shrink-0 rounded-full"
+                        style={{backgroundColor: COLORS[index % COLORS.length]}}
+                      />
+                      <span className="text-foreground font-medium">{getWorkoutLabel(dict, entry.workout)}</span>
                     </div>
-                  );
-                })}
+                    <div className="border-border/60 mx-1 flex-1 border-b border-dotted"></div>
+                    <span className="text-muted-foreground font-mono tabular-nums">{entry.value}</span>
+                  </div>
+                ))}
               </div>
             </div>
           )}

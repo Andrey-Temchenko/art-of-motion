@@ -1,7 +1,7 @@
-import {useClientDictionary} from '@/lib/i18n/useClientDictionary';
+import {useDictionary} from '@/providers/dictionaryProvider';
 
 export function useAuthFormError() {
-  const {dict} = useClientDictionary();
+  const dict = useDictionary();
 
   const getErrorMessage = (message?: string): string | null => {
     if (!message) return null;

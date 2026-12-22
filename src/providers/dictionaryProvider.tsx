@@ -1,38 +1,39 @@
 'use client';
 
 import type {ReactNode} from 'react';
-import React, {createContext, useContext, useState} from 'react';
+import React, {createContext, useContext} from 'react';
 
-import {createStore, useStore} from 'zustand';
+import type {Locale} from '@/lib/i18n/config';
+import type {Dictionary} from '@/lib/i18n/types';
 
-import type {getDictionary} from '@/lib/i18n/getDictionary';
-
-type Dictionary = Awaited<ReturnType<typeof getDictionary>>;
-
-interface DictionaryState {
+interface DictionaryContextValue {
   dict: Dictionary;
+  locale: Locale;
 }
 
-type DictionaryStore = ReturnType<typeof createDictionaryStore>;
+interface DictionaryProviderProps extends DictionaryContextValue {
+  children: ReactNode;
+}
 
-const createDictionaryStore = (dict: Dictionary) => {
-  return createStore<DictionaryState>()(() => ({
-    dict
-  }));
-};
+const DictionaryContext = createContext<DictionaryContextValue | null>(null);
 
-export const DictionaryContext = createContext<DictionaryStore | null>(null);
-
-export function DictionaryProvider({children, dict}: {children: ReactNode; dict: Dictionary}) {
-  const [store] = useState(() => createDictionaryStore(dict));
-
-  return <DictionaryContext.Provider value={store}>{children}</DictionaryContext.Provider>;
+/** Gives client components the texts of the page's language, and the language itself. */
+export function DictionaryProvider({children, dict, locale}: DictionaryProviderProps) {
+  return <DictionaryContext.Provider value={{dict, locale}}>{children}</DictionaryContext.Provider>;
 }
 
 export function useDictionary(): Dictionary {
-  const store = useContext(DictionaryContext);
-  if (!store) {
+  const context = useContext(DictionaryContext);
+  if (!context) {
     throw new Error('useDictionary must be used within a DictionaryProvider');
   }
-  return useStore(store, state => state.dict);
+  return context.dict;
+}
+
+export function useLocale(): Locale {
+  const context = useContext(DictionaryContext);
+  if (!context) {
+    throw new Error('useLocale must be used within a DictionaryProvider');
+  }
+  return context.locale;
 }

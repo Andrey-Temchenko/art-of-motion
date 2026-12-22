@@ -1,6 +1,6 @@
 import React from 'react';
 
-import {fireEvent, render, screen, waitFor} from '@testing-library/react';
+import {fireEvent, screen, waitFor} from '@testing-library/react';
 import {toast} from 'sonner';
 import {beforeEach, describe, it, expect, vi} from 'vitest';
 
@@ -13,8 +13,8 @@ import en from '@/locales/generated/en.json';
 
 import {MyBookingAction} from './MyBookingAction';
 
-// The component reads the locale from the route, as on /en/dashboard/my_bookings.
-vi.mock('next/navigation', () => ({useParams: () => ({locale: 'en'})}));
+import {renderWithDictionary} from '@/testing/renderWithDictionary';
+
 vi.mock('@/actions/clientBookings', () => ({cancelBookingAction: vi.fn()}));
 vi.mock('sonner', () => ({
   toast: {
@@ -27,7 +27,7 @@ const texts = en.dashboardArea.myBookingsPage;
 const BOOKING_ID = '22222222-2222-4222-8222-222222222222';
 
 async function cancel() {
-  render(
+  renderWithDictionary(
     <MyBookingAction bookingId={BOOKING_ID} cancelability={{kind: 'cancellable', until: '2026-12-20T08:00:00.000Z'}} />
   );
   fireEvent.click(screen.getByText(texts.cancelButton));
@@ -70,14 +70,16 @@ describe('MyBookingAction', () => {
   });
 
   it('shows a cancellable booking with its deadline in Kyiv time, and the cancel button', () => {
-    render(<MyBookingAction bookingId="1" cancelability={{kind: 'cancellable', until: '2026-12-20T08:00:00.000Z'}} />);
+    renderWithDictionary(
+      <MyBookingAction bookingId="1" cancelability={{kind: 'cancellable', until: '2026-12-20T08:00:00.000Z'}} />
+    );
 
     expect(screen.getByText('Can be cancelled until 20 December, 10:00')).toBeInTheDocument();
     expect(screen.getByText(texts.cancelButton)).toBeInTheDocument();
   });
 
   it('shows a booking past its deadline as no longer cancellable, with the deadline in hours, and no button', () => {
-    render(<MyBookingAction bookingId="1" cancelability={{kind: 'past_deadline', deadlineHours: 12}} />);
+    renderWithDictionary(<MyBookingAction bookingId="1" cancelability={{kind: 'past_deadline', deadlineHours: 12}} />);
 
     expect(
       screen.getByText('Can no longer be cancelled: cancellation closes 12h before the start')
@@ -86,7 +88,7 @@ describe('MyBookingAction', () => {
   });
 
   it('shows a booking whose slot has begun as started, and no button', () => {
-    render(<MyBookingAction bookingId="1" cancelability={{kind: 'started'}} />);
+    renderWithDictionary(<MyBookingAction bookingId="1" cancelability={{kind: 'started'}} />);
 
     expect(screen.getByText(texts.badges.started)).toBeInTheDocument();
     expect(screen.queryByText(texts.cancelButton)).not.toBeInTheDocument();
@@ -97,7 +99,7 @@ describe('MyBookingAction', () => {
     {by: BOOKING_CANCELLED_BY.ADMIN, text: 'The studio cancelled your booking'},
     {by: BOOKING_CANCELLED_BY.SLOT, text: 'The studio cancelled the workout'}
   ])('tells the client who cancelled a booking cancelled by the $by, and shows no button', ({by, text}) => {
-    render(<MyBookingAction bookingId="1" cancelability={{kind: 'cancelled', by}} />);
+    renderWithDictionary(<MyBookingAction bookingId="1" cancelability={{kind: 'cancelled', by}} />);
 
     expect(screen.getByText(text)).toBeInTheDocument();
     expect(screen.queryByText(texts.cancelButton)).not.toBeInTheDocument();

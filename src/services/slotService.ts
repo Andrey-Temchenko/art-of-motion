@@ -75,7 +75,7 @@ export async function getAdminSlots(now = new Date(), repos = getRepositories())
         max_capacity: slot.max_capacity,
         price: slot.price,
         state: slotStateAt(now, slot),
-        workout_title_key: wt?.title || '',
+        workout: wt?.title || '',
         bookings_count: countConfirmed(slot.bookings)
       };
     });
@@ -113,7 +113,7 @@ export async function getSlotDetails(
       cancellation_deadline_hours: rawSlot.cancellation_deadline_hours,
       state,
       workout_type_id: rawSlot.workout_type_id,
-      workout_title_key: wt?.title || '',
+      workout: wt?.title || '',
       bookings_count: countConfirmed(rawSlot.bookings),
       bookings,
       lost_places: state.kind === 'cancelled' ? bookings.filter(wasCancelledWithSlot) : []

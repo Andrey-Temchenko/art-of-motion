@@ -9,6 +9,7 @@ import {toast} from 'sonner';
 import {DATE_FORMATS} from '@/constants/dateFormats';
 
 import {formatKyivDate} from '@/lib/utils/kyivTime';
+import {getWorkoutLabel} from '@/lib/utils/workouts';
 
 import {useDictionary} from '@/providers/dictionaryProvider';
 
@@ -111,7 +112,7 @@ export function TemplatesTable({templates, workoutTypes, locationOptions}: Templ
 
               return (
                 <tr key={template.id} className="hover:bg-muted/50 transition-colors">
-                  <td className="p-4 font-medium">{template.workout_title_key}</td>
+                  <td className="p-4 font-medium">{getWorkoutLabel(dictionary, template.workout)}</td>
                   <td className="p-4">{locationLabel}</td>
                   <td className="p-4">{daysOfWeek[template.day_of_week.toString()]}</td>
                   <td className="p-4">{template.start_time_local.slice(0, 5)}</td>

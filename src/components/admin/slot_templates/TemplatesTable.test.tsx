@@ -1,24 +1,21 @@
 import {redirect} from 'next/navigation';
 import React from 'react';
 
-import {fireEvent, render, screen, waitFor, within} from '@testing-library/react';
+import {fireEvent, screen, waitFor, within} from '@testing-library/react';
 import {toast} from 'sonner';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
 import {DAY_OF_WEEK} from '@/constants/dayOfWeek';
 import {CLUB_LOCATION} from '@/constants/locations';
 
-import {DictionaryProvider} from '@/providers/dictionaryProvider';
-
 import type {ProcessedSlotTemplate} from '@/services/types';
 
 import {deleteSlotTemplateAction, toggleSlotTemplateActiveAction} from '@/actions/adminSlotTemplates';
 
-import en from '@/locales/generated/en.json';
-
 import {TemplatesTable} from './TemplatesTable';
 
 import {RedirectCatcher} from '@/testing/RedirectCatcher';
+import {renderWithDictionary} from '@/testing/renderWithDictionary';
 
 vi.mock('@/actions/adminSlotTemplates', () => ({
   createSlotTemplateAction: vi.fn(),
@@ -36,7 +33,7 @@ vi.mock('sonner', () => ({
 const TEMPLATE: ProcessedSlotTemplate = {
   id: '22222222-2222-4222-8222-222222222222',
   workout_type_id: '33333333-3333-4333-8333-333333333333',
-  workout_title_key: 'Boxing',
+  workout: 'mfr',
   location: CLUB_LOCATION.ALPHA,
   day_of_week: DAY_OF_WEEK.MONDAY,
   start_time_local: '18:00:00',
@@ -55,12 +52,10 @@ const FAILURES = [
 ];
 
 function renderTable(template = TEMPLATE) {
-  render(
-    <DictionaryProvider dict={en}>
-      <RedirectCatcher>
-        <TemplatesTable templates={[template]} workoutTypes={[]} locationOptions={[]} />
-      </RedirectCatcher>
-    </DictionaryProvider>
+  renderWithDictionary(
+    <RedirectCatcher>
+      <TemplatesTable templates={[template]} workoutTypes={[]} locationOptions={[]} />
+    </RedirectCatcher>
   );
 }
 
@@ -94,6 +89,12 @@ describe('TemplatesTable', () => {
 
     const column = screen.getAllByRole('columnheader').findIndex(header => header.textContent === 'Period');
     expect(screen.getAllByRole('cell')[column]).toHaveTextContent(period);
+  });
+
+  it('names the workout of a template', () => {
+    renderTable();
+
+    expect(screen.getByRole('cell', {name: 'MFR'})).toBeInTheDocument();
   });
 
   describe('activating and deactivating a template', () => {

@@ -11,6 +11,7 @@ import {getDictionary} from '@/lib/i18n/getDictionary';
 import {requireRole} from '@/lib/supabase/session';
 import {formatKyivMoment} from '@/lib/utils/kyivTime';
 import {getLocationLabel} from '@/lib/utils/locations';
+import {getWorkoutLabel} from '@/lib/utils/workouts';
 
 import {getAdminSlots} from '@/services/slotService';
 import {getWorkoutTypes} from '@/services/workoutTypeService';
@@ -27,12 +28,6 @@ export default async function AdminSlotsPage(props: {params: Promise<{locale: Lo
   const workoutTypes = await getWorkoutTypes();
   const slots = await getAdminSlots();
 
-  // Map workout types with localized title
-  const localizedWorkoutTypes = workoutTypes.map(wt => ({
-    ...wt,
-    title: (dict.workouts as Record<string, string>)[wt.title] || wt.title
-  }));
-
   const locationOptions = CLUB_LOCATION_VALUES.map(loc => ({
     value: loc,
     label: getLocationLabel(dict, loc)
@@ -45,7 +40,7 @@ export default async function AdminSlotsPage(props: {params: Promise<{locale: Lo
           <h1 className="text-3xl font-bold tracking-tight">{dict.admin.slotsPage.title}</h1>
           <p className="text-muted-foreground">{dict.admin.slotsPage.subtitle}</p>
         </div>
-        <CreateSlotDialog workoutTypes={localizedWorkoutTypes} locationOptions={locationOptions} />
+        <CreateSlotDialog workoutTypes={workoutTypes} locationOptions={locationOptions} />
       </div>
 
       <div className="space-y-4">
@@ -70,9 +65,6 @@ export default async function AdminSlotsPage(props: {params: Promise<{locale: Lo
                 </tr>
               ) : (
                 slots.map(slot => {
-                  const localizedWtTitle =
-                    (dict.workouts as Record<string, string>)[slot.workout_title_key] || slot.workout_title_key;
-
                   const locationLabel = getLocationLabel(dict, slot.location);
 
                   return (
@@ -85,7 +77,7 @@ export default async function AdminSlotsPage(props: {params: Promise<{locale: Lo
                           {formatKyivMoment(slot.end_time, DATE_FORMATS.TIME_ONLY, locale)}
                         </Link>
                       </td>
-                      <td className="px-4 py-3">{localizedWtTitle}</td>
+                      <td className="px-4 py-3">{getWorkoutLabel(dict, slot.workout)}</td>
                       <td className="px-4 py-3">{locationLabel}</td>
                       <td className="px-4 py-3">
                         {slot.bookings_count} / {slot.max_capacity}

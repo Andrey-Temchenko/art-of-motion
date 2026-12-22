@@ -12,6 +12,7 @@ import type {ClubLocationType} from '@/constants/locations';
 import {CLUB_LOCATION_VALUES} from '@/constants/locations';
 
 import {toKyivDate} from '@/lib/utils/kyivTime';
+import {getWorkoutLabel} from '@/lib/utils/workouts';
 import type {SlotTemplateInput} from '@/lib/validators/slotTemplates';
 import {slotTemplateSchema} from '@/lib/validators/slotTemplates';
 
@@ -66,6 +67,7 @@ export function TemplateForm({workoutTypes, locationOptions, templateId, initial
   });
 
   const watchWorkoutTypeId = useWatch({control: form.control, name: 'workout_type_id'});
+  const chosenWorkoutType = workoutTypes.find(wt => wt.id === watchWorkoutTypeId);
   const watchLocation = useWatch({control: form.control, name: 'location'});
   const watchDayOfWeek = useWatch({control: form.control, name: 'day_of_week'});
   const watchStartDate = useWatch({control: form.control, name: 'recurrence_start_date'});
@@ -120,18 +122,13 @@ export function TemplateForm({workoutTypes, locationOptions, templateId, initial
           <Select value={watchWorkoutTypeId || ''} onValueChange={v => v && handleWorkoutTypeChange(v as string)}>
             <SelectTrigger className="w-full">
               <SelectValue placeholder={dict.selectWorkout}>
-                {watchWorkoutTypeId
-                  ? (() => {
-                      const wt = workoutTypes.find(w => w.id === watchWorkoutTypeId);
-                      return wt ? wt.title : undefined;
-                    })()
-                  : undefined}
+                {chosenWorkoutType && getWorkoutLabel(dictionary, chosenWorkoutType.title)}
               </SelectValue>
             </SelectTrigger>
             <SelectContent>
               {workoutTypes.map(wt => (
                 <SelectItem key={wt.id} value={wt.id}>
-                  {wt.title}
+                  {getWorkoutLabel(dictionary, wt.title)}
                 </SelectItem>
               ))}
             </SelectContent>

@@ -162,6 +162,23 @@ const eslintConfig = defineConfig([
     }
   },
   {
+    files: SCRIPT_FILES,
+    ignores: [
+      // The server's dictionary loader.
+      'src/lib/i18n/getDictionary.ts',
+      // The last-resort error page replaces the root layout, and the dictionary provider with it.
+      'src/app/global-error.tsx',
+      // May import the Russian file: the messages are in Russian for every client, and the loader is `server-only`,
+      // which throws in the tests that run the services.
+      'src/lib/telegram/messages.ts',
+      '**/*.{test,spec}.{ts,tsx}',
+      'src/testing/**'
+    ],
+    rules: {
+      'local/no-generated-locale-import': 'error'
+    }
+  },
+  {
     files: ['locales/dictionary.json'],
     language: 'json/json',
     plugins: {json, local},

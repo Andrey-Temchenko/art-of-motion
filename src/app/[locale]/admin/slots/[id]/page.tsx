@@ -10,6 +10,7 @@ import {getDictionary} from '@/lib/i18n/getDictionary';
 import {requireRole} from '@/lib/supabase/session';
 import {formatKyivMoment} from '@/lib/utils/kyivTime';
 import {getLocationLabel} from '@/lib/utils/locations';
+import {getWorkoutLabel} from '@/lib/utils/workouts';
 
 import {getSlotDetails} from '@/services/slotService';
 import {getWorkoutTypes} from '@/services/workoutTypeService';
@@ -37,19 +38,11 @@ export default async function SlotDetailsPage({params}: SlotDetailsPageProps) {
   const dict = await getDictionary(locale);
   const t = dict.admin.slotDetailsPage;
 
-  const tWorkouts = dict.workouts as Record<string, string>;
-
   const [slotDetails, workoutTypes] = await Promise.all([getSlotDetails(id), getWorkoutTypes()]);
 
   if (!slotDetails) {
     notFound();
   }
-
-  // Map workout types with localized title
-  const localizedWorkoutTypes = workoutTypes.map(wt => ({
-    ...wt,
-    title: tWorkouts[wt.title] || wt.title
-  }));
 
   const locationOptions = CLUB_LOCATION_VALUES.map(loc => ({
     value: loc,
@@ -57,10 +50,6 @@ export default async function SlotDetailsPage({params}: SlotDetailsPageProps) {
   }));
 
   const formattedDate = formatKyivMoment(slotDetails.start_time, DATE_FORMATS.DATETIME_MEDIUM, locale);
-
-  const workoutName = slotDetails.workout_title_key
-    ? tWorkouts[slotDetails.workout_title_key] || slotDetails.workout_title_key
-    : '';
 
   const locationLabel = getLocationLabel(dict, slotDetails.location);
 
@@ -74,7 +63,7 @@ export default async function SlotDetailsPage({params}: SlotDetailsPageProps) {
 
         {slotDetails.state.kind !== 'cancelled' && (
           <div className="flex items-center gap-2">
-            <EditSlotDialog slot={slotDetails} workoutTypes={localizedWorkoutTypes} locationOptions={locationOptions} />
+            <EditSlotDialog slot={slotDetails} workoutTypes={workoutTypes} locationOptions={locationOptions} />
             {slotDetails.state.kind !== 'started' && <CancelSlotButton slotId={slotDetails.id} />}
           </div>
         )}
@@ -83,7 +72,7 @@ export default async function SlotDetailsPage({params}: SlotDetailsPageProps) {
       <div className="grid gap-4 md:grid-cols-2">
         <div className="bg-card text-card-foreground space-y-4 rounded-xl border p-6 shadow">
           <div className="flex items-center justify-between">
-            <h2 className="text-xl font-semibold">{workoutName}</h2>
+            <h2 className="text-xl font-semibold">{getWorkoutLabel(dict, slotDetails.workout)}</h2>
             <SlotStateBadge state={slotDetails.state} dict={dict} />
           </div>
           <div className="text-muted-foreground grid gap-1 text-sm">
