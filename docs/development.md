@@ -93,7 +93,7 @@ Production has its own copy, the password reset template on the [Email Templates
 
 - With Supabase's default link (`{{ .ConfirmationURL }}`) the reset still works, but only in the browser that asked for it.
 - `{{ .RedirectTo }}` is the callback address the app passes. Supabase replaces it with the Site URL when the address is not in the Redirect URLs list, and the link breaks. So every site address that sends reset emails must be in that list.
-- A free Supabase project created after 3 June 2026 can change its templates only with its own SMTP provider.
+- A Supabase project created on or after 3 June 2026 can change its templates only on a paid plan or with its own SMTP provider.
 
 The emails of the local stack are at <http://127.0.0.1:54324>. The end-to-end test reads them there, or at `MAILPIT_URL` when it is set.
 
