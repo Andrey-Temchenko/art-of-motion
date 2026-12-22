@@ -1,3 +1,5 @@
+import {getImportPath} from './importPath.mjs';
+
 /**
  * Reports an import of a generated language file ('@/locales/generated/ru.json'): static, dynamic or a re-export.
  * A client component that imports one puts that whole language into the browser's JavaScript. The source,
@@ -5,25 +7,6 @@
  */
 
 const LANGUAGE_FILES = /(?:^|\/)locales\/(?:generated(?:\/|$)|dictionary\.json$)/;
-
-/**
- * The path an import names; where the path is put together from parts, the parts that are fixed.
- *
- * @param {import('estree').Node | null | undefined} source
- * @returns {string}
- */
-function getImportPath(source) {
-  switch (source?.type) {
-    case 'Literal':
-      return String(source.value);
-    case 'TemplateLiteral':
-      return source.quasis.map(quasi => quasi.value.cooked ?? '').join('');
-    case 'BinaryExpression':
-      return getImportPath(source.left) + getImportPath(source.right);
-    default:
-      return '';
-  }
-}
 
 /** @type {import('eslint').Rule.RuleModule} */
 export const noGeneratedLocaleImport = {

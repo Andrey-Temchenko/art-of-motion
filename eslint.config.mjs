@@ -110,6 +110,12 @@ const eslintConfig = defineConfig([
         {
           selector: "MemberExpression[object.name='React'][property.name=/^use[A-Z]/]",
           message: "Import hooks by name (`import {useState} from 'react'`) instead of calling `React.useX`."
+        },
+        {
+          selector:
+            ':matches(TSAsExpression, TSTypeAssertion) > :matches(TSAsExpression, TSTypeAssertion).expression > TSUnknownKeyword.typeAnnotation',
+          message:
+            'Do not cast through `unknown`: it turns type checking off. Fix the type at its source; type query results with the generated types and `QueryData<typeof query>`.'
         }
       ]
     }
@@ -176,6 +182,24 @@ const eslintConfig = defineConfig([
     ],
     rules: {
       'local/no-generated-locale-import': 'error'
+    }
+  },
+  {
+    files: ['src/**'],
+    ignores: [
+      'src/services/**',
+      'src/repositories/**',
+      // Reads the profile of the signed-in person for the access checks.
+      'src/lib/supabase/session.ts'
+    ],
+    rules: {
+      'local/no-repository-import': 'error'
+    }
+  },
+  {
+    files: ['src/**'],
+    rules: {
+      'local/no-palette-color': 'error'
     }
   },
   {

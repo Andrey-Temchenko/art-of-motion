@@ -48,7 +48,7 @@ Use the `new-server-action` skill to add an action or a failure code.
 
 - Change the schema only through a migration, with the `add-migration` skill. A person applies migrations to production.
 - `src/types/database.types.ts` is generated from the local database: `npm run types:generate`, never by hand.
-- Type query results with the generated types, and joins with `QueryData<typeof query>`. Never use `as unknown as Type`.
+- Type query results with the generated types, and joins with `QueryData<typeof query>`.
 - Take enum values from `src/constants/` (`CLUB_LOCATION`, `SLOT_STATUS`), never as string literals. A new database enum gets its own file there.
 
 ## Where Values Live
@@ -57,7 +57,7 @@ Use the `new-server-action` skill to add an action or a failure code.
 - **Routes**: `ROUTES` and its helpers (`buildRoute`, `getDefaultDashboardRoute`) in `src/config/navigation.ts`. Never write a path in a component.
 - **External links and site-wide settings**: `src/config/`, typed.
 - **Environment variables**: declared in `src/env.ts`, in the server or the client (`NEXT_PUBLIC_*`) schema, and read from its `env` object.
-- **Design tokens**: `@theme inline` in `src/app/globals.css`; there is no `tailwind.config.ts`. Use the semantic tokens (`text-brand-strength`, `text-destructive`, `text-h1`), not palette colors such as `text-red-500`.
+- **Design tokens**: `@theme inline` in `src/app/globals.css`; there is no `tailwind.config.ts`. Use the semantic tokens (`text-brand-strength`, `text-destructive`, `text-h1`).
 - **Page metadata**: the `Metadata` API and the metadata files in `src/app/`, never `<meta>` or `<link>` tags.
 
 ## UI

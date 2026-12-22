@@ -245,3 +245,111 @@ describe('eslint config: language files', () => {
     expect(await lint(code, 'src/lib/i18n/types.ts')).toEqual([]);
   });
 });
+
+describe('eslint config: casts through unknown', () => {
+  it.each(['src/lib/example.ts', 'src/lib/example.test.ts', 'supabase/tests/example.test.ts', 'scripts/example.ts'])(
+    'reports `as unknown as` in %s',
+    async filePath => {
+      const code = 'export const count = (value: string): number => value as unknown as number;\n';
+
+      expect(await lint(code, filePath)).toEqual(['no-restricted-syntax']);
+    }
+  );
+
+  it('reports the same cast in angle brackets', async () => {
+    const code = 'export const count = (value: string): number => <number>(<unknown>value);\n';
+
+    expect(await lint(code, 'src/lib/example.ts')).toEqual(['no-restricted-syntax']);
+  });
+
+  it('allows a single cast', async () => {
+    const code =
+      'export const hide = (value: string): unknown => value as unknown;\nexport const show = (value: unknown): string => value as string;\n';
+
+    expect(await lint(code, 'src/lib/example.ts')).toEqual([]);
+  });
+});
+
+describe('eslint config: repository imports', () => {
+  const importsRegistry =
+    "import {getRepositories} from '@/repositories';\n\nexport const load = () => getRepositories();\n";
+
+  it.each([
+    'src/app/[locale]/admin/page.tsx',
+    'src/components/Example.tsx',
+    'src/actions/example.ts',
+    'src/hooks/useExample.ts',
+    'src/lib/example.ts'
+  ])('reports the registry in %s', async filePath => {
+    expect(await lint(importsRegistry, filePath)).toEqual(['local/no-repository-import']);
+  });
+
+  it.each([
+    [
+      'a type import',
+      "import type {RawBookingData} from '@/repositories/types';\n\nexport type Row = RawBookingData;\n"
+    ],
+    [
+      'an import by a relative path',
+      "import {getRepositories} from '../repositories';\n\nexport const load = () => getRepositories();\n"
+    ],
+    ['a dynamic import', "export const load = () => import('@/repositories');\n"],
+    ['a re-export', "export {getRepositories} from '@/repositories';\n"]
+  ])('reports %s', async (_form, code) => {
+    expect(await lint(code, 'src/actions/example.ts')).toEqual(['local/no-repository-import']);
+  });
+
+  it.each([
+    'src/services/example.ts',
+    'src/services/example.test.ts',
+    'src/repositories/example.ts',
+    'src/lib/supabase/session.ts',
+    'supabase/tests/example.test.ts'
+  ])('allows the registry in %s', async filePath => {
+    expect(await lint(importsRegistry, filePath)).toEqual([]);
+  });
+
+  it('keeps the ban on date-fns formatters in the same files', async () => {
+    const code =
+      "import {format} from 'date-fns';\n\nimport {getRepositories} from '@/repositories';\n\nexport const load = () => format(getRepositories(), FORMAT);\n";
+
+    expect((await lint(code, 'src/actions/example.ts')).sort()).toEqual([
+      'local/no-repository-import',
+      'no-restricted-imports'
+    ]);
+  });
+});
+
+describe('eslint config: palette colors', () => {
+  it.each([
+    'text-red-500',
+    'flex bg-gray-50 p-4',
+    'dark:hover:bg-emerald-950/20',
+    '!border-t-taupe-300',
+    'bg-[var(--color-red-500)]'
+  ])('reports the class %s', async classes => {
+    const code = `export const Box = (): React.ReactNode => <div className="${classes}" />;\n`;
+
+    expect(await lint(code, 'src/components/Example.tsx')).toEqual(['local/no-palette-color']);
+  });
+
+  it.each([
+    ['a constant', "export const COLOR = {error: 'text-red-500'};\n"],
+    ['a template literal', 'export const color = (size: string): string => `text-red-500 ${size}`;\n']
+  ])('reports a palette color in %s', async (_place, code) => {
+    expect(await lint(code, 'src/components/Example.tsx')).toEqual(['local/no-palette-color']);
+  });
+
+  it('reports a palette color in a Shadcn component', async () => {
+    expect(await lint("export const color = 'text-red-500';\n", 'src/components/ui/example.tsx')).toEqual([
+      'local/no-palette-color'
+    ]);
+  });
+
+  it.each(['text-destructive', 'bg-brand-mfr/90 text-white', 'bg-black/50', 'bg-[#111111]', 'duration-500 z-50'])(
+    'allows the classes %s',
+    async classes => {
+      expect(await lint(`export const color = '${classes}';\n`, 'src/components/Example.tsx')).toEqual([]);
+    }
+  );
+});
