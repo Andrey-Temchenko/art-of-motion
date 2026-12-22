@@ -107,7 +107,7 @@ The emails of the local stack are at <http://127.0.0.1:54324>. The end-to-end te
 
 All three checks block merging into `main`.
 
-`.github/workflows/dbTypesDrift.yml` runs every night, on each push to `main` and on demand. It compares `src/types/database.types.ts` with the production schema (`npm run types:check:prod`). Red means the migrations and production differ: either a migration on `main` is not applied to production yet, or production was changed outside the migrations. It needs the `SUPABASE_ACCESS_TOKEN` secret and the `SUPABASE_PROJECT_REF` variable.
+`.github/workflows/dbTypesDrift.yml` runs every night, on each push to `main` and on demand. It compares `src/types/database.types.ts` with the production schema (`npm run types:check:prod`). Red means the migrations and production differ: a migration on `main` is not applied to production, a release has applied its migrations but is not merged yet, or production was changed outside the migrations. It needs the `SUPABASE_ACCESS_TOKEN` secret and the `SUPABASE_PROJECT_REF` variable.
 
 ### Setting up CI secrets and branch protection
 
@@ -123,14 +123,9 @@ It needs the GitHub CLI (`gh`) logged in as a repository admin, and green `verif
 
 - Work happens on a feature branch, merged into `integration` through a pull request (rebase merge).
 - `main` is production: Vercel deploys every commit on `main`. It is protected: changes arrive only through a pull request, the `verify`, `build` and `e2e` checks must pass, admins included, and force pushes are blocked.
-- **Releasing**: open a pull request from `integration` into `main` and merge it with **Create a merge commit**. Rebase and squash merges rewrite the commits, so `main` and `integration` would diverge and the next release would conflict.
-- **After the release**: fast-forward `integration` to `main`, so both branches point to the release merge commit again. This is a plain push, not a force push: git rejects it if `integration` has commits that are not on `main`.
-  ```bash
-  git fetch origin
-  git push origin origin/main:integration
-  ```
+- **Releasing**: run `/release` in Claude Code, or follow its steps by hand: [`.claude/skills/release/SKILL.md`](../.claude/skills/release/SKILL.md). A release is a pull request from `integration` into `main`, merged with **Create a merge commit**: rebase and squash merges rewrite the commits, so the branches would diverge and the next release would conflict.
 - `git log --first-parent main` lists the releases, one merge commit each.
-- **Migrations**: after a release that contains migrations, apply them to production (`npx supabase db push --linked --dry-run`, then without `--dry-run`). Until then the production types check stays red.
+- **Migrations** reach production before the merge, because the new code may need them as soon as it is deployed. So the code already in production must work with them.
 
 ## Common Commands
 
