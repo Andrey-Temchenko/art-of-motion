@@ -72,7 +72,7 @@ export default async function AdminSlotsPage(props: {params: Promise<{locale: Lo
                       <td className="px-4 py-3 font-medium">
                         <Link
                           href={buildRoute(locale, `${ROUTES.ADMIN.SLOTS}/${slot.id}`)}
-                          className="text-blue-600 hover:underline">
+                          className="text-primary hover:underline">
                           {formatKyivMoment(slot.start_time, DATE_FORMATS.DATETIME_MEDIUM, locale)} -{' '}
                           {formatKyivMoment(slot.end_time, DATE_FORMATS.TIME_ONLY, locale)}
                         </Link>

@@ -149,7 +149,7 @@ export function SlotForm({workoutTypes, locationOptions, slotId, initialData, fi
             </SelectContent>
           </Select>
           {form.formState.errors.workout_type_id && (
-            <p className="text-sm text-red-500">{form.formState.errors.workout_type_id.message}</p>
+            <p className="text-destructive text-sm">{form.formState.errors.workout_type_id.message}</p>
           )}
         </div>
 
@@ -173,7 +173,7 @@ export function SlotForm({workoutTypes, locationOptions, slotId, initialData, fi
             </SelectContent>
           </Select>
           {form.formState.errors.location && (
-            <p className="text-sm text-red-500">{form.formState.errors.location.message}</p>
+            <p className="text-destructive text-sm">{form.formState.errors.location.message}</p>
           )}
         </div>
 
@@ -221,7 +221,7 @@ export function SlotForm({workoutTypes, locationOptions, slotId, initialData, fi
                 </Select>
               </div>
             </div>
-            {form.formState.errors.kyiv_start && <p className="text-sm text-red-500">{dict.dateRequired}</p>}
+            {form.formState.errors.kyiv_start && <p className="text-destructive text-sm">{dict.dateRequired}</p>}
           </div>
         )}
         {/* Duration */}
@@ -233,7 +233,7 @@ export function SlotForm({workoutTypes, locationOptions, slotId, initialData, fi
             min={1}
             {...form.register('duration_minutes', {valueAsNumber: true})}
           />
-          {form.formState.errors.duration_minutes && <p className="text-sm text-red-500">{dict.durationInvalid}</p>}
+          {form.formState.errors.duration_minutes && <p className="text-destructive text-sm">{dict.durationInvalid}</p>}
         </div>
 
         {/* Capacity */}
@@ -246,7 +246,7 @@ export function SlotForm({workoutTypes, locationOptions, slotId, initialData, fi
             {...form.register('max_capacity', {valueAsNumber: true})}
           />
           {form.formState.errors.max_capacity && (
-            <p className="text-sm text-red-500">{form.formState.errors.max_capacity.message}</p>
+            <p className="text-destructive text-sm">{form.formState.errors.max_capacity.message}</p>
           )}
         </div>
 
@@ -254,7 +254,9 @@ export function SlotForm({workoutTypes, locationOptions, slotId, initialData, fi
         <div className="space-y-2">
           <Label>{dict.price}</Label>
           <Input type="number" min={0} step="0.01" {...form.register('price', {valueAsNumber: true})} />
-          {form.formState.errors.price && <p className="text-sm text-red-500">{form.formState.errors.price.message}</p>}
+          {form.formState.errors.price && (
+            <p className="text-destructive text-sm">{form.formState.errors.price.message}</p>
+          )}
         </div>
 
         {/* Cancellation Deadline */}
@@ -267,7 +269,7 @@ export function SlotForm({workoutTypes, locationOptions, slotId, initialData, fi
             {...form.register('cancellation_deadline_hours', {valueAsNumber: true})}
           />
           {form.formState.errors.cancellation_deadline_hours && (
-            <p className="text-sm text-red-500">{dict.cancellationDeadlineInvalid}</p>
+            <p className="text-destructive text-sm">{dict.cancellationDeadlineInvalid}</p>
           )}
         </div>
       </div>

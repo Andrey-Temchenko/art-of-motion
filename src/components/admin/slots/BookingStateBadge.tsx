@@ -16,8 +16,8 @@ export function BookingStateBadge({state, dict}: BookingStateBadgeProps) {
 
   switch (state.kind) {
     case 'confirmed':
-      return <Badge className="bg-green-100 text-green-700">{texts.confirmed}</Badge>;
+      return <Badge variant="success">{texts.confirmed}</Badge>;
     case 'cancelled':
-      return <Badge className="bg-gray-100 text-gray-700">{texts.cancelledBy[state.by]}</Badge>;
+      return <Badge variant="secondary">{texts.cancelledBy[state.by]}</Badge>;
   }
 }
