@@ -34,7 +34,7 @@ This document outlines the essential steps for local development and running tes
 
 All project architectural guidelines, naming conventions, styling rules (Tailwind v4), and i18n instructions are documented in the **[`AGENTS.md`](../AGENTS.md)** file at the root of the project.
 
-It serves as the single source of truth for both human developers and AI assistants. Please read it before making structural changes.
+It serves as the single source of truth for both human developers and AI assistants. Please read it before making structural changes. Claude Code also loads [`.claude/rules/react.md`](../.claude/rules/react.md), short advice on React, when it opens a `.tsx` file.
 
 ## Testing
 
@@ -57,16 +57,16 @@ Run against the local Supabase stack (`supabase/tests/`). **Requires the local S
 npm run test:db
 ```
 
-The rules of the services, RLS policies, triggers and SQL functions are tested here, through the services, under a real person's session. Shared helpers in `supabase/tests/helpers.ts` give the sessions (the seeded client and admin, a visitor, the service role), `actAs` to choose who the services work as, slots, bookings and the cleanup.
+The rules of the services, RLS policies, triggers and SQL functions are tested here, through the services, under a real person's session. Shared helpers in `supabase/tests/helpers.ts` give the sessions (the seeded client and admin, a visitor, the service role), `actAs` to choose who the services work as, slots, bookings and the cleanup. Setup that several files repeat goes there; a test file keeps its cases and thin wrappers with its own defaults.
 
 `npm run verify` does not run these tests: run `npm run test:db` after changing a service, a policy, a trigger or an SQL function. The seeded slots are placed relative to the moment of `supabase db reset`, so on a database reset a day or more ago a test can meet one of them; reset it and run again.
 
 ### Which Kind of Test
 
-- **Database test**: any rule of a service, an RLS policy, a trigger or an SQL function.
-- **Unit test with the fake repositories** (`createMockRepositories` in `src/repositories/mockRepositories.ts`): only what the database cannot produce on demand: a lost connection, a write that another request overtakes between the check and the write, data that a constraint forbids, and the errors of Supabase Auth. The Supabase query chain is never imitated.
+- **Database test**: any rule of a service, an RLS policy, a trigger or an SQL function. Each rule is tested once, through the service. Where the app has no service for an attempt (a client changing their own role), the test writes through that person's own session.
+- **Unit test with the fake repositories** (`createMockRepositories` in `src/repositories/mockRepositories.ts`): only what the database cannot produce on demand: a lost connection, a write that another request overtakes between the check and the write, data that a constraint forbids, and the errors of Supabase Auth. The Supabase query chain (`from().select().eq()`) is never imitated: such a test breaks on a rewrite and stays green on a wrong policy.
 - **Unit test**: components, validators, helpers and other code that does not reach the database.
-- **End-to-end test**: what a person does through the real pages.
+- **End-to-end test**: what a person does through the real pages. It starts signed in, with the state that `e2e/auth.setup.ts` saves, instead of signing in through the page.
 
 ### End-to-End (E2E) Tests
 
