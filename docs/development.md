@@ -81,6 +81,22 @@ npm run test:e2e:ui    # Run with UI
 
 Both commands reset the local database first. `e2e/client-booking.spec.ts` can also be repeated without a reset (`npx playwright test client-booking`), but only within two hours of the last reset: one of its tests books the seeded slot that starts two hours after it.
 
+## Password Reset Email
+
+The reset link carries a `token_hash`, which the auth callback verifies on the server, so the link works in any browser. The link comes from the email template `supabase/templates/recovery.html`. `supabase/config.toml` applies it to the local stack only; after a change to either file, restart the stack (`npx supabase stop`, then `npx supabase start`).
+
+Production has its own copy, the password reset template on the [Email Templates](https://supabase.com/dashboard/project/_/auth/templates) page of the Supabase Dashboard. Deploy the app first, then change the link there to the one in the template file:
+
+```html
+<a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}">Reset password</a>
+```
+
+- With Supabase's default link (`{{ .ConfirmationURL }}`) the reset still works, but only in the browser that asked for it.
+- `{{ .RedirectTo }}` is the callback address the app passes. Supabase replaces it with the Site URL when the address is not in the Redirect URLs list, and the link breaks. So every site address that sends reset emails must be in that list.
+- A Supabase project created on or after 3 June 2026 can change its templates only on a paid plan or with its own SMTP provider.
+
+The emails of the local stack are at <http://127.0.0.1:54324>. The end-to-end test reads them there, or at `MAILPIT_URL` when it is set.
+
 ## Continuous Integration
 
 `.github/workflows/ci.yml` runs on every pull request and on pushes to `integration` and `main`:
@@ -91,7 +107,7 @@ Both commands reset the local database first. `e2e/client-booking.spec.ts` can a
 
 All three checks block merging into `main`.
 
-`.github/workflows/dbTypesDrift.yml` runs every night, on each push to `main` and on demand. It compares `src/types/database.types.ts` with the production schema (`npm run types:check:prod`). Red means the migrations and production differ: either a migration on `main` is not applied to production yet, or production was changed outside the migrations. It needs the `SUPABASE_ACCESS_TOKEN` secret and the `SUPABASE_PROJECT_REF` variable.
+`.github/workflows/dbTypesDrift.yml` runs every night, on each push to `main` and on demand. It compares `src/types/database.types.ts` with the production schema (`npm run types:check:prod`). Red means the migrations and production differ: a migration on `main` is not applied to production, a release has applied its migrations but is not merged yet, or production was changed outside the migrations. It needs the `SUPABASE_ACCESS_TOKEN` secret and the `SUPABASE_PROJECT_REF` variable.
 
 ### Setting up CI secrets and branch protection
 
@@ -107,14 +123,9 @@ It needs the GitHub CLI (`gh`) logged in as a repository admin, and green `verif
 
 - Work happens on a feature branch, merged into `integration` through a pull request (rebase merge).
 - `main` is production: Vercel deploys every commit on `main`. It is protected: changes arrive only through a pull request, the `verify`, `build` and `e2e` checks must pass, admins included, and force pushes are blocked.
-- **Releasing**: open a pull request from `integration` into `main` and merge it with **Create a merge commit**. Rebase and squash merges rewrite the commits, so `main` and `integration` would diverge and the next release would conflict.
-- **After the release**: fast-forward `integration` to `main`, so both branches point to the release merge commit again. This is a plain push, not a force push: git rejects it if `integration` has commits that are not on `main`.
-  ```bash
-  git fetch origin
-  git push origin origin/main:integration
-  ```
+- **Releasing**: run `/release` in Claude Code, or follow its steps by hand: [`.claude/skills/release/SKILL.md`](../.claude/skills/release/SKILL.md). A release is a pull request from `integration` into `main`, merged with **Create a merge commit**: rebase and squash merges rewrite the commits, so the branches would diverge and the next release would conflict.
 - `git log --first-parent main` lists the releases, one merge commit each.
-- **Migrations**: after a release that contains migrations, apply them to production (`npx supabase db push --linked --dry-run`, then without `--dry-run`). Until then the production types check stays red.
+- **Migrations** reach production before the merge, because the new code may need them as soon as it is deployed. So the code already in production must work with them.
 
 ## Common Commands
 

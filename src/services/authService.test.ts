@@ -135,19 +135,35 @@ describe('authService', () => {
   });
 
   describe('openResetLink', () => {
-    it('opens the session, also while roles cannot be read', async () => {
-      mockRepos.auth.exchangeCode.mockResolvedValue(person('user-1'));
+    it('opens the session with the token, also while roles cannot be read', async () => {
+      mockRepos.auth.verifyResetToken.mockResolvedValue();
       mockRepos.profile.getProfileRoleById.mockRejectedValue(new Error('Database is down'));
 
-      await expect(openResetLink('code-1', mockRepos)).resolves.toBeUndefined();
+      await expect(openResetLink({tokenHash: 'hash-1'}, mockRepos)).resolves.toBeUndefined();
+      expect(mockRepos.auth.verifyResetToken).toHaveBeenCalledExactlyOnceWith('hash-1');
+      expect(mockRepos.auth.exchangeCode).not.toHaveBeenCalled();
+    });
+
+    it('opens the session with a code', async () => {
+      mockRepos.auth.exchangeCode.mockResolvedValue(person('user-1'));
+
+      await expect(openResetLink({code: 'code-1'}, mockRepos)).resolves.toBeUndefined();
       expect(mockRepos.auth.exchangeCode).toHaveBeenCalledExactlyOnceWith('code-1');
+      expect(mockRepos.auth.verifyResetToken).not.toHaveBeenCalled();
+    });
+
+    it('lets the refusal of a token through unchanged', async () => {
+      const error = new AuthApiError('Any text', 403, 'otp_expired');
+      mockRepos.auth.verifyResetToken.mockRejectedValue(error);
+
+      await expect(openResetLink({tokenHash: 'hash-1'}, mockRepos)).rejects.toBe(error);
     });
 
     it('lets the refusal of a code through unchanged', async () => {
       const error = new AuthApiError('Any text', 404, 'flow_state_not_found');
       mockRepos.auth.exchangeCode.mockRejectedValue(error);
 
-      await expect(openResetLink('code-1', mockRepos)).rejects.toBe(error);
+      await expect(openResetLink({code: 'code-1'}, mockRepos)).rejects.toBe(error);
     });
   });
 

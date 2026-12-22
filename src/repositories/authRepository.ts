@@ -37,6 +37,13 @@ export async function exchangeCode(code: string): Promise<User> {
   return data.user;
 }
 
+export async function verifyResetToken(tokenHash: string): Promise<void> {
+  const supabase = await createClient();
+  const {error} = await supabase.auth.verifyOtp({token_hash: tokenHash, type: 'recovery'});
+
+  if (error) throw error;
+}
+
 export async function sendPasswordResetEmail(email: string, returnTo: string): Promise<void> {
   const supabase = await createClient();
   const {error} = await supabase.auth.resetPasswordForEmail(email, {redirectTo: returnTo});

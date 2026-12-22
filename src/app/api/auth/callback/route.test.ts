@@ -88,24 +88,31 @@ describe('auth callback', () => {
 
   describe('a reset link', () => {
     it('opens the new password page, and asks for no role, so a failure to read it does not waste the link', async () => {
-      const address = await open({code: 'code-1', next: '/reset-password/update'}, {'accept-language': 'en'});
+      const address = await open({token_hash: 'hash-1', next: '/reset-password/update'}, {'accept-language': 'en'});
 
       expect(address.href).toBe(`${SITE}/en/reset-password/update`);
-      expect(openResetLink).toHaveBeenCalledExactlyOnceWith('code-1');
+      expect(openResetLink).toHaveBeenCalledExactlyOnceWith({tokenHash: 'hash-1'});
       expect(completeSignIn).not.toHaveBeenCalled();
     });
 
+    it("works with a code as well, which the link from Supabase's own email template brings", async () => {
+      const address = await open({code: 'code-1', next: '/en/reset-password/update'});
+
+      expect(address.href).toBe(`${SITE}/en/reset-password/update`);
+      expect(openResetLink).toHaveBeenCalledExactlyOnceWith({code: 'code-1'});
+    });
+
     it('keeps the language in its address', async () => {
-      const address = await open({code: 'code-1', next: '/ru/reset-password/update'});
+      const address = await open({token_hash: 'hash-1', next: '/ru/reset-password/update'});
 
       expect(address.href).toBe(`${SITE}/ru/reset-password/update`);
     });
 
     it('leads to the page for a new link with the code when it fails, and logs the cause', async () => {
-      const cause = new AuthApiError('Any text', 404, 'flow_state_not_found');
+      const cause = new AuthApiError('Any text', 403, 'otp_expired');
       vi.mocked(openResetLink).mockRejectedValue(cause);
 
-      const address = await open({code: 'code-1', next: '/reset-password/update'}, {'accept-language': 'en'});
+      const address = await open({token_hash: 'hash-1', next: '/reset-password/update'}, {'accept-language': 'en'});
 
       expect(address.href).toBe(`${SITE}/en/reset-password?error=RESET_LINK_INVALID`);
       expect(console.error).toHaveBeenCalledWith(expect.any(String), cause);
@@ -125,6 +132,14 @@ describe('auth callback', () => {
   });
 
   describe('after a failed Google sign-in', () => {
+    it('does not take the token of a reset link for a sign-in', async () => {
+      const address = await open({token_hash: 'hash-1', next: '/en/dashboard'});
+
+      expect(address.pathname).toBe('/en/login');
+      expect(completeSignIn).not.toHaveBeenCalled();
+      expect(openResetLink).not.toHaveBeenCalled();
+    });
+
     it('leads to the sign-in page with the code, in the language the person was reading, and logs the cause', async () => {
       const cause = new AuthApiError('Any text', 404, 'flow_state_not_found');
       vi.mocked(completeSignIn).mockRejectedValue(cause);

@@ -5,7 +5,7 @@ import type {UserRoleType} from '@/constants/roles';
 import {getRepositories} from '@/repositories';
 import type {EmailCredentials, RegistrationData} from '@/repositories/types';
 
-import {DomainError, type DomainErrorCode} from './types';
+import {DomainError, type DomainErrorCode, type ResetLinkKey} from './types';
 
 /** Supabase's error codes that are expected refusals. Its message texts may change, so they are not used. */
 const DOMAIN_ERROR_CODES = new Map<string, DomainErrorCode>([
@@ -48,11 +48,15 @@ export async function completeSignIn(code: string, repos = getRepositories()): P
 }
 
 /**
- * Opens the session for the code in a reset link. A code works once, so this reads nothing else: a failure
- * after the code is spent would cost the person their link.
+ * Opens the session for the key in a reset link. A key works once, so this reads nothing else: a failure
+ * after the key is spent would cost the person their link.
  */
-export async function openResetLink(code: string, repos = getRepositories()): Promise<void> {
-  await repos.auth.exchangeCode(code);
+export async function openResetLink(key: ResetLinkKey, repos = getRepositories()): Promise<void> {
+  if ('tokenHash' in key) {
+    await repos.auth.verifyResetToken(key.tokenHash);
+  } else {
+    await repos.auth.exchangeCode(key.code);
+  }
 }
 
 /**
