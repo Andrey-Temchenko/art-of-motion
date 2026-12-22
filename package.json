@@ -1,6 +1,6 @@
 {
   "name": "art-of-motion",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "scripts": {
     "postinstall": "tsx scripts/split-locales.ts",
@@ -84,7 +84,7 @@
     "prettier-plugin-tailwindcss": "0.8.1",
     "stylelint": "17.14.1",
     "stylelint-config-standard": "40.0.0",
-    "supabase": "2.119.0",
+    "supabase": "3.7.0",
     "tailwindcss": "4.3.3",
     "tsx": "4.23.15",
     "typescript": "5.9.3",

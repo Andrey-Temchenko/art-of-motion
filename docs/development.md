@@ -124,8 +124,32 @@ It needs the GitHub CLI (`gh`) logged in as a repository admin, and green `verif
 - Work happens on a feature branch, merged into `integration` through a pull request (rebase merge).
 - `main` is production: Vercel deploys every commit on `main`. It is protected: changes arrive only through a pull request, the `verify`, `build` and `e2e` checks must pass, admins included, and force pushes are blocked.
 - **Releasing**: run `/release` in Claude Code, or follow its steps by hand: [`.claude/skills/release/SKILL.md`](../.claude/skills/release/SKILL.md). A release is a pull request from `integration` into `main`, merged with **Create a merge commit**: rebase and squash merges rewrite the commits, so the branches would diverge and the next release would conflict.
-- `git log --first-parent main` lists the releases, one merge commit each.
+- `git log --first-parent main` lists the releases, one merge commit each. From v1.0.0 on, each one that passed the production check also has a `vX.Y.Z` tag and a [GitHub Release](https://github.com/Andrey-Temchenko/art-of-motion/releases); older releases have neither.
+- **Versions**: the commits since the last `v*` tag decide the number. `!` after the type or `BREAKING CHANGE` raises the major version, `feat` the minor, anything else the patch. The first version is 1.0.0. The tag is what counts, not `version` in `package.json`: after an aborted release the number is worked out again from the last tag, so it is not raised twice.
 - **Migrations** reach production before the merge, because the new code may need them as soon as it is deployed. So the code already in production must work with them.
+
+### Releasing by hand
+
+The skill file has the details and the commands of each step. In short:
+
+1. Check that CI is green on `integration` and that `main` has no commits that `integration` lacks. Compare the new migrations with production.
+2. Work out the version from `git log <last tag>..origin/integration`. If `package.json` does not have it yet, set it on `integration`:
+   ```bash
+   git switch integration
+   git pull --ff-only
+   npm version X.Y.Z --no-git-tag-version
+   git commit -m "chore(release): vX.Y.Z" -- package.json package-lock.json
+   git push origin integration
+   ```
+3. Open a pull request from `integration` into `main`, titled `release: vX.Y.Z, <what changes>`, with a **Summary** section.
+4. Apply the new migrations to production.
+5. When the checks are green, merge with **Create a merge commit**, then move `integration` to it: `git fetch origin`, `git push origin origin/main:integration`.
+6. Check production: the deployment, the `DB types drift` workflow and the site itself. If something is broken, do not tag.
+7. Check that the tag is free: `git ls-remote --tags origin vX.Y.Z` prints nothing. Then create the tag and the GitHub Release on the merge commit, with the Summary saved to a file:
+   ```bash
+   gh release create vX.Y.Z --target <merge commit sha> --title vX.Y.Z --notes-file <file>
+   ```
+8. Do the steps left for after the deploy and close the finished issues.
 
 ## Common Commands
 
